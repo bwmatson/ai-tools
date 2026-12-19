@@ -1,0 +1,47 @@
+# Dev stack override: a second, disposable copy of this stack that runs beside
+# the live one without touching it. Never used on its own — always
+#
+#   docker compose -p ai-tools-dev -f docker-compose.yml -f docker-compose.dev.yml ...
+#
+# which scripts/dev-stack.sh (up|test|down|status) wraps. Everything not said
+# here is the live file's, so a service added there is in the dev stack too;
+# this file only says what must differ:
+#
+#   - no container_name anywhere, so compose names containers
+#     ai-tools-dev-<service>-1 and none collides with a live name;
+#   - published ports moved from the live 7700-7799 block to 7800-7899, same
+#     offset (live 77NN -> dev 78NN; ~/shared-infra/PORTS.md);
+#   - the `shared-infra` network resolves to `shared-infra-dev`, the dev
+#     counterpart of shared-infra's exported network (ai-tools-net is already
+#     scoped to the compose project);
+#   - the Hugging Face cache is a named volume (ai-tools-dev_hf-hub-cache) in
+#     place of the live HF_CACHE_DIR, so the dev stack never writes into the
+#     machine's own cache: plain `down` keeps it, `down --purge` removes it.
+#     The first dev start therefore pulls the weights again;
+#   - photo-studio's web app likewise moves to 7810 (the container still
+#     listens on 7710);
+#   - OTLP traces go to the managed-services dev project's tempo (14318), never
+#     the live one.
+#
+# asr-svc loads its own copy of the models onto the same GPU as the live one
+# (about 3 GB; accepted).
+#
+# tests/test_dev_stack_config.py checks the merged config (`docker compose
+# config`, nothing started) against all of the above.
+
+services:
+  asr-svc:
+    ports: !override
+      - "7800:7700"
+    volumes: !override
+      - hf-hub-cache:/cache/hf-hub
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://${MANAGED_SERVICES_HOST:?set MANAGED_SERVICES_HOST in .env}:14318
+
+  photo-studio-web:
+    ports: !override
+      - "7810:7710"
+
+networks:
+  shared-infra:
+    name: shared-infra-dev

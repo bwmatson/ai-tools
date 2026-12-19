@@ -1,0 +1,46 @@
+# Tool configuration lives in the workspace manifests, not here, so editors pick
+# up the same settings this gate enforces: ruff -> pyproject.toml, yamllint ->
+# .yamllint, pyrefly -> each checked service's own pyproject.toml. What stays
+# below is hook plumbing only.
+#
+# pyrefly and yamllint are pinned once, in pyproject.toml's dev group and uv.lock:
+# their hooks are `repo: local` / `language: system` and run `uv run --frozen`.
+# The other tools are pinned here (the rev is what CI enforces).
+exclude: ^(asr-svc/tests/fixtures/|package-lock\.json$)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        exclude: ^uv\.lock$
+
+  # In place of check-yaml: yamllint still catches duplicate keys, without
+  # constructing tags, so compose's `!reset`/`!override` parse.
+  - repo: local
+    hooks:
+      - id: yamllint
+        name: yamllint
+        entry: uv run --frozen yamllint --strict
+        language: system
+        types: [yaml]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.8
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  # oxlint needs no environment beyond itself, so the mirror's own pinned binary
+  # is the whole story here; its rules are .oxlintrc.json.
+  - repo: https://github.com/oxc-project/mirrors-oxlint
+    rev: v1.82.0
+    hooks:
+      - id: oxlint
+        args: [-c, .oxlintrc.json]
+        files: ^(packages/[^/]+/src|photo-studio/web/src|photo-booth/(app|src|plugins|modules))/

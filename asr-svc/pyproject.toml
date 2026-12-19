@@ -1,0 +1,72 @@
+[project]
+name = "asr-svc"
+version = "0.1.0"
+description = "Streaming speech-to-text with speaker labels: a WebSocket route and an OpenAI-compatible file route over Transformers-hosted Nemotron models."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.52.3",
+    "pydantic-settings>=2.0.0",
+    "python-multipart>=0.0.20",
+    # shared-infra's generic utilities (auth, logging, OTel): a pinned git
+    # dependency declared once, in the root pyproject.toml.
+    "shared[auth,logging]",
+    # This repo's own wire models (models/asr.py).
+    "ai-tools-shared",
+    # The model runtime: only this member pulls in the CUDA wheels, and each
+    # service's image syncs with `--package`, so no other image gains them.
+    "transformers>=5.18.0,<6",
+    "torch>=2.5",
+    "librosa>=0.10",
+    "soxr>=0.5",
+    "numpy",
+    "tokenizers",
+    "huggingface-hub>=2,<3",
+]
+
+[project.scripts]
+asr-svc = "src.main:main"
+
+# CI installs the CPU wheels with `--extra cpu`: torch from the PyTorch CPU
+# index, with none of the nvidia-* wheels. A plain sync (the image, `poe test`)
+# still resolves the CUDA build. `cuda` only gives the root pyproject's
+# `conflicts` the second extra it needs; nothing selects it.
+[project.optional-dependencies]
+cpu = ["torch>=2.5"]
+cuda = ["torch>=2.5"]
+# The evaluation tool in eval/: nothing the service or its image needs. Run it
+# with `uv run --extra eval --extra cpu python -m eval ...` from this directory.
+eval = ["jiwer", "pyannote.metrics", "pyannote.core", "datasets", "soundfile"]
+
+[tool.uv.sources]
+ai-tools-shared = { workspace = true }
+torch = [{ index = "pytorch-cpu", extra = "cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    # starlette.testclient.TestClient needs real httpx — same test-only
+    # exception stealth-browser's dev group documents.
+    "httpx>=0.28.1",
+    # the live-stack tests are a WebSocket client (websockets.asyncio, 13+);
+    # it arrives with uvicorn[standard] too, but a test import shouldn't hang on that
+    "websockets>=13",
+    # the live-stack tests read docker-compose.yml
+    "pyyaml>=6",
+    # the evaluation tool's own tests (eval/tests) import its extra's libraries, and the
+    # pipeline runs them in the default environment, without `--extra eval`
+    "asr-svc[eval]",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]

@@ -1,0 +1,78 @@
+{
+  "expo": {
+    "name": "Photo Booth",
+    "slug": "photo-booth",
+    "version": "0.3.0",
+    "scheme": "photobooth",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
+    "icon": "./assets/icon/icon.png",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundImage": "./assets/icon/adaptive-background.png",
+        "foregroundImage": "./assets/icon/adaptive-foreground.png",
+        "monochromeImage": "./assets/icon/adaptive-monochrome.png"
+      },
+      "package": "com.aitools.photobooth",
+      "versionCode": 3,
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "androidStatusBar": {
+      "hidden": true,
+      "barStyle": "light-content",
+      "backgroundColor": "#000000"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 31,
+            "enableMinifyInReleaseBuilds": true,
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }"
+          }
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Photo Booth takes the guests' photos.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Photo Booth opens a template you choose.",
+          "microphonePermission": false
+        }
+      ],
+      "./plugins/withReleaseSigning.js",
+      "./plugins/withMailPackaging.js",
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-image",
+      "expo-background-task",
+      ["expo-notifications", { "color": "#3b82f6" }]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

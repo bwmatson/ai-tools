@@ -1,0 +1,18 @@
+---
+# YAML rules for this repo, run by pre-commit (.pre-commit-config.yaml). The
+# same rules as shared-infra's.
+extends: default
+
+# What a bare `yamllint .` should skip: installed dependencies (gitignored,
+# which pre-commit never sees).
+ignore: |
+  **/.venv/
+
+rules:
+  # Long explanatory comments are house style, in docker-compose.yml above all.
+  line-length: disable
+  # No file here is a multi-document stream, so a leading `---` adds nothing.
+  document-start: disable
+  # GitHub Actions' `on:` is a key, not a boolean; values are still checked.
+  truthy:
+    check-keys: false

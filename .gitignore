@@ -1,0 +1,15 @@
+# Secrets
+**/.env
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.log
+
+# asr-svc evaluation tool: reports of runs against the live service.
+asr-svc/eval/results/
+
+node_modules/
+dist/
+*.tsbuildinfo

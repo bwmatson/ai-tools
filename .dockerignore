@@ -1,0 +1,16 @@
+# Every service builds with context `.` (repo root): keep what is never COPY'd
+# out of the context sent to the daemon.
+.git
+.venv
+.mypy_cache
+.ruff_cache
+.pytest_cache
+__pycache__
+asr-svc/eval/results
+*.log
+.env
+**/.env
+node_modules
+**/node_modules
+dist
+**/dist

@@ -1,0 +1,111 @@
+[project]
+name = "ai-tools-workspace"
+version = "0.1.0"
+description = "uv workspace root for ai-tools: standalone AI services that run on this host's GPU (asr-svc today) and ai-tools-shared (shared/), their own wire models. shared-infra's `shared` package is a pinned git dependency (source below) — no sibling ~/shared-infra checkout is required to build or test this workspace."
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv.workspace]
+members = ["shared", "asr-svc"]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.6.2",
+    "poethepoet>=0.30.0",
+    # The one pin for pyrefly: the pre-commit hook runs `uv run --frozen pyrefly`,
+    # so uv.lock fixes the version for CI, the hook and your editor alike.
+    "pyrefly>=1.2.0",
+    # Likewise yamllint: the hook runs `uv run --frozen yamllint`, so this and
+    # uv.lock are the one pin; it reads .yamllint.
+    "yamllint>=1.38.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    # Every workspace member, so the shared .venv holds all their third-party
+    # packages for pyrefly to resolve imports against. Without these the root is
+    # a virtual package with no dependencies, and any plain `uv run` prunes the
+    # members back out of the environment again.
+    "ai-tools-shared",
+    "asr-svc",
+]
+
+[tool.uv.sources]
+ai-tools-shared = { workspace = true }
+asr-svc = { workspace = true }
+# shared-infra's cross-service lib (auth, logging, OTel): NOT a member of this
+# workspace — a pinned git dependency on bwmatson/shared-infra, the same pin and
+# mechanism ~/hermes uses. `github-shared-infra` is a machine-local SSH config
+# Host alias (~/.ssh/config) pointed at a read-only deploy key for that repo;
+# CI sets up the same alias with the SHARED_INFRA_DEPLOY_KEY secret before
+# `uv sync`, and Docker builds fetch it through a BuildKit SSH mount. To pick up
+# a shared-infra change: bump `rev` to the new commit SHA and run `uv lock`.
+shared = { git = "ssh://git@github-shared-infra/bwmatson/shared-infra.git", subdirectory = "shared", rev = "7784ed4717c8129fd93cdd17f2bea945f4f03018" }
+
+[tool.uv]
+package = false
+# asr-svc's two torch builds: CI selects `cpu`, the image and a plain sync get CUDA.
+conflicts = [[{ package = "asr-svc", extra = "cpu" }, { package = "asr-svc", extra = "cuda" }]]
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: needs a real model, a GPU or the live service — excluded by default, run explicitly with `-m integration`",
+    "e2e: needs the live local stack up and reachable — excluded by default, run explicitly with `-m e2e`",
+]
+addopts = "-m 'not integration and not e2e'"
+norecursedirs = [
+    ".*",
+    "node_modules",
+    # asr-svc's evaluation tool: its tests run only when named (`poe eval-test`).
+    "eval",
+]
+
+[tool.poe.tasks]
+format = "pre-commit run --all-files"
+
+# Runs every workspace member's tests the way .github/workflows/ci.yml does —
+# one member at a time, each `--isolated` so its own environment doesn't see
+# another member's top-level `src` package (see conftest.py).
+[tool.poe.tasks.test]
+sequence = [
+    { cmd = "uv run --package ai-tools-shared --isolated pytest shared" },
+    { cmd = "uv run --package asr-svc --isolated pytest asr-svc" },
+    { cmd = "npm test --workspace=photo-core" },
+    { cmd = "npm test --workspace=photo-studio-web" },
+    # photo-booth is its own npm project (Expo pins its own React), not a workspace.
+    { cmd = "npm --prefix photo-booth test" },
+    # Repo-level checks (the compose files' merged config) — no member code.
+    { cmd = "uv run --no-project --isolated --with pytest --with pyyaml pytest tests" },
+]
+
+# Runs photo-studio for development on http://localhost:7710. It is a static
+# app (frame detection runs in the browser), so this is just vite.
+[tool.poe.tasks.photo-studio]
+cmd = "npm run dev --workspace=photo-studio-web"
+
+# photo-booth (photo-booth/README.md). Metro for a dev-client build on a phone
+# or the mirror over the LAN; the APKs build in Docker (android-build/).
+[tool.poe.tasks.photo-booth]
+cmd = "npm --prefix photo-booth start"
+
+[tool.poe.tasks.photo-booth-apk]
+help = "Signed release APK -> photo-booth/dist/ (the file to put on Google Drive)"
+cmd = "photo-booth/scripts/build-apk.sh release"
+
+[tool.poe.tasks.photo-booth-apk-mirror]
+help = "Signed release APK with 32-bit ARM too, for the Magic Mirror's board"
+cmd = "photo-booth/scripts/build-apk.sh release --mirror"
+
+[tool.poe.tasks.photo-booth-dev-apk]
+help = "Debug dev-client APK, which loads its JS from `poe photo-booth` (port 7720)"
+cmd = "photo-booth/scripts/build-apk.sh debug"
+
+# asr-svc's evaluation tool's own tests; deliberately not in `test` above or in CI.
+# An explicit path is collected even under a `norecursedirs` entry.
+[tool.poe.tasks.eval-test]
+cmd = "uv run --package asr-svc --extra eval --extra cpu --isolated pytest asr-svc/eval/tests"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

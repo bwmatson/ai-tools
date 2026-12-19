@@ -1,0 +1,143 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# ai-tools consumes bwmatson/shared-infra's `shared` package (a separate, private
+# GitHub account) as a pinned git dependency — see pyproject.toml's
+# `[tool.uv.sources] shared`. Jobs that resolve it authenticate the git fetch over
+# SSH with a read-only deploy key (SHARED_INFRA_DEPLOY_KEY, registered on
+# bwmatson/shared-infra) loaded into a job-scoped ssh-agent, plus a
+# `github-shared-infra` SSH Host alias so the pinned URL resolves the way it does
+# on a dev machine. `compose-validate` and `dev-stack-config` never open the
+# dependency and need neither.
+
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SHARED_INFRA_DEPLOY_KEY }}
+      - name: Configure SSH alias for shared-infra
+        run: |
+          mkdir -p ~/.ssh
+          cat >> ~/.ssh/config <<'SSHCONF'
+          Host github-shared-infra
+              HostName github.com
+              User git
+          SSHCONF
+          chmod 600 ~/.ssh/config
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - name: Check uv.lock is current
+        # `uv sync --frozen` (the Dockerfile) never re-checks the lock, and the
+        # lock carries shared-infra's `shared` metadata, including its pinned commit.
+        run: uv lock --check
+      - name: Install Python dev deps
+        # The `cpu` extra: CI runs no GPU test, and a plain sync would download the
+        # CUDA torch build and its several GB of nvidia-* wheels.
+        run: uv sync --locked --all-packages --group dev --extra cpu
+      - name: Run pre-commit
+        # No re-sync in the hooks' own `uv run`: it would not carry the extra and
+        # would swap the CUDA build back in.
+        env:
+          UV_NO_SYNC: "1"
+        run: uv run pre-commit run --all-files --show-diff-on-failure
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [shared, asr-svc]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SHARED_INFRA_DEPLOY_KEY }}
+      - name: Configure SSH alias for shared-infra
+        run: |
+          mkdir -p ~/.ssh
+          cat >> ~/.ssh/config <<'SSHCONF'
+          Host github-shared-infra
+              HostName github.com
+              User git
+          SSHCONF
+          chmod 600 ~/.ssh/config
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - name: Install ffmpeg
+        # asr-svc's decode tests run a real ffmpeg subprocess.
+        if: matrix.service == 'asr-svc'
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Run tests
+        if: matrix.service != 'asr-svc'
+        working-directory: ${{ matrix.service }}
+        run: uv run pytest
+      - name: Run tests (asr-svc)
+        # The CPU torch wheels, selected by asr-svc's `cpu` extra. The image syncs
+        # without the extra and keeps the CUDA build.
+        if: matrix.service == 'asr-svc'
+        working-directory: asr-svc
+        run: uv run --extra cpu pytest
+
+  web:
+    # The TypeScript: photo-core's tests and type check, photo-studio's web app
+    # type check + build and tests, photo-booth's type check and tests. oxlint
+    # runs in pre-commit.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            photo-booth/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck --workspace=photo-core
+      - run: npm test --workspace=photo-core
+      - run: npm run build --workspace=photo-studio-web
+      - run: npm test --workspace=photo-studio-web
+      # photo-booth: its own npm project. Type check and the pure logic's tests;
+      # APKs are built locally (`poe photo-booth-apk`), not in CI.
+      - run: npm ci --prefix photo-booth
+      - run: npm --prefix photo-booth run typecheck
+      - run: npm --prefix photo-booth test
+
+  compose-validate:
+    # Catches docker-compose.yml breakage (bad interpolation, invalid refs)
+    # without pulling or building anything. The external shared-infra network
+    # needn't exist for `config`.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+        env:
+          MANAGED_SERVICES_HOST: managed.invalid
+          HF_CACHE_DIR: /srv/hf-cache-placeholder
+
+  dev-stack-config:
+    # The dev stack's merged config can't collide with the live stack, and the
+    # compose service's shape (GPU, ports, cache) — from `docker compose config`
+    # alone, nothing started. See tests/.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - run: uv run --no-project --isolated --with pytest --with pyyaml pytest tests

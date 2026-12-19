@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photo Template Studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1C1C1A;background:#F3F3F0}
+a{color:#2F6FEB}a:hover{color:#1F4FB0}
+button,input{font-family:inherit}
+.btn:hover{background:#ECECE7}
+.btn-primary:hover{background:#1F55C4}
+.filebtn:focus-within{outline:2px solid #2F6FEB;outline-offset:2px}
+.frame:focus-visible{outline:3px solid #2F6FEB;outline-offset:-3px}
+.thumb:hover{border-color:#9A9A92}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #F3F3F0; font-family: Inter, system-ui, sans-serif; color: #1C1C1A">
+
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 24px; background: #FFFFFF; border-bottom: 1px solid #E2E2DC">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2F6FEB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><rect x="6" y="6" width="7" height="12" rx="1"></rect><rect x="15" y="6" width="3" height="5" rx="0.5"></rect><rect x="15" y="13" width="3" height="5" rx="0.5"></rect></svg>
+<h1 style="margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em">Photo Template Studio</h1>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<button type="button" class="btn" onClick="{{ toggleLayer }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid #D6D6CF; border-radius: 8px; background: #FFFFFF; color: #1C1C1A; font-size: 14px; font-weight: 500; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+{{ layerLabel }}
+</button>
+<button type="button" class="btn-primary" onClick="{{ exportPng }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: none; border-radius: 8px; background: #2F6FEB; color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+Export PNG
+</button>
+</div>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<aside style="flex: 1 1 300px; min-width: 0; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 24px; background: #FFFFFF; border-right: 1px solid #E2E2DC">
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5F5F58">1 · Template</h2>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<label class="filebtn" style="position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 8px; background: #1C1C1A; color: #FFFFFF; font-size: 14px; font-weight: 500; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+Upload template
+<input type="file" accept="image/*" onChange="{{ onTemplateFile }}" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none">
+</label>
+<button type="button" class="btn" onClick="{{ useSample }}" style="min-height: 40px; padding: 0 14px; border: 1px solid #D6D6CF; border-radius: 8px; background: #FFFFFF; color: #1C1C1A; font-size: 14px; cursor: pointer">Use sample</button>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5F5F58">{{ tplInfo }}</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5F5F58">2 · Photo frames</h2>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" class="btn" onClick="{{ autoDetect }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #D6D6CF; border-radius: 8px; background: #FFFFFF; color: #1C1C1A; font-size: 14px; cursor: pointer">Auto-detect</button>
+<button type="button" onClick="{{ toggleDraw }}" aria-pressed="{{ drawingStr }}" style="min-height: 40px; padding: 0 12px; border: 1px solid {{ drawBorder }}; border-radius: 8px; background: {{ drawBg }}; color: {{ drawFg }}; font-size: 14px; font-weight: 500; cursor: pointer">{{ drawLabel }}</button>
+<button type="button" class="btn" onClick="{{ clearFrames }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #D6D6CF; border-radius: 8px; background: #FFFFFF; color: #1C1C1A; font-size: 14px; cursor: pointer">Clear</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{ frames }}" as="f" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 4px; border-radius: 8px; background: {{ f.rowBg }}">
+<button type="button" onClick="{{ f.select }}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border: none; background: transparent; color: #1C1C1A; text-align: left; cursor: pointer">
+<span style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: #1C1C1A; color: #FFFFFF; font-size: 12px; font-weight: 600">{{ f.num }}</span>
+<span style="display: flex; flex-direction: column; min-width: 0">
+<span style="font-size: 14px; font-weight: 500">{{ f.label }}</span>
+<span style="font-size: 12px; color: #5F5F58; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ f.status }}</span>
+</span>
+</button>
+<button type="button" onClick="{{ f.remove }}" aria-label="Delete {{ f.label }}" style="display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; background: transparent; color: #5F5F58; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+</button>
+</div>
+</sc-for>
+<sc-if value="{{ noFrames }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5F5F58">No frames yet. Use Auto-detect, or Draw frame and drag a box on the template.</p>
+</sc-if>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5F5F58">3 · Photos</h2>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<label class="filebtn" style="position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 8px; background: #1C1C1A; color: #FFFFFF; font-size: 14px; font-weight: 500; cursor: pointer">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+Add photos
+<input type="file" accept="image/*" multiple="{{ true }}" onChange="{{ onPhotoFiles }}" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none">
+</label>
+<button type="button" class="btn" onClick="{{ addSamples }}" style="min-height: 40px; padding: 0 14px; border: 1px solid #D6D6CF; border-radius: 8px; background: #FFFFFF; color: #1C1C1A; font-size: 14px; cursor: pointer">Add samples</button>
+</div>
+<div onDragOver="{{ trayDragOver }}" onDrop="{{ trayDrop }}" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-height: 96px; padding: 8px; border: 1px dashed #C9C9C1; border-radius: 10px; background: #FAFAF8">
+<sc-for list="{{ photos }}" as="p" hint-placeholder-count="3">
+<button type="button" class="thumb" draggable="true" onDragStart="{{ p.dragStart }}" onClick="{{ p.select }}" aria-pressed="{{ p.pressed }}" aria-label="{{ p.aria }}" style="position: relative; aspect-ratio: 1 / 1; padding: 0; border: 2px solid {{ p.ring }}; border-radius: 8px; overflow: hidden; background: #E8E6E0; cursor: grab">
+<img src="{{ p.src }}" alt="" draggable="false" style="width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none">
+<sc-if value="{{ p.used }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; right: 4px; bottom: 4px; padding: 2px 6px; border-radius: 4px; background: rgba(28,28,26,0.82); color: #FFFFFF; font-size: 11px; font-weight: 500">In use</span>
+</sc-if>
+</button>
+</sc-for>
+<sc-if value="{{ noPhotos }}" hint-placeholder-val="{{ false }}">
+<p style="grid-column: 1 / -1; margin: 0; align-self: center; text-align: center; font-size: 13px; line-height: 1.45; color: #5F5F58">Drop photo files here, or use Add photos.</p>
+</sc-if>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #5F5F58">Drag a photo onto a frame. On touch screens, tap a photo, then tap a frame.</p>
+</section>
+
+<div role="status" aria-live="polite" style="margin-top: auto; padding: 10px 12px; border-radius: 8px; background: #EEF3FD; color: #1F3E7A; font-size: 13px; line-height: 1.45">{{ msg }}</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 16px">
+
+<div ref="{{ setStage }}" onDragOver="{{ stageDragOver }}" onDrop="{{ stageDrop }}" style="position: relative; width: 100%; max-width: {{ stageMaxW }}px; aspect-ratio: {{ tplW }} / {{ tplH }}; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.08); user-select: none; touch-action: none; overflow: hidden">
+
+<sc-if value="{{ tplBelow }}" hint-placeholder-val="{{ false }}">
+<img src="{{ tplSrc }}" alt="" draggable="false" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none">
+</sc-if>
+
+<sc-for list="{{ frames }}" as="f" hint-placeholder-count="3">
+<button type="button" class="frame" data-frame-id="{{ f.id }}" aria-label="{{ f.aria }}" onPointerDown="{{ f.down }}" onPointerMove="{{ f.move }}" onPointerUp="{{ f.up }}" onPointerCancel="{{ f.up }}" onClick="{{ f.click }}" onKeyDown="{{ f.key }}" onDragOver="{{ f.dragOver }}" onDragLeave="{{ f.dragLeave }}" onDrop="{{ f.drop }}" style="position: absolute; left: {{ f.l }}%; top: {{ f.t }}%; width: {{ f.w }}%; height: {{ f.h }}%; z-index: 2; padding: 0; border: none; overflow: hidden; background: #E8E6E0; cursor: {{ f.cursor }}; touch-action: none">
+<sc-if value="{{ f.hasPhoto }}" hint-placeholder-val="{{ false }}">
+<img src="{{ f.src }}" alt="" draggable="false" style="position: absolute; left: {{ f.il }}%; top: {{ f.it }}%; width: {{ f.iw }}%; height: auto; max-width: none; pointer-events: none">
+</sc-if>
+<sc-if value="{{ f.empty }}" hint-placeholder-val="{{ true }}">
+<span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #5F5F58; font-size: 13px; font-weight: 500; pointer-events: none">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+Drop or click to add
+</span>
+</sc-if>
+</button>
+</sc-for>
+
+<sc-if value="{{ tplAbove }}" hint-placeholder-val="{{ true }}">
+<img src="{{ tplSrc }}" alt="" draggable="false" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none">
+</sc-if>
+
+<sc-for list="{{ frames }}" as="f" hint-placeholder-count="3">
+<div aria-hidden="true" style="position: absolute; left: {{ f.l }}%; top: {{ f.t }}%; width: {{ f.w }}%; height: {{ f.h }}%; z-index: 4; box-sizing: border-box; border: {{ f.bw }}px {{ f.bs }} {{ f.bc }}; background: {{ f.tint }}; pointer-events: none">
+<sc-if value="{{ f.selected }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 4px; background: #2F6FEB; color: #FFFFFF; font-size: 12px; font-weight: 600">{{ f.label }}</span>
+</sc-if>
+</div>
+</sc-for>
+
+<sc-if value="{{ drawing }}" hint-placeholder-val="{{ false }}">
+<div onPointerDown="{{ drawDown }}" onPointerMove="{{ drawMove }}" onPointerUp="{{ drawUp }}" style="position: absolute; inset: 0; z-index: 5; cursor: crosshair; background: rgba(47,111,235,0.06); touch-action: none">
+<sc-if value="{{ hasDraft }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: {{ draft.l }}%; top: {{ draft.t }}%; width: {{ draft.w }}%; height: {{ draft.h }}%; box-sizing: border-box; border: 2px solid #2F6FEB; background: rgba(47,111,235,0.15); pointer-events: none"></div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+
+<div style="width: 100%; max-width: {{ stageMaxW }}px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 60px; padding: 10px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E2E2DC">
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; width: 100%">
+<span style="font-size: 14px; font-weight: 600">{{ selLabel }}</span>
+<label style="display: flex; align-items: center; gap: 10px; flex: 1 1 220px; font-size: 13px; color: #5F5F58">
+Zoom
+<input type="range" min="100" max="800" step="1" value="{{ selZoom }}" onChange="{{ onZoomSlider }}" disabled="{{ selNoPhoto }}" style="flex: 1; min-width: 100px; accent-color: #2F6FEB">
+<span style="min-width: 44px; text-align: right; color: #1C1C1A; font-variant-numeric: tabular-nums">{{ selZoom }}%</span>
+</label>
+<button type="button" class="btn" onClick="{{ fitSel }}" disabled="{{ selNoPhoto }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #D6D6CF; border-radius: 8px; background: #FFFFFF; color: #1C1C1A; font-size: 14px; cursor: pointer">Fit</button>
+<button type="button" class="btn" onClick="{{ removeSelPhoto }}" disabled="{{ selNoPhoto }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #D6D6CF; border-radius: 8px; background: #FFFFFF; color: #1C1C1A; font-size: 14px; cursor: pointer">Remove photo</button>
+<button type="button" class="btn" onClick="{{ deleteSel }}" style="min-height: 40px; padding: 0 12px; border: 1px solid #E5C5C0; border-radius: 8px; background: #FFFFFF; color: #A3321F; font-size: 14px; cursor: pointer">Delete frame</button>
+</div>
+</sc-if>
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #5F5F58">Drag inside a frame to move its photo · scroll or use the slider to zoom · arrow keys nudge, + / − zoom. Photos always cover their frame and never spill outside it.</p>
+</sc-if>
+</div>
+
+<input type="file" accept="image/*" ref="{{ setFrameInput }}" onChange="{{ onFrameFile }}" tabindex="-1" aria-hidden="true" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none">
+<a ref="{{ setDl }}" href="#" download="photo-template.png" aria-hidden="true" tabindex="-1" style="display: none">download</a>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tpl: null, frames: [], photos: [], selFrame: null, selPhoto: null,
+      drawing: false, draft: null, templateOnTop: true, dragOver: null,
+      msg: 'Loading the sample template…'
+    };
+    this.nid = 1;
+    this.drag = null;
+    this.lastMoved = false;
+    ['setStage','setFrameInput','setDl','onWheel','toggleLayer','exportPng','onTemplateFile','useSample',
+     'autoDetect','toggleDraw','clearFrames','onPhotoFiles','addSamples','trayDragOver','trayDrop',
+     'stageDragOver','stageDrop','drawDown','drawMove','drawUp','onZoomSlider','fitSel','removeSelPhoto',
+     'deleteSel','onFrameFile'].forEach((k) => { this[k] = this[k].bind(this); });
+  }
+
+  componentDidMount() { this.useSample(); }
+  componentWillUnmount() { if (this.stageEl) this.stageEl.removeEventListener('wheel', this.onWheel); }
+
+  /* ---------- refs ---------- */
+  setStage(el) {
+    if (this.stageEl === el) return;
+    if (this.stageEl) this.stageEl.removeEventListener('wheel', this.onWheel);
+    this.stageEl = el;
+    if (el) el.addEventListener('wheel', this.onWheel, { passive: false });
+  }
+  setFrameInput(el) { this.frameInput = el; }
+  setDl(el) { this.dlEl = el; }
+
+  /* ---------- helpers ---------- */
+  uid(p) { return p + (this.nid++); }
+  dims() { const t = this.state.tpl; return t ? { W: t.w, H: t.h } : { W: 1200, H: 800 }; }
+  photo(id) { return this.state.photos.find((p) => p.id === id) || null; }
+  frame(id) { return this.state.frames.find((f) => f.id === id) || null; }
+  loadImg(src) {
+    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  }
+  loadFile(file) {
+    const src = URL.createObjectURL(file);
+    return this.loadImg(src).then((img) => ({ id: this.uid('p'), src, w: img.naturalWidth, h: img.naturalHeight, name: file.name || 'Photo' }));
+  }
+  cover(f, p, W, H) { return Math.max((f.w * W) / p.w, (f.h * H) / p.h); }
+  clampF(f, photos) {
+    const p = (photos || this.state.photos).find((x) => x.id === f.photoId);
+    if (!p) return f;
+    const { W, H } = this.dims();
+    const fw = f.w * W, fh = f.h * H;
+    const zoom = Math.min(8, Math.max(1, f.zoom || 1));
+    const s = this.cover(f, p, W, H) * zoom;
+    const px = Math.min(0, Math.max(fw - p.w * s, f.px));
+    const py = Math.min(0, Math.max(fh - p.h * s, f.py));
+    return Object.assign({}, f, { zoom, px, py });
+  }
+  centered(f, p) {
+    const { W, H } = this.dims();
+    const s = this.cover(f, p, W, H);
+    return Object.assign({}, f, { photoId: p.id, zoom: 1, px: (f.w * W - p.w * s) / 2, py: (f.h * H - p.h * s) / 2 });
+  }
+  updateFrame(id, fn) { this.setState((st) => ({ frames: st.frames.map((f) => (f.id === id ? fn(f) : f)) })); }
+  assign(frameId, photoId, photos) {
+    const p = (photos || this.state.photos).find((x) => x.id === photoId);
+    if (!p) return;
+    this.setState((st) => ({ frames: st.frames.map((f) => (f.id === frameId ? this.centered(f, p) : f)), selFrame: frameId }));
+  }
+  zoomAt(id, newZoom, cx, cy) {
+    this.updateFrame(id, (f) => {
+      const p = this.photo(f.photoId); if (!p) return f;
+      const { W, H } = this.dims();
+      const fw = f.w * W, fh = f.h * H;
+      if (cx == null) { cx = fw / 2; cy = fh / 2; }
+      const cov = this.cover(f, p, W, H);
+      const z = Math.min(8, Math.max(1, newZoom));
+      const s0 = cov * f.zoom, s1 = cov * z;
+      const ix = (cx - f.px) / s0, iy = (cy - f.py) / s0;
+      return this.clampF(Object.assign({}, f, { zoom: z, px: cx - ix * s1, py: cy - iy * s1 }));
+    });
+  }
+
+  /* ---------- frame detection ---------- */
+  detect(img, W, H) {
+    const maxD = 480, sc = Math.min(1, maxD / Math.max(W, H));
+    const w = Math.max(1, Math.round(W * sc)), h = Math.max(1, Math.round(H * sc));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const run = (test, skipEdge, grow) => {
+      const mask = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) mask[i] = test(d, i * 4) ? 1 : 0;
+      const seen = new Uint8Array(w * h), stack = new Int32Array(w * h), out = [];
+      for (let s = 0; s < w * h; s++) {
+        if (!mask[s] || seen[s]) continue;
+        let top = 0, area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0, edge = false;
+        stack[top++] = s; seen[s] = 1;
+        while (top) {
+          const k = stack[--top], x = k % w, y = (k / w) | 0; area++;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+          if (x > 0 && mask[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; stack[top++] = k - 1; }
+          if (x < w - 1 && mask[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; stack[top++] = k + 1; }
+          if (y > 0 && mask[k - w] && !seen[k - w]) { seen[k - w] = 1; stack[top++] = k - w; }
+          if (y < h - 1 && mask[k + w] && !seen[k + w]) { seen[k + w] = 1; stack[top++] = k + w; }
+        }
+        if (area < 0.004 * w * h) continue;
+        if (skipEdge && edge) continue;
+        x0 = Math.max(0, x0 - grow); y0 = Math.max(0, y0 - grow); x1 = Math.min(w - 1, x1 + grow); y1 = Math.min(h - 1, y1 + grow);
+        out.push({ x: x0 / w, y: y0 / h, w: (x1 - x0 + 1) / w, h: (y1 - y0 + 1) / h });
+      }
+      return out;
+    };
+    let rects = run((a, i) => a[i + 3] < 128, false, 1);
+    let mode = 'alpha';
+    if (!rects.length) {
+      rects = run((a, i) => a[i + 3] > 200 && a[i] > 240 && a[i + 1] > 240 && a[i + 2] > 240, true, 0);
+      mode = rects.length ? 'light' : 'none';
+    }
+    rects.sort((a, b) => (Math.abs(a.y - b.y) < 0.05 ? a.x - b.x : a.y - b.y));
+    return { mode, rects };
+  }
+  rectsToFrames(rects, keepFrom) {
+    const old = keepFrom || [];
+    return rects.map((r, i) => {
+      let f = { id: this.uid('f'), x: r.x, y: r.y, w: r.w, h: r.h, photoId: null, zoom: 1, px: 0, py: 0 };
+      const prev = old[i] && old[i].photoId ? this.photo(old[i].photoId) : null;
+      return prev ? this.centered(f, prev) : f;
+    });
+  }
+  detectMsg(mode, n) {
+    if (mode === 'alpha') return 'Found ' + n + ' transparent area' + (n === 1 ? '' : 's') + ' and turned them into frames. The template sits on top, so photos show through its windows.';
+    if (mode === 'light') return 'No transparency found, so ' + n + ' plain white area' + (n === 1 ? ' was' : 's were') + ' used as frames, with photos on top. Adjust with Draw frame if needed.';
+    return 'No frame areas found automatically. Choose Draw frame and drag a box over each photo spot.';
+  }
+  setTemplate(src, name) {
+    return this.loadImg(src).then((img) => {
+      const W = img.naturalWidth, H = img.naturalHeight;
+      this.tplImg = img;
+      this.setState({ tpl: { src, w: W, h: H, name } }, () => {
+        const r = this.detect(img, W, H);
+        this.setState((st) => ({
+          frames: this.rectsToFrames(r.rects, st.frames),
+          templateOnTop: r.mode === 'alpha', selFrame: null, drawing: false, draft: null,
+          msg: this.detectMsg(r.mode, r.rects.length)
+        }));
+      });
+    }).catch(() => this.setState({ msg: 'That file could not be opened as an image.' }));
+  }
+
+  /* ---------- sample content (generated, no network) ---------- */
+  sampleTemplate() {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 800;
+    const x = c.getContext('2d');
+    x.fillStyle = '#F1ECE2'; x.fillRect(0, 0, 1200, 800);
+    x.strokeStyle = '#1C1C1A'; x.lineWidth = 2; x.strokeRect(24, 24, 1152, 752);
+    const holes = [[64, 64, 640, 612], [744, 64, 392, 290], [744, 386, 392, 290]];
+    x.globalCompositeOperation = 'destination-out';
+    holes.forEach((hh) => { x.beginPath(); if (x.roundRect) x.roundRect(hh[0], hh[1], hh[2], hh[3], 16); else x.rect(hh[0], hh[1], hh[2], hh[3]); x.fill(); });
+    x.globalCompositeOperation = 'source-over';
+    x.fillStyle = '#1C1C1A'; x.font = '600 28px Inter, system-ui, sans-serif'; x.fillText('Sample template', 64, 724);
+    x.fillStyle = '#5F5F58'; x.font = '400 19px Inter, system-ui, sans-serif'; x.fillText('Its transparent windows are detected as photo frames', 64, 756);
+    return c.toDataURL('image/png');
+  }
+  samplePhoto(w, h, pal) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = pal[2]; x.beginPath(); x.arc(w * 0.68, h * 0.34, Math.min(w, h) * 0.11, 0, Math.PI * 2); x.fill();
+    const ridge = (base, amp, col, seed) => {
+      x.fillStyle = col; x.beginPath(); x.moveTo(0, h);
+      for (let i = 0; i <= 24; i++) { const px = (i / 24) * w; x.lineTo(px, h * base - Math.abs(Math.sin(i * 0.9 + seed)) * h * amp); }
+      x.lineTo(w, h); x.closePath(); x.fill();
+    };
+    ridge(0.72, 0.18, pal[3], 1); ridge(0.86, 0.12, pal[4], 2.3);
+    return c.toDataURL('image/jpeg', 0.9);
+  }
+  useSample() {
+    this.setTemplate(this.sampleTemplate(), 'Sample template');
+  }
+  addSamples() {
+    const specs = [
+      [1600, 1000, ['#F7C59F', '#EF8A62', '#FFF3B0', '#7A4E7E', '#3B2C4A'], 'Sample landscape'],
+      [1000, 1500, ['#A8DADC', '#457B9D', '#F1FAEE', '#1D3557', '#0B1A2E'], 'Sample portrait'],
+      [1200, 1200, ['#E9F5DB', '#B5C99A', '#FEFAE0', '#718355', '#3A4A2A'], 'Sample square']
+    ];
+    const ps = specs.map((s) => ({ id: this.uid('p'), src: this.samplePhoto(s[0], s[1], s[2]), w: s[0], h: s[1], name: s[3] }));
+    this.addPhotos(ps);
+  }
+  addPhotos(ps) {
+    if (!ps.length) return;
+    this.setState((st) => {
+      const photos = st.photos.concat(ps);
+      const queue = ps.slice();
+      let filled = 0;
+      const frames = st.frames.map((f) => {
+        if (f.photoId || !queue.length) return f;
+        filled++; const p = queue.shift();
+        const { W, H } = this.dims(); const s = this.cover(f, p, W, H);
+        return Object.assign({}, f, { photoId: p.id, zoom: 1, px: (f.w * W - p.w * s) / 2, py: (f.h * H - p.h * s) / 2 });
+      });
+      return { photos, frames, msg: 'Added ' + ps.length + ' photo' + (ps.length === 1 ? '' : 's') + (filled ? ' and filled ' + filled + ' empty frame' + (filled === 1 ? '' : 's') + '.' : '.') };
+    });
+  }
+  imageFiles(list) { return Array.from(list || []).filter((f) => /^image\//.test(f.type)); }
+
+  /* ---------- top-level handlers ---------- */
+  onTemplateFile(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    this.setTemplate(URL.createObjectURL(file), file.name);
+  }
+  onPhotoFiles(e) {
+    const files = this.imageFiles(e.target.files);
+    e.target.value = '';
+    Promise.all(files.map((f) => this.loadFile(f))).then((ps) => this.addPhotos(ps));
+  }
+  toggleLayer() {
+    this.setState((st) => ({
+      templateOnTop: !st.templateOnTop,
+      msg: !st.templateOnTop ? 'Template now sits on top: photos show only through its transparent areas.' : 'Photos now sit on top of the template, clipped to each frame.'
+    }));
+  }
+  autoDetect() {
+    const t = this.state.tpl;
+    if (!t || !this.tplImg) return;
+    const r = this.detect(this.tplImg, t.w, t.h);
+    this.setState((st) => ({ frames: this.rectsToFrames(r.rects, st.frames), templateOnTop: r.mode === 'alpha' ? true : st.templateOnTop && r.mode !== 'light' ? st.templateOnTop : false, selFrame: null, msg: this.detectMsg(r.mode, r.rects.length) }));
+  }
+  toggleDraw() {
+    this.setState((st) => ({ drawing: !st.drawing, draft: null, msg: !st.drawing ? 'Drag a box on the template to add a frame. Choose Done drawing when finished.' : st.msg }));
+  }
+  clearFrames() { this.setState({ frames: [], selFrame: null, msg: 'Frames cleared. Use Auto-detect or Draw frame to add new ones.' }); }
+
+  trayDragOver(e) { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) e.preventDefault(); }
+  trayDrop(e) {
+    const files = this.imageFiles(e.dataTransfer && e.dataTransfer.files);
+    if (!files.length) return;
+    e.preventDefault();
+    Promise.all(files.map((f) => this.loadFile(f))).then((ps) => this.addPhotos(ps));
+  }
+  stageDragOver(e) { e.preventDefault(); }
+  stageDrop(e) {
+    e.preventDefault();
+    const files = this.imageFiles(e.dataTransfer && e.dataTransfer.files);
+    if (files.length) Promise.all(files.map((f) => this.loadFile(f))).then((ps) => this.addPhotos(ps));
+  }
+
+  /* ---------- drawing frames ---------- */
+  relPt(e, rect) {
+    return { x: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)), y: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)) };
+  }
+  drawDown(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    this.drawRect = rect;
+    const p = this.relPt(e, rect);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    this.setState({ draft: { x0: p.x, y0: p.y, x1: p.x, y1: p.y } });
+  }
+  drawMove(e) {
+    if (!this.state.draft || !this.drawRect) return;
+    const p = this.relPt(e, this.drawRect);
+    this.setState((st) => ({ draft: Object.assign({}, st.draft, { x1: p.x, y1: p.y }) }));
+  }
+  drawUp() {
+    const d = this.state.draft; this.drawRect = null;
+    if (!d) return;
+    const x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1), w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
+    if (w < 0.02 || h < 0.02) { this.setState({ draft: null }); return; }
+    const f = { id: this.uid('f'), x, y, w, h, photoId: null, zoom: 1, px: 0, py: 0 };
+    this.setState((st) => ({ frames: st.frames.concat([f]), draft: null, selFrame: f.id, msg: 'Frame ' + (st.frames.length + 1) + ' added. Draw another, or choose Done drawing.' }));
+  }
+
+  /* ---------- per-frame interaction ---------- */
+  frameDown(id, e) {
+    this.lastMoved = false;
+    const f = this.frame(id);
+    this.setState({ selFrame: id });
+    if (!f || !f.photoId) { this.drag = null; return; }
+    const { W } = this.dims();
+    const rect = e.currentTarget.getBoundingClientRect();
+    this.drag = { id, sx: e.clientX, sy: e.clientY, px: f.px, py: f.py, k: rect.width / (f.w * W), moved: false };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  frameMove(id, e) {
+    const d = this.drag;
+    if (!d || d.id !== id) return;
+    if (Math.abs(e.clientX - d.sx) + Math.abs(e.clientY - d.sy) > 3) d.moved = true;
+    const nx = d.px + (e.clientX - d.sx) / d.k, ny = d.py + (e.clientY - d.sy) / d.k;
+    this.updateFrame(id, (f) => this.clampF(Object.assign({}, f, { px: nx, py: ny })));
+  }
+  frameUp(id) {
+    if (this.drag && this.drag.id === id) { this.lastMoved = this.drag.moved; this.drag = null; }
+  }
+  frameClick(id) {
+    if (this.lastMoved) { this.lastMoved = false; return; }
+    const f = this.frame(id);
+    if (this.state.selPhoto) { this.assign(id, this.state.selPhoto); this.setState({ selPhoto: null }); return; }
+    if (f && !f.photoId && this.frameInput) { this.pendingFrame = id; this.frameInput.click(); }
+  }
+  onFrameFile(e) {
+    const file = this.imageFiles(e.target.files)[0];
+    e.target.value = '';
+    const id = this.pendingFrame; this.pendingFrame = null;
+    if (!file || !id) return;
+    this.loadFile(file).then((p) => {
+      this.setState((st) => ({ photos: st.photos.concat([p]) }), () => this.assign(id, p.id));
+    });
+  }
+  frameKey(id, e) {
+    const f = this.frame(id);
+    if (!f || !f.photoId) return;
+    const { W } = this.dims();
+    const step = f.w * W * (e.shiftKey ? 0.1 : 0.02);
+    const pan = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+    if (pan) { e.preventDefault(); this.updateFrame(id, (g) => this.clampF(Object.assign({}, g, { px: g.px + pan[0], py: g.py + pan[1] }))); return; }
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); this.zoomAt(id, f.zoom * 1.1); return; }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); this.zoomAt(id, f.zoom / 1.1); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.updateFrame(id, (g) => Object.assign({}, g, { photoId: null })); }
+  }
+  frameDragOver(id, e) { e.preventDefault(); e.stopPropagation(); if (this.state.dragOver !== id) this.setState({ dragOver: id }); }
+  frameDragLeave(id) { if (this.state.dragOver === id) this.setState({ dragOver: null }); }
+  frameDrop(id, e) {
+    e.preventDefault(); e.stopPropagation();
+    this.setState({ dragOver: null });
+    const data = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+    if (data && data.indexOf('photo:') === 0) { this.assign(id, data.slice(6)); return; }
+    const files = this.imageFiles(e.dataTransfer && e.dataTransfer.files);
+    if (!files.length) return;
+    Promise.all(files.map((f) => this.loadFile(f))).then((ps) => {
+      this.setState((st) => ({ photos: st.photos.concat(ps) }), () => this.assign(id, ps[0].id));
+    });
+  }
+  onWheel(e) {
+    const el = e.target && e.target.closest ? e.target.closest('[data-frame-id]') : null;
+    if (!el) return;
+    const id = el.getAttribute('data-frame-id');
+    const f = this.frame(id);
+    if (!f || !f.photoId) return;
+    e.preventDefault();
+    const { W } = this.dims();
+    const rect = el.getBoundingClientRect();
+    const k = rect.width / (f.w * W);
+    const cx = (e.clientX - rect.left) / k, cy = (e.clientY - rect.top) / k;
+    if (this.state.selFrame !== id) this.setState({ selFrame: id });
+    this.zoomAt(id, f.zoom * Math.exp(-e.deltaY * 0.0015), cx, cy);
+  }
+
+  /* ---------- inspector ---------- */
+  onZoomSlider(e) { const id = this.state.selFrame; if (id) this.zoomAt(id, Number(e.target.value) / 100); }
+  fitSel() {
+    const f = this.frame(this.state.selFrame); const p = f && this.photo(f.photoId);
+    if (p) this.updateFrame(f.id, (g) => this.centered(g, p));
+  }
+  removeSelPhoto() { const id = this.state.selFrame; if (id) this.updateFrame(id, (g) => Object.assign({}, g, { photoId: null })); }
+  deleteSel() {
+    const id = this.state.selFrame;
+    this.setState((st) => ({ frames: st.frames.filter((f) => f.id !== id), selFrame: null }));
+  }
+
+  /* ---------- export ---------- */
+  exportPng() {
+    const st = this.state, t = st.tpl;
+    if (!t) return;
+    const W = t.w, H = t.h, sc = Math.min(1, 6000 / Math.max(W, H));
+    const c = document.createElement('canvas'); c.width = Math.round(W * sc); c.height = Math.round(H * sc);
+    const ctx = c.getContext('2d'); ctx.scale(sc, sc);
+    const jobs = st.frames.filter((f) => f.photoId).map((f) => {
+      const p = this.photo(f.photoId);
+      return this.loadImg(p.src).then((img) => ({ f, p, img }));
+    });
+    Promise.all([this.loadImg(t.src), Promise.all(jobs)]).then((res) => {
+      const tplImg = res[0], items = res[1];
+      const drawPhotos = () => items.forEach((it) => {
+        const f = it.f, p = it.p, fx = f.x * W, fy = f.y * H, fw = f.w * W, fh = f.h * H;
+        const s = this.cover(f, p, W, H) * f.zoom;
+        ctx.save(); ctx.beginPath(); ctx.rect(fx, fy, fw, fh); ctx.clip();
+        ctx.drawImage(it.img, fx + f.px, fy + f.py, p.w * s, p.h * s);
+        ctx.restore();
+      });
+      if (st.templateOnTop) { drawPhotos(); ctx.drawImage(tplImg, 0, 0, W, H); }
+      else { ctx.drawImage(tplImg, 0, 0, W, H); drawPhotos(); }
+      c.toBlob((blob) => {
+        if (!blob) { this.setState({ msg: 'Export failed in this browser.' }); return; }
+        const url = URL.createObjectURL(blob);
+        if (this.dlEl) { this.dlEl.href = url; this.dlEl.click(); }
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        this.setState({ msg: 'Exported photo-template.png at ' + c.width + ' × ' + c.height + ' px.' });
+      }, 'image/png');
+    }).catch(() => this.setState({ msg: 'Export failed: one of the images could not be read.' }));
+  }
+
+  /* ---------- view model ---------- */
+  renderVals() {
+    const st = this.state;
+    const { W, H } = this.dims();
+    const r = (v) => Math.round(v * 10000) / 10000;
+    const used = {};
+    st.frames.forEach((f) => { if (f.photoId) used[f.photoId] = true; });
+    const frames = st.frames.map((f, i) => {
+      const p = f.photoId ? this.photo(f.photoId) : null;
+      const fw = f.w * W, fh = f.h * H;
+      const sel = st.selFrame === f.id, over = st.dragOver === f.id;
+      let iw = 0, il = 0, it = 0;
+      if (p) { const s = this.cover(f, p, W, H) * f.zoom; iw = r((p.w * s) / fw * 100); il = r(f.px / fw * 100); it = r(f.py / fh * 100); }
+      const label = 'Frame ' + (i + 1);
+      return {
+        id: f.id, num: i + 1, label,
+        l: r(f.x * 100), t: r(f.y * 100), w: r(f.w * 100), h: r(f.h * 100),
+        hasPhoto: !!p, empty: !p, src: p ? p.src : '', iw, il, it,
+        cursor: p ? 'grab' : 'pointer',
+        status: p ? p.name + ' · ' + Math.round(f.zoom * 100) + '%' : 'Empty',
+        aria: p ? label + ', ' + p.name + '. Drag to reposition, scroll to zoom, arrow keys to nudge, plus or minus to zoom.' : label + ', empty. Click to choose a photo, or drop one here.',
+        selected: sel,
+        bw: over ? 3 : sel ? 2 : p ? 0 : 1,
+        bs: over || sel ? 'solid' : 'dashed',
+        bc: over || sel ? '#2F6FEB' : 'rgba(28,28,26,0.4)',
+        tint: over ? 'rgba(47,111,235,0.18)' : 'transparent',
+        rowBg: sel ? '#EEF3FD' : 'transparent',
+        select: () => this.setState({ selFrame: f.id }),
+        remove: () => this.setState((s2) => ({ frames: s2.frames.filter((g) => g.id !== f.id), selFrame: s2.selFrame === f.id ? null : s2.selFrame })),
+        down: (e) => this.frameDown(f.id, e),
+        move: (e) => this.frameMove(f.id, e),
+        up: () => this.frameUp(f.id),
+        click: () => this.frameClick(f.id),
+        key: (e) => this.frameKey(f.id, e),
+        dragOver: (e) => this.frameDragOver(f.id, e),
+        dragLeave: () => this.frameDragLeave(f.id),
+        drop: (e) => this.frameDrop(f.id, e)
+      };
+    });
+    const photos = st.photos.map((p) => ({
+      id: p.id, src: p.src, used: !!used[p.id],
+      ring: st.selPhoto === p.id ? '#2F6FEB' : '#E2E2DC',
+      pressed: st.selPhoto === p.id ? 'true' : 'false',
+      aria: p.name + (used[p.id] ? ', in use' : '') + '. Drag onto a frame, or select then click a frame.',
+      select: () => this.setState((s2) => ({ selPhoto: s2.selPhoto === p.id ? null : p.id, msg: s2.selPhoto === p.id ? s2.msg : 'Photo selected. Click a frame to place it.' })),
+      dragStart: (e) => { e.dataTransfer.setData('text/plain', 'photo:' + p.id); e.dataTransfer.effectAllowed = 'copy'; }
+    }));
+    const sf = st.selFrame ? this.frame(st.selFrame) : null;
+    const sIdx = sf ? st.frames.indexOf(sf) : -1;
+    const d = st.draft;
+    const t = st.tpl;
+    return {
+      frames, photos,
+      noFrames: !frames.length, noPhotos: !photos.length,
+      tplSrc: t ? t.src : '', tplW: W, tplH: H,
+      stageMaxW: Math.round(Math.min(1100, 640 * (W / H))),
+      tplAbove: !!t && st.templateOnTop, tplBelow: !!t && !st.templateOnTop,
+      tplInfo: t ? t.name + ' · ' + t.w + ' × ' + t.h + ' px. PNGs with transparent windows are detected best.' : 'Loading…',
+      layerLabel: st.templateOnTop ? 'Template on top' : 'Photos on top',
+      drawing: st.drawing, drawingStr: st.drawing ? 'true' : 'false',
+      drawLabel: st.drawing ? 'Done drawing' : 'Draw frame',
+      drawBg: st.drawing ? '#2F6FEB' : '#FFFFFF', drawFg: st.drawing ? '#FFFFFF' : '#1C1C1A', drawBorder: st.drawing ? '#2F6FEB' : '#D6D6CF',
+      hasDraft: !!d,
+      draft: d ? { l: r(Math.min(d.x0, d.x1) * 100), t: r(Math.min(d.y0, d.y1) * 100), w: r(Math.abs(d.x1 - d.x0) * 100), h: r(Math.abs(d.y1 - d.y0) * 100) } : { l: 0, t: 0, w: 0, h: 0 },
+      hasSel: !!sf, noSel: !sf,
+      selLabel: sf ? 'Frame ' + (sIdx + 1) : '',
+      selZoom: sf ? Math.round(sf.zoom * 100) : 100,
+      selNoPhoto: !(sf && sf.photoId),
+      msg: st.msg,
+      setStage: this.setStage, setFrameInput: this.setFrameInput, setDl: this.setDl,
+      toggleLayer: this.toggleLayer, exportPng: this.exportPng, onTemplateFile: this.onTemplateFile,
+      useSample: this.useSample, autoDetect: this.autoDetect, toggleDraw: this.toggleDraw, clearFrames: this.clearFrames,
+      onPhotoFiles: this.onPhotoFiles, addSamples: this.addSamples, trayDragOver: this.trayDragOver, trayDrop: this.trayDrop,
+      stageDragOver: this.stageDragOver, stageDrop: this.stageDrop,
+      drawDown: this.drawDown, drawMove: this.drawMove, drawUp: this.drawUp,
+      onZoomSlider: this.onZoomSlider, fitSel: this.fitSel, removeSelPhoto: this.removeSelPhoto, deleteSel: this.deleteSel,
+      onFrameFile: this.onFrameFile
+    };
+  }
+}
+</script>
+</body>
+</html>

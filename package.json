@@ -1,0 +1,15 @@
+{
+  "name": "ai-tools",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "packages/photo-core",
+    "photo-studio/web"
+  ],
+  "scripts": {
+    "lint": "oxlint -c .oxlintrc.json packages/photo-core/src photo-studio/web/src photo-booth/app photo-booth/src photo-booth/plugins photo-booth/modules"
+  },
+  "devDependencies": {
+    "oxlint": "1.82.0"
+  }
+}

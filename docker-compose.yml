@@ -1,0 +1,106 @@
+# ai-tools: standalone AI tools. asr-svc (streaming speech-to-text, on the GPU)
+# and photo-studio (a static web app for filling photo templates). Host ports: 7700-7799, claimed in
+# ~/shared-infra/PORTS.md (the machine-wide registry); the dev stack's are
+# 7800-7899. Nothing here publishes outside that block.
+#
+#   ~/shared-infra/scripts/startup.sh   # first: creates the shared-infra network
+#   ./scripts/startup.sh                # then: `docker compose up -d`
+#
+# Depends on ~/shared-infra only for the things it reaches over a network or
+# builds against:
+#   - the external `shared-infra` network (created by shared-infra's
+#     startup.sh, never by this file). asr-svc joins it under the alias
+#     `asr-svc`, so a shared-infra service (litellm, say) can reach it as
+#     http://asr-svc:7700 when something there becomes a consumer. None is yet;
+#   - the managed services on pi-server (MANAGED_SERVICES_HOST in .env): asr-svc
+#     sends OTLP traces to tempo there. A span sent while the Pi is down is lost
+#     and never blocks a request;
+#   - shared-infra's `shared` package (auth, logging, OTel), a pinned git
+#     dependency fetched over SSH. Docker builds reach it through a BuildKit SSH
+#     mount (`ssh: [default]` below): needs a running SSH agent holding the
+#     `github-shared-infra`-aliased deploy key. No ~/shared-infra checkout needed.
+# The Hugging Face cache (HF_CACHE_DIR) is the machine's one cache, the same
+# directory shared-infra's llm-local and llm-embeddings bind-mount, so a model
+# downloaded by one is found by the others. Set it to the same path in both .env files.
+
+services:
+  # asr-svc: streaming speech-to-text with speaker labels (WebSocket + an
+  # OpenAI-compatible file route) over two Transformers-hosted models, on the
+  # GPU. The models are pulled from the Hugging Face hub on first start only,
+  # into HF_CACHE_DIR, and every later start runs offline from it. See
+  # asr-svc/README.md.
+  asr-svc:
+    build:
+      context: .
+      dockerfile: asr-svc/Dockerfile
+      ssh: [default]
+    environment:
+      # Same port inside and out (host block: ~/shared-infra/PORTS.md).
+      PORT: 7700
+      # The gate for /v1/* and the stream (shared.auth).
+      API_KEY: ${ASR_API_KEY:-}
+      # Commit hashes, never branch names: a pinned model must not move.
+      ASR_MODEL_REVISION: ${ASR_MODEL_REVISION:-}
+      ASR_DIARIZER_REVISION: ${ASR_DIARIZER_REVISION:-}
+      # Seconds the models stay on the GPU after the last use (0 = never leave).
+      ASR_GPU_IDLE_UNLOAD_S: ${ASR_GPU_IDLE_UNLOAD_S:-600}
+      HF_HUB_CACHE: /cache/hf-hub
+      OTEL_TRACES_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://${MANAGED_SERVICES_HOST:?set MANAGED_SERVICES_HOST in .env}:${OTLP_HTTP_PORT:-4318}
+      OTEL_SERVICE_NAME: asr-svc
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    mem_limit: 12G
+    volumes:
+      - ${HF_CACHE_DIR:?set HF_CACHE_DIR in .env}:/cache/hf-hub
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:7700/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      # First start downloads the weights. `dev-stack.sh up` waits 600s for
+      # the whole stack, so this stays under that.
+      start_period: 540s
+    ports:
+      - "7700:7700"
+    networks:
+      ai-tools-net:
+      shared-infra:
+        aliases:
+          - asr-svc
+    restart: unless-stopped
+
+  # photo-studio: a static web app served by nginx. Frame detection runs in
+  # the browser, so it has no backend. The container listens on 7710 too.
+  photo-studio-web:
+    build:
+      context: .
+      dockerfile: photo-studio/web/Dockerfile
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7710/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    ports:
+      - "7710:7710"
+    networks:
+      - ai-tools-net
+    restart: unless-stopped
+
+volumes:
+  # The dev stack's Hugging Face cache (docker-compose.dev.yml); unused live.
+  hf-hub-cache:
+
+networks:
+  ai-tools-net:
+    driver: bridge
+  # shared-infra's exported network (see the header). External: created by
+  # ~/shared-infra/scripts/startup.sh, outside any compose project — this file
+  # only ever attaches to it.
+  shared-infra:
+    external: true

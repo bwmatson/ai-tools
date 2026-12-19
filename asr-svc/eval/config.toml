@@ -1,0 +1,84 @@
+# The datasets the ASR evaluation runs against, each pinned to a commit of its hub repository.
+# Licence, attribution and the date each card was read are in DATASETS.md; keep the two in step.
+# The WER normalizer and the DER collar are fixed in the code (eval/metrics/), not here.
+
+seed = 20260101
+# Clip-duration bucket edges in seconds: under 10, 10-30, 30-120, over 120.
+duration_buckets_s = [10, 30, 120]
+
+[profiles.quick]
+# At most 4 sets x 3 clips x 120 s = 24 minutes of audio: inside 30 minutes at pace 1.0.
+clips_per_set = 3
+max_audio_s = 120
+
+[profiles.full]
+clips_per_set = 20
+max_audio_s = 600
+max_duration_s = 1800
+max_speakers = 6
+
+# Two-party telephone calls, diarization only (the card lists no transcript). Gated: the terms
+# are accepted once per account on the dataset page.
+[[datasets]]
+id = "talkbank/callhome"
+revision = "17c8a153215aa7c50b805078fd6284ba81c2fc47"
+config_name = "eng"
+split = "data"
+role = "diarization"
+licence = "CC BY-NC-SA 4.0"
+gated = true
+verified = true
+
+[datasets.columns]
+audio = "audio"
+starts = "timestamps_start"
+ends = "timestamps_end"
+speakers = "speakers"
+
+# Meeting recordings, individual headset mix, diarization only.
+[[datasets]]
+id = "diarizers-community/ami"
+revision = "8cdaae2eaf968f3b000b6eb1204ab9b8db006ed0"
+config_name = "ihm"
+split = "test"
+role = "diarization"
+licence = "CC BY 4.0"
+gated = false
+verified = true
+
+[datasets.columns]
+audio = "audio"
+starts = "timestamps_start"
+ends = "timestamps_end"
+speakers = "speakers"
+
+# Broadcast-style multi-speaker clips from YouTube, diarization only.
+[[datasets]]
+id = "diarizers-community/voxconverse"
+revision = "3acfa1b45ca4b7419aee999d67d94c617f9c9d47"
+split = "test"
+role = "diarization"
+licence = "CC BY 4.0"
+gated = false
+verified = true
+
+[datasets.columns]
+audio = "audio"
+starts = "timestamps_start"
+ends = "timestamps_end"
+speakers = "speakers"
+
+# Read English speech with reference transcripts, clean test set.
+[[datasets]]
+id = "openslr/librispeech_asr"
+revision = "71cacbfb7e2354c4226d01e70d77d5fca3d04ba1"
+config_name = "clean"
+split = "test"
+role = "asr"
+licence = "CC BY 4.0"
+gated = false
+verified = true
+
+[datasets.columns]
+audio = "audio"
+text = "text"
