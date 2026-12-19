@@ -13,3 +13,5 @@ asr-svc/eval/results/
 node_modules/
 dist/
 *.tsbuildinfo
+# A stray empty file that something creates here; never wanted.
+.github/_tmp
