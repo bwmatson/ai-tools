@@ -11,6 +11,7 @@ import { renderForOutbox } from '../src/outbox/enqueue.ts'
 import { enqueueAndSend } from '../src/outbox/runtime.ts'
 import { useOutbox } from '../src/outbox/useOutbox.ts'
 import { ReviewPanel } from '../src/review/ReviewPanel.tsx'
+import { useCameraPlan, type Shot } from '../src/camera/usePlan.ts'
 import { initReview, photosToPlace, reduceReview } from '../src/review/state.ts'
 import { restoreSession } from '../src/session/machine.ts'
 import { sessionStore } from '../src/session/sessionStore.ts'
@@ -36,7 +37,10 @@ function Booth({ event }: { event: EventConfig }) {
   const insets = useSafeAreaInsets()
   const k = useKiosk()
   const camera = useRef<CameraView>(null)
+  const area = useRef<React.ComponentRef<typeof View>>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  // The picture size comes from what the camera reports, is tested while idle, and changes if captures keep failing.
+  const cam = useCameraPlan(camera, area, event.camera, sessionId === null)
   const [note, setNote] = useState('')
   const outbox = useOutbox()
   // A session left unfinished (the app was closed or the device restarted) is picked up where it was.
@@ -61,13 +65,20 @@ function Booth({ event }: { event: EventConfig }) {
       style={{ paddingTop: insets.top + k.gutter, paddingBottom: insets.bottom + k.gutter, paddingHorizontal: k.gutter }}
     >
       {/* The camera stays mounted for the whole event: restarting it between guests is slow. */}
-      <View className="flex-1 rounded-2xl overflow-hidden border border-line">
-        <CameraView ref={camera} style={{ flex: 1 }} facing={event.camera} mirror={event.camera === 'front'} animateShutter={false} />
+      <View ref={area} collapsable={false} className="flex-1 rounded-2xl overflow-hidden border border-line">
+        <CameraView ref={camera} style={{ flex: 1 }} facing={event.camera}
+          ratio={cam.choice?.ratio}
+          pictureSize={cam.choice?.size}
+          onCameraReady={cam.onReady}
+          mirror={event.camera === 'front'}
+          animateShutter={false}
+        />
         {sessionId ? (
           <SessionOverlay
             key={sessionId}
             event={event}
-            camera={camera}
+            capture={cam.capture}
+            hideHeaderWhileCapturing={cam.screen}
             sessionId={sessionId}
             resume={resume?.id === sessionId ? resume : undefined}
             onEnded={(n) => {
@@ -127,13 +138,17 @@ function Booth({ event }: { event: EventConfig }) {
 
 function SessionOverlay({
   event,
-  camera,
+  capture,
+  hideHeaderWhileCapturing,
   sessionId,
   resume,
   onEnded,
 }: {
   event: EventConfig
-  camera: React.RefObject<CameraView | null>
+  /** Takes one picture; rejects when it fails. */
+  capture: () => Promise<Shot>
+  /** The picture is taken from the screen, so nothing of ours may be over the camera while it is. */
+  hideHeaderWhileCapturing: boolean
   sessionId: string
   resume?: SavedSession
   /** `note`: what to tell the next guest ('' after a quit). */
@@ -141,7 +156,7 @@ function SessionOverlay({
 }) {
   const k = useKiosk()
   const restored = resume ? { session: restoreSession(resume.session), sizes: resume.sizes } : undefined
-  const { session, dispatch, sizes } = useSession(event, camera, sessionId, restored)
+  const { session, dispatch, sizes } = useSession(event, capture, sessionId, restored)
   const [email, setEmail] = useState(resume?.email ?? '')
   const template = event.template!
   const [review, reviewDispatch] = useReducer(reduceReview, null, () => resume?.review ?? initReview(template.frames, [], { w: template.width, h: template.height }))
@@ -246,6 +261,7 @@ function SessionOverlay({
         </Text>
       </View>
 
+      {session.phase === 'capturing' && hideHeaderWhileCapturing ? null : (
       <View className="absolute top-0 left-0 right-0 flex-row items-center justify-between p-3 bg-black/60">
         <Text className="text-ink font-semibold" style={{ fontSize: k.text }} testID="progress">
           {session.phase === 'review' ? 'Your photos' : `Photo ${session.index + 1} of ${session.total}`}
@@ -254,6 +270,7 @@ function SessionOverlay({
           <Text className="text-muted" style={{ fontSize: k.text }}>✕ Quit</Text>
         </Pressable>
       </View>
+      )}
 
       {session.confirmingQuit ? (
         <View className="absolute inset-0 bg-black/80 items-center justify-center p-6">

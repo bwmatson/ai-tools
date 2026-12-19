@@ -47,13 +47,9 @@ photo-booth/scripts/make-keystore.sh   # once: the release key (see below)
 uv run poe photo-booth-apk             # -> photo-booth/dist/photo-booth-<version>-<versionCode>.apk
 ```
 
-Builds are for 64-bit ARM (arm64-v8a) only by default, which the S24 needs
-and which halves the C++ compiling. The build that goes on the mirror adds
-32-bit ARM, since its board may run 32-bit Android:
-
-```bash
-uv run poe photo-booth-apk-mirror      # arm64-v8a + armeabi-v7a
-```
+Builds are for 64-bit ARM (arm64-v8a) only, which both the S24 and the mirror
+(an Android 12 board whose CPU is 64-bit) run. There is no 32-bit build; if a
+device ever needs one, set `PHOTO_BOOTH_ABIS=arm64-v8a,armeabi-v7a`.
 
 Gradle's downloads and its build cache live in the `ai-tools-android-gradle`
 Docker volume, so modules that didn't change aren't recompiled even though
@@ -129,7 +125,7 @@ hardware or a real provider; those are the manual checks below.
   exemption and background sending after the app was closed.
 - Play Protect's prompt on install.
 - On the mirror: the camera's facing and resolution (Step 0 below), the UI
-  behind the glass, and that the 32-bit `--mirror` build installs.
+  behind the glass.
 
 ## Devices
 
@@ -167,8 +163,44 @@ What that means for the app:
 
 ### Magic Mirror
 
-Not probed yet. The stock camera app sees its built-in camera; the probe will
-record its id, facing and hardware level (LEGACY limits resolutions).
+Probed 2026-12-19 over network adb (Settings → Development → Network Debug
+Mode; then `adb connect <ip>:5555`, no pairing).
+
+| | |
+|---|---|
+| Model / Android | 3588A (Rockchip RK3588), Android 12 (API 32), security patch July 2022 |
+| CPU | arm64-v8a (also runs 32-bit; no 32-bit build is needed) |
+| Screen | 1080 × 1920 portrait, 200 dpi |
+| Camera | one camera, id `0`, reported **front**, hardware level **EXTERNAL** (UVC through the external camera HAL), sensor orientation 90 |
+| Still/preview sizes | 640×480, 1024×576, 1280×720, 1920×1080 (JPEG, YUV and private) |
+
+Sizes (JPEG): 640×480, 1024×576, 1280×720, 1920×1080, 2560×1440, 3840×2160.
+
+**Its still capture fails through Camera2 at every size.** The preview works,
+but a still fails in the camera HAL (`Convert V4L2 frame to YU12 failed`,
+`onCaptureFailed reason 0`) or never answers, whatever size is asked for; only
+the stock camera app (which sets its own request) can take a still. So the
+app works out how to take pictures on each camera by itself
+([src/camera/](src/camera/)):
+
+1. It asks the camera for its sizes (the answer can take a few seconds after
+   the camera opens) and orders them: the camera's native ratio first, about
+   2048 px on the long side first, then the rest by closeness, 1:1 last.
+2. While an event is idle, it takes silent test pictures, moving to the next
+   size when one fails or does not answer in 10 s, until one works. The last
+   resort is **screen mode**: the app photographs its own live preview
+   (`modules/snapshot`, `PixelCopy` of the camera's surface), at the screen's
+   resolution. The mirror ends up here.
+3. What worked is remembered per camera (`camera.size.<facing>` in the kv
+   store), so later launches skip the search. During a session, two failed
+   captures in a row move on to the next choice, and a capture that never
+   answers counts as failed, so a guest is never stuck on one photo.
+
+Watch it with `adb logcat -s ReactNativeJS:V` (`camera choices …`,
+`camera test failed at …`; the plain `logcat` buffer fills with the camera
+HAL's chatter). The mirror's camera doesn't take photos the stock way, so a
+photo from screen mode is a frame of the preview, not a still: expect screen
+resolution.
 
 ## Probing a device
 

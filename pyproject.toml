@@ -90,10 +90,6 @@ cmd = "npm --prefix photo-booth start"
 help = "Signed release APK -> photo-booth/dist/ (the file to put on Google Drive)"
 cmd = "photo-booth/scripts/build-apk.sh release"
 
-[tool.poe.tasks.photo-booth-apk-mirror]
-help = "Signed release APK with 32-bit ARM too, for the Magic Mirror's board"
-cmd = "photo-booth/scripts/build-apk.sh release --mirror"
-
 [tool.poe.tasks.photo-booth-dev-apk]
 help = "Debug dev-client APK, which loads its JS from `poe photo-booth` (port 7720)"
 cmd = "photo-booth/scripts/build-apk.sh debug"

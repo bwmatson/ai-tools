@@ -17,8 +17,8 @@
   once when online, queues offline, and parks permanent failures for the
   operator to fix without blocking the event; sessions survive restarts and
   are only ended by a confirmed Quit. SMTP is a local Kotlin module on Jakarta
-  Mail. APKs build in Docker (`poe photo-booth-apk`, `-mirror` adds 32-bit,
-  `poe photo-booth-dev-apk`), signed with its own key; `build-apk.sh --emulator`
+  Mail. APKs build in Docker (`poe photo-booth-apk`,
+  `poe photo-booth-dev-apk`; arm64 only), signed with its own key; `build-apk.sh --emulator`
   builds for an x86_64 emulator, which the app is tested on. Metro on 7720.
 
 - packages/photo-core: the pure TypeScript photo-studio and photo-booth share —

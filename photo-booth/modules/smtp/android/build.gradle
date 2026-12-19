@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.aitools.photobooth'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.smtp"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+}
+
+dependencies {
+  // Jakarta Mail, Eclipse's implementation; brings jakarta.mail-api and
+  // angus-activation with it.
+  implementation "org.eclipse.angus:angus-mail:2.0.5"
+}

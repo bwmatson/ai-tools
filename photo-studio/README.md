@@ -17,6 +17,17 @@ logic — placement rules and frame detection — lives in
 [../packages/photo-core](../packages/photo-core/), shared with photo-booth.
 No authentication: a local tool, not for exposure beyond the LAN.
 
+## Installable (PWA)
+
+The app is a progressive web app: a manifest plus a service worker
+(vite-plugin-pwa, Workbox `generateSW`) that precaches the whole build, so it
+installs to the home screen or desktop and runs offline. A new build is
+fetched in the background and takes over on the next launch. Browsers install
+and run service workers only on https or `localhost`, so over plain
+`http://<lan-ip>:7710` it stays an ordinary web page. nginx serves `sw.js` and
+the manifest with `Cache-Control: no-cache`. The icons are rendered from
+`web/public/icon.svg` by `npm run generate-icons` (in `web/`) and committed.
+
 ## How frames are found
 
 `src/detectTemplate.ts` draws the template on an `OffscreenCanvas` at 480 px on

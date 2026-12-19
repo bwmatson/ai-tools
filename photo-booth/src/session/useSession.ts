@@ -1,7 +1,7 @@
-import type { CameraView } from 'expo-camera'
-import { useEffect, useReducer, useRef, useState, type RefObject } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import type { EventConfig } from '../events/config.ts'
 import { reduceSession, startSession, type Session } from './machine.ts'
+import type { Shot } from '../camera/usePlan.ts'
 import { discardSession, keepPhoto } from './photos.ts'
 
 /**
@@ -11,7 +11,8 @@ import { discardSession, keepPhoto } from './photos.ts'
  */
 export function useSession(
   event: EventConfig,
-  camera: RefObject<CameraView | null>,
+  /** Takes one picture; rejects when it fails. */
+  capture: () => Promise<Shot>,
   sessionId: string,
   /** A saved session to pick up, with its photos' sizes. */
   resume?: { session: Session; sizes: Record<string, { w: number; h: number }> },
@@ -41,18 +42,18 @@ export function useSession(
     const frame = session.index
     void (async () => {
       try {
-        const shot = await camera.current?.takePictureAsync({ quality: 0.9 })
-        if (!shot) throw new Error('no photo')
+        const shot = await capture()
         const uri = keepPhoto(shot.uri, sessionId, frame)
         setSizes((m) => ({ ...m, [uri]: { w: shot.width, h: shot.height } }))
         dispatch({ type: 'captured', uri })
-      } catch {
+      } catch (e) {
+        console.warn('capture failed', e)
         dispatch({ type: 'captureFailed' })
       } finally {
         capturing.current = false
       }
     })()
-  }, [session.phase, session.index, camera, sessionId])
+  }, [session.phase, session.index, capture, sessionId])
 
   // A confirmed quit deletes the photos.
   useEffect(() => {

@@ -2,17 +2,15 @@
 # Builds photo-booth's APK inside the Android toolchain image
 # (android-build/Dockerfile), so the host needs only Docker.
 #
-#   build-apk.sh [release] [--mirror]   signed with the key named in ai-tools/.env
+#   build-apk.sh [release]              signed with the key named in ai-tools/.env
 #                                       -> dist/photo-booth-<version>-<versionCode>.apk
 #   build-apk.sh release --emulator     x86_64 only, for the Android emulator on this machine
 #                                       -> dist/photo-booth-emulator-<version>-<versionCode>.apk
-#   build-apk.sh debug [--mirror]       dev client (loads its JS from Metro, `poe photo-booth`, port 7720)
+#   build-apk.sh debug                  dev client (loads its JS from Metro, `poe photo-booth`, port 7720)
 #                                       -> dist/photo-booth-dev-<version>-<versionCode>.apk
 #
-# CPU types: 64-bit ARM (arm64-v8a) by default, which the S24 needs and which
-# halves the C++ compiling. --mirror adds 32-bit ARM (armeabi-v7a) for the
-# mirror's board, which may run 32-bit Android: use it for the build that goes
-# on the mirror. PHOTO_BOOTH_ABIS overrides both.
+# CPU types: 64-bit ARM (arm64-v8a) only, which the S24 and the mirror both run
+# and which halves the C++ compiling. PHOTO_BOOTH_ABIS overrides it.
 #
 # Gradle's build cache lives in the ai-tools-android-gradle volume, so modules
 # that didn't change aren't recompiled even though prebuild regenerates android/.
@@ -25,10 +23,9 @@ abis=arm64-v8a
 for arg in "$@"; do
     case "$arg" in
     release | debug) variant=$arg ;;
-    --mirror) abis=arm64-v8a,armeabi-v7a ;;
     --emulator) abis=x86_64 ;;
     *)
-        echo "usage: $0 [release|debug] [--mirror|--emulator]" >&2
+        echo "usage: $0 [release|debug] [--emulator]" >&2
         exit 2
         ;;
     esac
