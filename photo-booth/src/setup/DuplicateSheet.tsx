@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native'
-import { copyName, type EventConfig } from '../events/config.ts'
+import { copyName, modeLabel, type EventConfig } from '../events/config.ts'
 import { Button, Field } from '../ui/controls.tsx'
 
 function describe(e: EventConfig): string {
   const parts = [
     e.template ? `template (${e.template.frames.length} frames)` : null,
     `${e.camera} camera`,
-    e.mode === 'countdown' ? `countdown ${e.countdownSeconds}s` : 'manual',
+    modeLabel(e),
     `show ${e.showSeconds}s`,
     e.accountId ? 'sending account' : null,
     'subject and message',

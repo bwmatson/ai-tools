@@ -21,6 +21,14 @@
   `poe photo-booth-dev-apk`; arm64 only), signed with its own key; `build-apk.sh --emulator`
   builds for an x86_64 emulator, which the app is tested on. Metro on 7720.
 
+- photo-booth: a third capture mode, **Manual select** (the old Manual is now
+  **Manual capture**; saved events are unchanged). Guests fill the frames from
+  Photos or Drive/files; the event opens straight on the empty collage (no start
+  screen) and the booth stays on the Review screen, sending
+  collage after collage, until Quit. The Review screen gains **＋ Select** in
+  every mode, to fill or replace a frame's photo; picked photos are normalised
+  (EXIF rotation, 3000 px). Adds expo-image-manipulator.
+
 - packages/photo-core: the pure TypeScript photo-studio and photo-booth share —
   frame geometry and placement (including swapping two frames' photos), frame
   detection (ported from photo-studio's former Python backend, which is removed

@@ -1,21 +1,27 @@
 import { useState } from 'react'
 import { KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native'
+import type { CaptureMode } from '../events/config.ts'
 import { isEmail } from '../mail/account.ts'
 import { useKiosk } from '../kiosk/kiosk.ts'
 import { FrameView } from './FrameView.tsx'
+import type { PhotoSource } from './pickPhoto.ts'
 import type { ReviewAction, ReviewState } from './state.ts'
 
 const QUICK = ['@gmail.com', '@yahoo.com', '.com']
 
 /**
- * Review (guests): the photos in the template, to adjust, swap and retake, and
- * the address to send to. Quitting is the header's ✕, always reachable.
+ * Review (guests): the photos in the template, to adjust, swap, retake or
+ * replace with one from Photos or Drive/files, and the address to send to.
+ * Quitting is the header's ✕, always reachable. In manual select a frame can
+ * still be empty, and SEND waits until none is.
  */
 export function ReviewPanel({
   review,
   dispatch,
   templateUri,
   onRetake,
+  onSelect,
+  mode,
   email,
   onEmail,
   onSend,
@@ -26,6 +32,9 @@ export function ReviewPanel({
   dispatch: (a: ReviewAction) => void
   templateUri: string
   onRetake: (index: number) => void
+  /** The guest chose a photo for frame `index` from Photos or Drive/files. */
+  onSelect: (index: number, source: PhotoSource) => void
+  mode: CaptureMode
   /** The address typed so far; held by the caller so a saved session keeps it. */
   email: string
   onEmail: (v: string) => void
@@ -45,7 +54,11 @@ export function ReviewPanel({
   }
 
   const width = Math.max(0, Math.min(area.w, area.h * (review.tpl.w / review.tpl.h)))
-  const valid = isEmail(email)
+  const empty = review.frames.filter((f) => !f.photoId).length
+  const valid = isEmail(email) && empty === 0
+  // Select opens its two choices in place of the buttons.
+  const [choosing, setChoosing] = useState(false)
+  const selectedEmpty = selected >= 0 && !review.frames[selected]!.photoId
 
   return (
     // The keyboard pushes everything up, so the address being typed stays in view.
@@ -57,7 +70,37 @@ export function ReviewPanel({
         {width > 0 ? <FrameView review={review} dispatch={dispatch} templateUri={templateUri} width={width} onTap={onTap} /> : null}
       </View>
 
+      {choosing ? (
+        <View className="flex-row mt-2" style={{ gap: 12 }}>
+          {([['photos', 'From Photos'], ['files', 'From files / Drive']] as const).map(([source, label]) => (
+            <Pressable
+              key={source}
+              accessibilityRole="button"
+              onPress={() => {
+                setChoosing(false)
+                onSelect(selected, source)
+              }}
+              className="rounded-xl bg-accent px-5 items-center justify-center"
+              style={{ minHeight: k.target }}
+            >
+              <Text className="text-white font-semibold" style={{ fontSize: k.text }}>{label}</Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" onPress={() => setChoosing(false)} className="rounded-xl bg-panel border border-line px-5 items-center justify-center" style={{ minHeight: k.target }}>
+            <Text className="text-ink" style={{ fontSize: k.text }}>Cancel</Text>
+          </Pressable>
+        </View>
+      ) : (
       <View className="flex-row mt-2" style={{ gap: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={selected < 0}
+          onPress={() => setChoosing(true)}
+          className="rounded-xl bg-panel border border-line px-5 items-center justify-center"
+          style={{ minHeight: k.target }}
+        >
+          <Text className="text-ink" style={{ fontSize: k.text }}>＋ Select</Text>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           disabled={selected < 0}
@@ -65,7 +108,7 @@ export function ReviewPanel({
           className="rounded-xl bg-panel border border-line px-5 items-center justify-center"
           style={{ minHeight: k.target }}
         >
-          <Text className="text-ink" style={{ fontSize: k.text }}>↺ Retake</Text>
+          <Text className="text-ink" style={{ fontSize: k.text }}>{selectedEmpty ? '📷 Take photo' : '↺ Retake'}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -78,7 +121,7 @@ export function ReviewPanel({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          disabled={selected < 0}
+          disabled={selected < 0 || selectedEmpty}
           onPress={() => dispatch({ type: 'fit', id: review.selectedId! })}
           className="rounded-xl bg-panel border border-line px-5 items-center justify-center"
           style={{ minHeight: k.target }}
@@ -86,8 +129,11 @@ export function ReviewPanel({
           <Text className="text-ink" style={{ fontSize: k.text }}>Fit</Text>
         </Pressable>
       </View>
+      )}
       <Text className="text-muted text-center mt-1" style={{ fontSize: k.text * 0.7 }}>
-        Drag to move · pinch to zoom · hold and drag, or Swap, to trade photos
+        {mode === 'select' && empty > 0
+          ? `${empty} of ${review.frames.length} frame${empty === 1 ? '' : 's'} still need a photo`
+          : 'Drag to move · pinch to zoom · hold and drag, or Swap, to trade photos'}
       </Text>
 
       <TextInput

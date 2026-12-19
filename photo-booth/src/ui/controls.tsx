@@ -4,6 +4,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native'
+import { useEnsureVisible } from './keyboardScroll.tsx'
 
 export function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
@@ -128,6 +129,7 @@ export function Stepper({
 
 export function Field({ label, secret, ...input }: { label?: string; /** A password: dots by default, with an eye to show it as typed. */ secret?: boolean } & TextInputProps) {
   const [revealed, setRevealed] = useState(false)
+  const ensureVisible = useEnsureVisible()
   return (
     <View className="mb-3">
       {label ? <Text className="text-muted text-sm mb-1">{label}</Text> : null}
@@ -138,6 +140,10 @@ export function Field({ label, secret, ...input }: { label?: string; /** A passw
           style={secret ? { paddingRight: 56 } : undefined}
           secureTextEntry={secret && !revealed}
           {...input}
+          onFocus={(e) => {
+            input.onFocus?.(e)
+            ensureVisible?.()
+          }}
         />
         {secret ? (
           <Pressable

@@ -12,6 +12,7 @@ import { enqueueAndSend } from '../src/outbox/runtime.ts'
 import { useOutbox } from '../src/outbox/useOutbox.ts'
 import { ReviewPanel } from '../src/review/ReviewPanel.tsx'
 import { useCameraPlan, type Shot } from '../src/camera/usePlan.ts'
+import { pickPhoto, type PhotoSource } from '../src/review/pickPhoto.ts'
 import { initReview, photosToPlace, reduceReview } from '../src/review/state.ts'
 import { restoreSession } from '../src/session/machine.ts'
 import { sessionStore } from '../src/session/sessionStore.ts'
@@ -53,10 +54,14 @@ function Booth({ event }: { event: EventConfig }) {
         if (saved) {
           setResume(saved)
           setSessionId(saved.id)
+        } else if (event.mode === 'select') {
+          // Manual select has nothing to wait for: the event opens straight on the empty collage.
+          // Only on opening; after a Quit the start screen is back, so the operator can leave.
+          setSessionId(newSessionId())
         }
       })
       .finally(() => setChecked(true))
-  }, [event.id])
+  }, [event.id, event.mode])
   const frames = event.template?.frames.length ?? 0
 
   return (
@@ -81,9 +86,11 @@ function Booth({ event }: { event: EventConfig }) {
             hideHeaderWhileCapturing={cam.screen}
             sessionId={sessionId}
             resume={resume?.id === sessionId ? resume : undefined}
+            notice={note}
             onEnded={(n) => {
-              setSessionId(null)
               setNote(n)
+              // Manual select goes on to a fresh, empty collage after each send; only a quit leaves.
+              setSessionId(event.mode === 'select' && n ? newSessionId() : null)
             }}
           />
         ) : null}
@@ -116,7 +123,7 @@ function Booth({ event }: { event: EventConfig }) {
           </Pressable>
           ) : null}
           <Text className="text-ink text-center mt-3" style={{ fontSize: k.text }}>
-            {`${frames} photo${frames === 1 ? '' : 's'} · ${event.mode === 'countdown' ? `${event.countdownSeconds}s timer` : 'tap to take each photo'}`}
+            {`${frames} photo${frames === 1 ? '' : 's'} · ${event.mode === 'countdown' ? `${event.countdownSeconds}s timer` : event.mode === 'select' ? 'choose your own photos' : 'tap to take each photo'}`}
           </Text>
           <Text className="text-muted text-center mb-3" style={{ fontSize: k.text * 0.8 }}>{note || ' '}</Text>
           <Pressable
@@ -142,6 +149,7 @@ function SessionOverlay({
   hideHeaderWhileCapturing,
   sessionId,
   resume,
+  notice,
   onEnded,
 }: {
   event: EventConfig
@@ -151,12 +159,21 @@ function SessionOverlay({
   hideHeaderWhileCapturing: boolean
   sessionId: string
   resume?: SavedSession
+  /** What the last guest was told (manual select goes straight on to the next collage); shown for a few seconds. */
+  notice: string
   /** `note`: what to tell the next guest ('' after a quit). */
   onEnded: (note: string) => void
 }) {
   const k = useKiosk()
   const restored = resume ? { session: restoreSession(resume.session), sizes: resume.sizes } : undefined
-  const { session, dispatch, sizes } = useSession(event, capture, sessionId, restored)
+  const { session, dispatch, sizes, pick } = useSession(event, capture, sessionId, restored)
+  const [picking, setPicking] = useState(false)
+  const [shownNotice, setShownNotice] = useState(event.mode === 'select' ? notice : '')
+  useEffect(() => {
+    if (!shownNotice) return
+    const t = setTimeout(() => setShownNotice(''), 4000)
+    return () => clearTimeout(t)
+  }, [shownNotice])
   const [email, setEmail] = useState(resume?.email ?? '')
   const template = event.template!
   const [review, reviewDispatch] = useReducer(reduceReview, null, () => resume?.review ?? initReview(template.frames, [], { w: template.width, h: template.height }))
@@ -168,10 +185,27 @@ function SessionOverlay({
   const placed = useRef<(string | null)[]>(resume ? session.photos : [])
   useEffect(() => {
     for (const { index, photo } of photosToPlace(session.photos, sizes, placed.current)) {
+      // In manual select, filling an empty frame moves the selection to the next empty one.
+      const wasEmpty = !placed.current[index]
       placed.current[index] = photo.uri
-      reviewDispatch({ type: 'retaken', index, photo })
+      reviewDispatch({ type: 'retaken', index, photo, advance: event.mode === 'select' && wasEmpty })
     }
-  }, [session.photos, sizes])
+  }, [session.photos, sizes, event.mode])
+
+  // A guest's own photo, from Photos or Drive/files, for a frame (new, or replacing one).
+  const select = async (frame: number, source: PhotoSource) => {
+    if (picking) return
+    setPicking(true)
+    setSendError('')
+    try {
+      const shot = await pickPhoto(source)
+      if (shot) pick(frame, shot)
+    } catch (e) {
+      setSendError(`Could not use that photo: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setPicking(false)
+    }
+  }
 
   const send = async (to: string) => {
     setSending(true)
@@ -239,6 +273,8 @@ function SessionOverlay({
           dispatch={reviewDispatch}
           templateUri={template.file}
           onRetake={(i) => dispatch({ type: 'retake', frame: i })}
+          onSelect={(i, source) => void select(i, source)}
+          mode={event.mode}
           email={email}
           onEmail={setEmail}
           onSend={send}
@@ -271,6 +307,12 @@ function SessionOverlay({
         </Pressable>
       </View>
       )}
+
+      {shownNotice && session.phase === 'review' ? (
+        <View pointerEvents="none" className="absolute left-0 right-0 items-center" style={{ top: k.target + 24 }}>
+          <Text className="text-ink rounded-xl bg-accent px-4 py-2 overflow-hidden" style={{ fontSize: k.text }}>{shownNotice}</Text>
+        </View>
+      ) : null}
 
       {session.confirmingQuit ? (
         <View className="absolute inset-0 bg-black/80 items-center justify-center p-6">

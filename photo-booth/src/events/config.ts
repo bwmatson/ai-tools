@@ -4,7 +4,14 @@
  */
 import type { DetectMode, Rect } from 'photo-core'
 
-export type CaptureMode = 'countdown' | 'manual'
+/**
+ * `countdown`: the camera takes each photo after a countdown. `manual`
+ * ("Manual capture"): the guest touches to take each photo. `select`
+ * ("Manual select"): the guest fills the frames from Photos or Drive/files;
+ * the camera is kept for retakes. `manual` keeps its stored name so saved
+ * events still load.
+ */
+export type CaptureMode = 'countdown' | 'manual' | 'select'
 export type CameraFacing = 'front' | 'back'
 
 /** A template as an event keeps it: its own copy of the PNG, and the frames found in it. */
@@ -24,7 +31,7 @@ export interface EventSettings {
   template: TemplateInfo | null
   camera: CameraFacing
   mode: CaptureMode
-  /** Countdown before each photo; kept while manual mode is chosen, so switching back restores it. */
+  /** Countdown before each photo (and before a retake in select mode); kept while manual capture is chosen, so switching back restores it. */
   countdownSeconds: number
   /** How long each photo is shown after it's taken, in both modes. */
   showSeconds: number
@@ -53,6 +60,12 @@ export const DEFAULT_SETTINGS: EventSettings = {
   accountId: null,
   subject: 'Your photo booth pictures',
   body: 'Thanks for celebrating with us! Your photos are attached.',
+}
+
+/** How a mode reads in lists: "countdown 5s", "manual capture", "manual select". */
+export function modeLabel(e: Pick<EventSettings, 'mode' | 'countdownSeconds'>): string {
+  if (e.mode === 'countdown') return `countdown ${e.countdownSeconds}s`
+  return e.mode === 'select' ? 'manual select' : 'manual capture'
 }
 
 export function clampSeconds(n: number): number {

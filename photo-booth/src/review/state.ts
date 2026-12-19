@@ -30,7 +30,7 @@ export type ReviewAction =
   | { type: 'fit'; id: string }
   | { type: 'swap'; a: string; b: string }
   /** A retake: the photo for frame `index` replaces the old one, centred. */
-  | { type: 'retaken'; index: number; photo: TakenPhoto }
+  | { type: 'retaken'; index: number; photo: TakenPhoto; advance?: boolean }
 
 export const frameId = (index: number) => `f${index}`
 
@@ -43,7 +43,7 @@ export function initReview(rects: Rect[], photos: (TakenPhoto | null)[], tpl: Si
     sizes[photo.uri] = { w: photo.w, h: photo.h }
     return { ...frame, photoId: photo.uri, ...centered(frame, photo, tpl) }
   })
-  return { tpl, frames, sizes, selectedId: frames.find((f) => f.photoId)?.id ?? null }
+  return { tpl, frames, sizes, selectedId: frames.find((f) => f.photoId)?.id ?? frames[0]?.id ?? null }
 }
 
 const lookup = (s: ReviewState) => (uri: string) => s.sizes[uri]
@@ -71,9 +71,20 @@ export function reduceReview(s: ReviewState, a: ReviewAction): ReviewState {
       const sizes = { ...s.sizes, [a.photo.uri]: { w: a.photo.w, h: a.photo.h } }
       const id = frameId(a.index)
       const frames = s.frames.map((f) => (f.id === id ? { ...f, photoId: a.photo.uri, ...centered(f, a.photo, s.tpl) } : f))
-      return { ...s, sizes, frames, selectedId: id }
+      // `advance`: a frame was just filled, so move on to the next one still empty.
+      const next = a.advance ? nextEmpty(frames, a.index) : null
+      return { ...s, sizes, frames, selectedId: next ?? id }
     }
   }
+}
+
+/** The id of the first empty frame after `index`, wrapping round, or null when none is empty. */
+function nextEmpty(frames: Frame[], index: number): string | null {
+  for (let step = 1; step < frames.length; step++) {
+    const f = frames[(index + step) % frames.length]
+    if (!f.photoId) return f.id
+  }
+  return null
 }
 
 /**

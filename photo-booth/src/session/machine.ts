@@ -2,7 +2,8 @@
  * A booth session as a pure state machine: one photo per frame, then review.
  *
  *   countdown mode: [countdown → capture → show] × N → review
- *   manual mode:    [wait for shutter → capture → show] × N → review
+ *   manual capture: [wait for shutter → capture → show] × N → review
+ *   manual select:  review at once, the guest picks each photo; only a retake uses the camera
  *
  * Time arrives as `tick` events (one per second), so the machine is tested
  * without timers. A session never ends by itself: no timeout discards it. It
@@ -43,6 +44,8 @@ export type SessionEvent =
   | { type: 'captured'; uri: string }
   | { type: 'captureFailed' }
   | { type: 'retake'; frame: number }
+  /** A photo chosen from Photos or Drive/files for a frame (any mode, at review). */
+  | { type: 'picked'; frame: number; uri: string }
   | { type: 'askQuit' }
   | { type: 'keepGoing' }
   | { type: 'quit' }
@@ -58,12 +61,13 @@ export function startSession(mode: CaptureMode, total: number, countdownSeconds:
     photos: Array<string | null>(total).fill(null),
     retake: null,
     confirmingQuit: false,
-    ...beginShot(mode, countdownSeconds),
+    ...(mode === 'select' ? { phase: 'review' as const, remaining: 0 } : beginShot(mode, countdownSeconds)),
   }
 }
 
 function beginShot(mode: CaptureMode, countdownSeconds: number): Pick<Session, 'phase' | 'remaining'> {
-  return mode === 'countdown' ? { phase: 'countdown', remaining: countdownSeconds } : { phase: 'waiting', remaining: 0 }
+  // A retake in select mode counts down too: there is no shutter button to wait for.
+  return mode !== 'manual' ? { phase: 'countdown', remaining: countdownSeconds } : { phase: 'waiting', remaining: 0 }
 }
 
 export function reduceSession(s: Session, e: SessionEvent): Session {
@@ -105,6 +109,9 @@ export function reduceSession(s: Session, e: SessionEvent): Session {
       return s.phase === 'review' && e.frame >= 0 && e.frame < s.total
         ? { ...s, index: e.frame, retake: e.frame, ...beginShot(s.mode, s.countdownSeconds) }
         : s
+    case 'picked':
+      if (s.phase !== 'review' || e.frame < 0 || e.frame >= s.total) return s
+      return { ...s, index: e.frame, photos: s.photos.map((p, i) => (i === e.frame ? e.uri : p)) }
     default:
       return s
   }

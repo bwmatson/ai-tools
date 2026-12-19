@@ -1,13 +1,12 @@
 import { Pressable, Text, View } from 'react-native'
-import type { EventConfig } from '../events/config.ts'
+import { modeLabel, type EventConfig } from '../events/config.ts'
 import type { Account } from '../mail/account.ts'
 
 const date = (ms: number) => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 function summary(e: EventConfig): string {
   const frames = e.template ? `${e.template.frames.length} frame${e.template.frames.length === 1 ? '' : 's'}` : 'no template'
-  const mode = e.mode === 'countdown' ? `countdown ${e.countdownSeconds}s` : 'manual'
-  return `${frames} · ${mode} · show ${e.showSeconds}s`
+  return `${frames} · ${modeLabel(e)} · show ${e.showSeconds}s`
 }
 
 /** Previous events, most recently used first. Tapping one fills Setup from it. */

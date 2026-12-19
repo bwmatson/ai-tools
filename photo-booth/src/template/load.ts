@@ -37,8 +37,9 @@ export async function pickFromPhotos(): Promise<Picked | null> {
   return asset ? { uri: asset.uri, name: asset.fileName ?? 'template.png' } : null
 }
 
-export async function pickFromFiles(): Promise<Picked | null> {
-  const result = await DocumentPicker.getDocumentAsync({ type: 'image/png', copyToCacheDirectory: true, multiple: false })
+/** `type`: the MIME type to offer; the template must be a PNG, a guest's photo may be any image. */
+export async function pickFromFiles(type = 'image/png'): Promise<Picked | null> {
+  const result = await DocumentPicker.getDocumentAsync({ type, copyToCacheDirectory: true, multiple: false })
   const asset = result.canceled ? undefined : result.assets[0]
   return asset ? { uri: asset.uri, name: asset.name } : null
 }

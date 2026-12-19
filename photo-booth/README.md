@@ -4,7 +4,7 @@ An Android photo-booth app (React Native, Expo SDK 58) for the MWE Magic Mirror
 booth, also tested on a Galaxy S24.
 
 An operator sets up an event once (template PNG whose transparent windows are
-the frames, countdown or manual mode, a saved sending account, the email
+the frames, countdown, manual capture or manual select mode, a saved sending account, the email
 subject and message); guests then run sessions: one photo per frame, review
 (drag to move, pinch to zoom, hold and drag to swap, retake one frame), type an
 address, send.
@@ -90,6 +90,20 @@ Expo Go can't run this app: it will carry its own native SMTP module.
 - **Sessions are never abandoned.** Nothing times out. The in-progress session
   (photos, placements, the typed address) is saved after every step; after a
   kill or reboot the app reopens on it. The only exit is Quit, with a confirm.
+- **Capture modes** (Setup → Capture mode): *Countdown* (the camera takes each
+  photo after the timer), *Manual capture* (the guest touches to take each
+  photo; stored as `manual`, so older events keep working) and *Manual select*
+  (the guest fills the frames from Photos or Drive/files, no camera until a
+  retake). Every mode ends on the same Review screen: **＋ Select** (From
+  Photos, or From files / Drive) fills the selected frame or replaces its photo,
+  next to Retake (a camera photo; in Manual select it counts down, using the
+  event's Countdown), Swap and Fit. In Manual select the event opens straight on an
+  empty collage (no start screen; after a Quit the start screen returns, so the
+  operator can leave), Select moves on to the next empty frame, SEND waits until
+  every frame has a photo, and after a send it goes straight to a fresh empty
+  collage (the sender, subject and message come from the event). Only Quit
+  leaves. A picked photo is re-saved upright (EXIF rotation applied) as a JPEG,
+  long side at most 3000 px, before it is placed.
 - **Sending** is at once when online, else queued in sqlite and sent when the
   network returns (also on foreground, every 60 s, and from a 15-minute
   background task). Guests always see "Sent" or "Saved"; they never see errors.

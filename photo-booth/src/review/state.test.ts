@@ -68,6 +68,35 @@ describe('retake', () => {
   })
 })
 
+describe('retake that fills an empty frame', () => {
+  const empty = () => initReview([{ x: 0, y: 0, w: 1, h: 0.3 }, { x: 0, y: 0.35, w: 1, h: 0.3 }, { x: 0, y: 0.7, w: 1, h: 0.3 }], [], { w: 600, h: 900 })
+  const photo = (uri: string) => ({ uri, w: 4000, h: 3000 })
+
+  it('selects the first frame when nothing is filled yet', () => {
+    expect(empty().selectedId).toBe('f0')
+  })
+
+  it('with advance, moves on to the next empty frame, wrapping round, and stays put when none is left', () => {
+    let s = reduceReview(empty(), { type: 'retaken', index: 1, photo: photo('b'), advance: true })
+    expect(s.selectedId).toBe('f2')
+    s = reduceReview(s, { type: 'retaken', index: 2, photo: photo('c'), advance: true })
+    expect(s.selectedId).toBe('f0')
+    s = reduceReview(s, { type: 'retaken', index: 0, photo: photo('a'), advance: true })
+    expect(s.selectedId).toBe('f0')
+  })
+
+  it('without advance, selects the frame that was filled', () => {
+    const s = reduceReview(empty(), { type: 'retaken', index: 1, photo: photo('b') })
+    expect(s.selectedId).toBe('f1')
+  })
+
+  it('a swap into an empty frame moves the photo', () => {
+    let s = reduceReview(empty(), { type: 'retaken', index: 0, photo: photo('a') })
+    s = reduceReview(s, { type: 'swap', a: 'f0', b: 'f1' })
+    expect(s.frames.map((f) => f.photoId)).toEqual([null, 'a', null])
+  })
+})
+
 describe('frameAt', () => {
   it('finds the frame under a template point', () => {
     const s = start()

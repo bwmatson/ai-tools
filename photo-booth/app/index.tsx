@@ -18,6 +18,7 @@ import { useOutbox } from '../src/outbox/useOutbox.ts'
 import { TemplateCard, type TemplateStatus } from '../src/setup/TemplateCard.tsx'
 import { loadTemplate, pickFromFiles, pickFromPhotos, TemplateError, type Picked } from '../src/template/load.ts'
 import { Button, Field, Section, Segmented, Stepper } from '../src/ui/controls.tsx'
+import { EnsureVisibleContext, useKeyboardScroll } from '../src/ui/keyboardScroll.tsx'
 
 const PROBLEMS: Record<StartProblem, string> = {
   name: 'Give the event a name.',
@@ -140,11 +141,18 @@ export default function Setup() {
     }
   }
 
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null)
+  const kb = useKeyboardScroll(scroll)
+
   return (
     <KeyboardAvoidingView behavior="height" className="flex-1 bg-mirror">
+      <EnsureVisibleContext.Provider value={kb.ensureVisible}>
       <ScrollView
+        ref={scroll}
+        onScroll={kb.onScroll}
+        scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 32, paddingHorizontal: 20 }}
+        contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 32 + kb.keyboard, paddingHorizontal: 20 }}
       >
         <Text className="text-ink text-3xl font-semibold mb-6">Photo Booth — Setup</Text>
 
@@ -216,13 +224,14 @@ export default function Setup() {
             onChange={(mode) => dispatch({ type: 'patch', patch: { mode } })}
             options={[
               { value: 'countdown', label: 'Countdown' },
-              { value: 'manual', label: 'Manual' },
+              { value: 'manual', label: 'Manual capture' },
+              { value: 'select', label: 'Manual select' },
             ]}
           />
           <View className="mt-2">
-            {s.mode === 'countdown' ? (
+            {s.mode === 'countdown' || s.mode === 'select' ? (
               <Stepper
-                label="Countdown"
+                label={s.mode === 'select' ? 'Countdown (for retakes)' : 'Countdown'}
                 value={s.countdownSeconds}
                 min={SECONDS_MIN}
                 max={SECONDS_MAX}
@@ -266,6 +275,7 @@ export default function Setup() {
         {problem ? <Text className="text-warn text-base mb-3">{PROBLEMS[problem]}</Text> : null}
         <Button label={starting ? 'Starting…' : 'START EVENT'} variant="primary" disabled={!!problem || starting} onPress={start} />
       </ScrollView>
+      </EnsureVisibleContext.Provider>
 
       {duplicating && events ? (
         <DuplicateSheet

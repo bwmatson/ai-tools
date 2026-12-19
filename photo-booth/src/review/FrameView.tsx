@@ -1,7 +1,7 @@
 import { Image } from 'expo-image'
 import { coverScale } from 'photo-core'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { PanResponder, View, type GestureResponderEvent } from 'react-native'
+import { PanResponder, Text, View, type GestureResponderEvent } from 'react-native'
 import { frameAt, type ReviewAction, type ReviewState } from './state.ts'
 
 // A held finger drifts: allow some movement before a hold turns into a pan.
@@ -172,7 +172,11 @@ export function FrameView({
                 contentFit="fill"
                 recyclingKey={f.photoId}
               />
-            ) : null}
+            ) : (
+              <View pointerEvents="none" className="flex-1 items-center justify-center">
+                <Text style={{ color: '#5b6374', fontSize: Math.max(24, Math.min(f.w * width, f.h * height) * 0.35) }}>＋</Text>
+              </View>
+            )}
           </View>
         )
       })}

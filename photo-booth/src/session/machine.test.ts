@@ -41,6 +41,47 @@ describe('manual mode', () => {
   })
 })
 
+describe('select mode', () => {
+  const picked = (frame: number, uri: string): SessionEvent => ({ type: 'picked', frame, uri })
+
+  it('starts at review with every frame empty, and the clock does nothing', () => {
+    const s = startSession('select', 3, 5, 5)
+    expect(s).toMatchObject({ phase: 'review', photos: [null, null, null] })
+    expect(run(s, ...ticks(10))).toEqual(s)
+  })
+
+  it('fills frames one at a time, and a later pick replaces the photo', () => {
+    let s = run(startSession('select', 2, 5, 5), picked(0, 'a'), picked(1, 'b'))
+    expect(s.photos).toEqual(['a', 'b'])
+    s = run(s, picked(0, 'a2'))
+    expect(s).toMatchObject({ phase: 'review', photos: ['a2', 'b'] })
+  })
+
+  it('ignores a pick for a frame that does not exist', () => {
+    const s = startSession('select', 2, 5, 5)
+    expect(run(s, picked(2, 'x'), picked(-1, 'x'))).toBe(s)
+  })
+
+  it('retakes with a countdown, since there is no shutter, and returns to review', () => {
+    let s = run(startSession('select', 2, 2, 1), picked(0, 'a'), { type: 'retake', frame: 1 })
+    expect(s).toMatchObject({ phase: 'countdown', remaining: 2 })
+    s = run(s, ...ticks(2), shot('b'), ...ticks(1))
+    expect(s).toMatchObject({ phase: 'review', photos: ['a', 'b'] })
+  })
+
+  it('a picked photo is accepted in every mode, at review only', () => {
+    const counting = startSession('countdown', 2, 3, 1)
+    expect(run(counting, picked(0, 'x'))).toBe(counting)
+    const review = run(counting, ...ticks(3), shot('a'), ...ticks(1), ...ticks(3), shot('b'), ...ticks(1))
+    expect(run(review, picked(1, 'c')).photos).toEqual(['a', 'c'])
+  })
+
+  it('restores a select session as it was', () => {
+    const s = run(startSession('select', 2, 5, 5), picked(0, 'a'))
+    expect(restoreSession(s)).toEqual(s)
+  })
+})
+
 describe('capture failure', () => {
   it('tries the same frame again and keeps the photos already taken', () => {
     let s = run(startSession('countdown', 2, 1, 1), ...ticks(1), shot('a.jpg'), ...ticks(1), ...ticks(1))

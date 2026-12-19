@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, clampSeconds, copyName, newEventSettings, startProblem, type EventSettings } from './config.ts'
+import { DEFAULT_SETTINGS, clampSeconds, copyName, modeLabel, newEventSettings, startProblem, type EventSettings } from './config.ts'
 
 const template = { file: 'f', name: 't.png', width: 10, height: 10, detectMode: 'alpha' as const, frames: [{ x: 0, y: 0, w: 1, h: 1 }] }
 
@@ -37,5 +37,13 @@ describe('copyName', () => {
 describe('clampSeconds', () => {
   it('keeps timers between 1 and 15 whole seconds', () => {
     expect([0, 3.4, 99].map(clampSeconds)).toEqual([1, 3, 15])
+  })
+})
+
+describe('modeLabel', () => {
+  it('names each mode; manual keeps its stored name', () => {
+    expect(modeLabel({ mode: 'countdown', countdownSeconds: 5 })).toBe('countdown 5s')
+    expect(modeLabel({ mode: 'manual', countdownSeconds: 5 })).toBe('manual capture')
+    expect(modeLabel({ mode: 'select', countdownSeconds: 5 })).toBe('manual select')
   })
 })

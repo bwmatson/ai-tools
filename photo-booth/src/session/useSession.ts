@@ -60,5 +60,12 @@ export function useSession(
     if (session.phase === 'ended' && session.photos.some(Boolean)) discardSession(sessionId)
   }, [session.phase, session.photos, sessionId])
 
-  return { session, dispatch, sizes }
+  /** A photo the guest chose from Photos or Drive/files, for `frame` (a new one, or a replacement). */
+  const pick = (frame: number, shot: Shot) => {
+    const uri = keepPhoto(shot.uri, sessionId, frame)
+    setSizes((m) => ({ ...m, [uri]: { w: shot.width, h: shot.height } }))
+    dispatch({ type: 'picked', frame, uri })
+  }
+
+  return { session, dispatch, sizes, pick }
 }
