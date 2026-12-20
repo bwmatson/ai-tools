@@ -19,7 +19,7 @@ describe('ratioOf', () => {
 describe('candidates', () => {
   it('leads with the camera’s native ratio, and lists every size', () => {
     const list = candidates(MIRROR)
-    const stills = list.filter((c) => !c.screen)
+    const stills = list.filter((c) => !c.screen && !c.raw)
     expect(stills.map((c) => c.size)).toEqual(['2560x1440', '1920x1080', '1280x720', '3840x2160', '1024x576', '640x480'])
     expect(stills.map((c) => c.ratio)).toEqual(['16:9', '16:9', '16:9', '16:9', '16:9', '4:3'])
   })
@@ -28,10 +28,23 @@ describe('candidates', () => {
     expect(candidates(MIRROR).at(-1)).toEqual({ size: '1920x1080', ratio: '16:9', screen: true })
   })
 
-  it('can remember the screen choice', () => {
+  it('tries the camera’s raw frames, at the first size, just before photographing the preview', () => {
+    const list = candidates(MIRROR)
+    expect(list.at(-2)).toEqual({ size: '2560x1440', ratio: '16:9', raw: true })
+    expect(list.at(-1)?.screen).toBe(true)
+  })
+
+  it('can remember the raw choice', () => {
+    const list = candidates(MIRROR, 'raw')
+    expect(list[0]?.raw).toBe(true)
+    expect(rememberedValue(list[0]!)).toBe('raw')
+    expect(list).toHaveLength(candidates(MIRROR).length)
+  })
+
+  it('a camera that settled on the screen before raw frames existed tries raw first', () => {
     const list = candidates(MIRROR, 'screen')
-    expect(list[0]?.screen).toBe(true)
-    expect(rememberedValue(list[0]!)).toBe('screen')
+    expect(list[0]?.raw).toBe(true)
+    expect(list.at(-1)?.screen).toBe(true)
     expect(list).toHaveLength(candidates(MIRROR).length)
   })
 
@@ -39,7 +52,7 @@ describe('candidates', () => {
     const list = candidates(PHONE)
     expect(list[0]).toEqual({ size: '2048x1536', ratio: '4:3' })
     expect(new Set(list.map((c) => c.ratio))).toEqual(new Set(['4:3', '16:9', '1:1']))
-    expect(list.filter((c) => !c.screen).at(-1)?.ratio).toBe('1:1')
+    expect(list.filter((c) => !c.screen && !c.raw).at(-1)?.ratio).toBe('1:1')
     expect(list.find((c) => c.ratio === '16:9')?.size).toBe('4000x2250')
   })
 

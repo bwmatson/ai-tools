@@ -29,6 +29,12 @@
   every mode, to fill or replace a frame's photo; picked photos are normalised
   (EXIF rotation, 3000 px). Adds expo-image-manipulator.
 
+- photo-booth: the Magic Mirror's camera now takes pictures from its raw (YUV)
+  frames, up to 3840x2160, instead of copying the screen: a new `rawcamera`
+  module (Camera2, no JPEG stream for the failing HAL to convert), tried after
+  the real stills and before the screen copy; a mirror that had settled on the
+  screen copy retries it. Adds a hidden `photobooth://probe` diagnostic.
+
 - packages/photo-core: the pure TypeScript photo-studio and photo-booth share —
   frame geometry and placement (including swapping two frames' photos), frame
   detection (ported from photo-studio's former Python backend, which is removed

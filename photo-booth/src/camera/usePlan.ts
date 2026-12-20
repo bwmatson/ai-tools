@@ -3,6 +3,7 @@ import { File, Paths } from 'expo-file-system'
 import Storage from 'expo-sqlite/kv-store'
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type RefObject } from 'react'
 import { PixelRatio } from 'react-native'
+import { captureRaw } from '../../modules/rawcamera'
 import { grab } from '../../modules/snapshot'
 import { candidates, currentChoice, reducePlan, rememberedValue, startPlan, type Plan, type PlanEvent, type PictureChoice } from './plan.ts'
 import { CAPTURE_TIMEOUT_MS, withTimeout } from './withTimeout.ts'
@@ -11,6 +12,9 @@ const rememberedKey = (facing: string) => `camera.size.${facing}`
 
 /** Time for the camera to rebind to a new picture size before it is tested. */
 const SETTLE_MS = 2000
+
+/** Time for the preview to release the camera before a raw capture opens it. */
+const RELEASE_MS = 500
 
 /** In screen mode, time for the guest's overlays to clear from the screen before it is photographed. */
 const CLEAR_MS = 250
@@ -39,6 +43,7 @@ export interface Shot {
  *   choice    pass to CameraView as `pictureSize` and `ratio`
  *   onReady   pass to CameraView's `onCameraReady`
  *   capture   takes one guest picture (rejects when it fails)
+ *   previewActive  false while a raw capture has the camera: pass to CameraView's `active`
  *   screen    true when pictures are taken from the preview: hide overlays while capturing
  *   idle      true while no session is running (the camera is free to test)
  *   area      the view holding the camera, for screen mode
@@ -49,6 +54,8 @@ export function useCameraPlan(camera: RefObject<CameraView | null>, area: RefObj
     null,
   )
   const [verified, setVerified] = useState(false)
+  // The raw capture needs the camera to itself, so the live preview stops while it runs.
+  const [paused, setPaused] = useState(false)
   const [tries, setTries] = useState(0)
   const asked = useRef(false)
 
@@ -74,7 +81,7 @@ export function useCameraPlan(camera: RefObject<CameraView | null>, area: RefObj
           const remembered = Storage.getItemSync(rememberedKey(facing))
           const list = candidates(sizes, remembered)
           if (list.length === 0) throw new Error('no sizes yet')
-          console.warn('camera choices', list.map((c) => (c.screen ? 'screen' : c.size)).join(' '))
+          console.warn('camera choices', list.map((c) => (c.screen ? 'screen' : c.raw ? `raw ${c.size}` : c.size)).join(' '))
           planStarted.current = true
           // What worked last time is trusted; anything else is tested first.
           setVerified(rememberedValue(list[0]!) === remembered)
@@ -113,10 +120,23 @@ export function useCameraPlan(camera: RefObject<CameraView | null>, area: RefObj
       if (!size) throw new Error('no picture')
       return { uri: file.uri, ...size }
     }
+    if (choiceRef.current?.raw) {
+      const file = new File(Paths.cache, `raw-${Date.now()}.jpg`)
+      setPaused(true)
+      try {
+        // A moment for the preview to let go of the camera.
+        await new Promise((r) => setTimeout(r, RELEASE_MS))
+        const size = await withTimeout(captureRaw(facing === 'front' ? 'front' : 'back', choiceRef.current.size, file.uri, facing === 'front'), CAPTURE_TIMEOUT_MS)
+        if (!size) throw new Error('no picture')
+        return { uri: file.uri, ...size }
+      } finally {
+        setPaused(false)
+      }
+    }
     const shot = await withTimeout(camera.current?.takePictureAsync({ quality: 0.9 }), CAPTURE_TIMEOUT_MS)
     if (!shot) throw new Error('no picture')
     return { uri: shot.uri, width: shot.width, height: shot.height }
-  }, [camera, area])
+  }, [camera, area, facing])
 
   // The silent test: one picture at the current choice, discarded.
   const planned = plan !== null
@@ -163,5 +183,5 @@ export function useCameraPlan(camera: RefObject<CameraView | null>, area: RefObj
     }
   }, [shoot, remember])
 
-  return { choice, onReady, capture, screen: choice?.screen === true }
+  return { choice, onReady, capture, screen: choice?.screen === true, previewActive: !paused }
 }

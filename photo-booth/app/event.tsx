@@ -75,6 +75,7 @@ function Booth({ event }: { event: EventConfig }) {
           ratio={cam.choice?.ratio}
           pictureSize={cam.choice?.size}
           onCameraReady={cam.onReady}
+          active={cam.previewActive}
           mirror={event.camera === 'front'}
           animateShutter={false}
         />

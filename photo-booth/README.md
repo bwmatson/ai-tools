@@ -87,6 +87,14 @@ Expo Go can't run this app: it will carry its own native SMTP module.
 
 ## Behaviour worth knowing
 
+- **Camera capture** is chosen by the app from what the camera reports (see
+  `src/camera/plan.ts`): a real still at a size that works, else the camera's
+  **raw frames** (`modules/rawcamera`: Camera2 YUV frames turned upright and
+  mirrored like the preview, saved as JPEG; the live preview pauses for about
+  a second), else a copy of the on-screen preview. The mirror's external
+  camera fails every JPEG still but streams YUV frames up to 3840x2160, so it
+  settles on raw. `photobooth://probe` opens a hidden diagnostic that tries
+  every raw size.
 - **Sessions are never abandoned.** Nothing times out. The in-progress session
   (photos, placements, the typed address) is saved after every step; after a
   kill or reboot the app reopens on it. The only exit is Quit, with a confirm.

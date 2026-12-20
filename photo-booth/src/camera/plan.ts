@@ -18,12 +18,19 @@ export interface PictureChoice {
    * last resort, for a camera whose stills fail at every size.
    */
   screen?: boolean
+  /**
+   * Not a still capture: the camera's own raw frames are taken at `size` and
+   * made into a JPEG by the app. For a camera whose JPEG still fails but whose
+   * frames stream fine (the mirror's: 4K frames work). Tried before `screen`.
+   */
+  raw?: boolean
 }
 
 /** What is remembered for a choice that worked. */
-export const rememberedValue = (c: PictureChoice): string => (c.screen ? SCREEN : c.size)
+export const rememberedValue = (c: PictureChoice): string => (c.screen ? SCREEN : c.raw ? RAW : c.size)
 
 const SCREEN = 'screen'
+const RAW = 'raw'
 
 /** The preview is the picture in screen mode, so it runs at about this long side (the booth's screen). */
 const SCREEN_SIDE = 1920
@@ -64,7 +71,8 @@ export function ratioOf(w: number, h: number): Ratio | null {
  * reaches CAPTURE_SIDE comes first, then the rest nearest to it. Which size a
  * camera's still capture actually works at can't be known from its list (the
  * mirror's camera fails some, and the stock app's 4K works), so all of them
- * are candidates, and photographing the preview (`screen`) comes last. What
+ * are candidates; then the camera's raw frames (`raw`, at the first size), and
+ * photographing the preview (`screen`) comes last. What
  * worked before (`remembered`) goes first.
  */
 // (`sort` on copies, not `toSorted`: the phone's JavaScript engine lacks the newer array methods.)
@@ -91,8 +99,10 @@ export function candidates(sizes: string[], remembered?: string | null): Picture
   const nearest = ordered
     .filter((c) => c.ratio === native)
     .sort((a, b) => Math.abs(longSide(a) - SCREEN_SIDE) - Math.abs(longSide(b) - SCREEN_SIDE))[0]!
-  const all: PictureChoice[] = [...ordered, { ...nearest, screen: true }]
-  const known = remembered ? all.find((c) => rememberedValue(c) === remembered) : undefined
+  const all: PictureChoice[] = [...ordered, { ...ordered[0]!, raw: true }, { ...nearest, screen: true }]
+  // 'screen' was the last resort before raw frames existed: a camera that settled on it gets the raw choice tried first.
+  const wanted = remembered === SCREEN ? RAW : remembered
+  const known = wanted ? all.find((c) => rememberedValue(c) === wanted) : undefined
   return known ? [known, ...all.filter((c) => c !== known)] : all
 }
 
