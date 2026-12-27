@@ -69,13 +69,19 @@ references are historical), [docs/asr-known-limits.md](docs/asr-known-limits.md)
 | asr-svc | the external `shared-infra` network (alias `asr-svc`, so `http://asr-svc:7700` for a future consumer such as litellm) | compose attaches to it; created by shared-infra's `startup.sh` (the dev stack's counterpart is `shared-infra-dev`) |
 | asr-svc | tempo (managed, pi-server; OTLP traces) | `http://$MANAGED_SERVICES_HOST:4318` — spans sent while the Pi is down are lost, never block a request |
 | asr-svc | the machine's one Hugging Face cache | `HF_CACHE_DIR` in `.env`, the same directory shared-infra's `llm-local`/`llm-embeddings` mount; keep the two `.env` values equal |
-| asr-svc | shared-infra's `shared` package (`shared.auth`, `shared.logging_config`, `shared.otel`) | pinned git dependency (`[tool.uv.sources] shared` in the root `pyproject.toml`, a commit SHA on `bwmatson/shared-infra`) fetched over SSH by `uv sync` (a `github-shared-infra` host alias + read-only deploy key) and by Docker builds (a BuildKit SSH mount). **No sibling checkout needed.** Bump the SHA + `uv lock` to pick up a change; keep it equal to ~/hermes' pin unless there is a reason |
 | object-detector | Postgres (managed, pi-server; databases `objectdetector`, `objectdetector_dev`, role `objectdetector`) | `${DB_HOST:-$MANAGED_SERVICES_HOST}:${DB_PORT:-5432}`; `scripts/db-bootstrap.sh` (run by `startup.sh`) creates them |
 | every container's logs | promtail (shared-infra, host-wide) → the managed Loki | nothing to configure — it discovers containers host-wide, so `loki-log-correlation` works here too |
 
 Secrets in both `.env` files that must agree: `POSTGRES_PASSWORD`. (asr-svc has
 no consumer; `ASR_API_KEY` is only this repo's.) Settings shared with shared-infra's
 `.env`: `MANAGED_SERVICES_HOST`, `HF_CACHE_DIR`.
+
+`shared` (`shared.auth`, `shared.logging_config`, `shared.otel`) is not part of
+shared-infra: it comes from the public
+[shared-packages](https://github.com/bwmatson/shared-packages) repo, a git
+dependency pinned to a commit in the root `pyproject.toml`, fetched over HTTPS
+by `uv sync`, Docker builds and CI with no key. Bump the SHA and `uv lock` to
+pick up a change.
 
 ## Conventions
 
@@ -89,7 +95,7 @@ The same as ~/hermes' and ~/shared-infra's:
   `[tool.poe]`); yamllint's is `.yamllint`.
 - **Wire models** live in [shared/ai_tools_shared/models/](shared/ai_tools_shared/models/),
   imported by both the service and every client; generic utilities come from
-  shared-infra's `shared`, never copied here.
+  the `shared` package (below), never copied here.
 - **Auth** is a single `X-Api-Key` header checked through `shared.auth` (asr-svc).
   photo-studio has none: it is a local tool on the LAN, and a browser app can't
   hold a secret anyway. Don't expose 7710 beyond it.

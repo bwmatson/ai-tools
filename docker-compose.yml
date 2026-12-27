@@ -7,8 +7,7 @@
 #   ~/shared-infra/scripts/startup.sh   # first: creates the shared-infra network
 #   ./scripts/startup.sh                # then: `docker compose up -d`
 #
-# Depends on ~/shared-infra only for the things it reaches over a network or
-# builds against:
+# Depends on ~/shared-infra only for the things it reaches over a network:
 #   - the external `shared-infra` network (created by shared-infra's
 #     startup.sh, never by this file). asr-svc joins it under the alias
 #     `asr-svc`, so a shared-infra service (litellm, say) can reach it as
@@ -16,10 +15,6 @@
 #   - the managed services on pi-server (MANAGED_SERVICES_HOST in .env): asr-svc
 #     sends OTLP traces to tempo there. A span sent while the Pi is down is lost
 #     and never blocks a request;
-#   - shared-infra's `shared` package (auth, logging, OTel), a pinned git
-#     dependency fetched over SSH. Docker builds reach it through a BuildKit SSH
-#     mount (`ssh: [default]` below): needs a running SSH agent holding the
-#     `github-shared-infra`-aliased deploy key. No ~/shared-infra checkout needed.
 # The Hugging Face cache (HF_CACHE_DIR) is the machine's one cache, the same
 # directory shared-infra's llm-local and llm-embeddings bind-mount, so a model
 # downloaded by one is found by the others. Set it to the same path in both .env files.
@@ -34,7 +29,6 @@ services:
     build:
       context: .
       dockerfile: asr-svc/Dockerfile
-      ssh: [default]
     environment:
       # Same port inside and out (host block: ~/shared-infra/PORTS.md).
       PORT: 7700

@@ -5,11 +5,6 @@ on:
   push:
     branches: [main]
 
-# ai-tools uses bwmatson/shared-infra's `shared` package, which is private. CI
-# never fetches it, so needs no key: each job installs from the lock (`--frozen`,
-# which asks no repository) without it, and asr-svc/conftest.py stands in for it
-# in the tests. Whether uv.lock is current is checked by `poe test` instead.
-
 jobs:
   pre-commit:
     runs-on: ubuntu-latest
@@ -21,10 +16,12 @@ jobs:
       - uses: astral-sh/setup-uv@v3
         with:
           enable-cache: true
+      - name: Check the lock is current
+        run: uv lock --check
       - name: Install Python dev deps
         # The `cpu` extra: CI runs no GPU test, and a plain sync would download the
         # CUDA torch build and its several GB of nvidia-* wheels.
-        run: uv sync --frozen --all-packages --group dev --extra cpu --no-install-package shared
+        run: uv sync --frozen --all-packages --group dev --extra cpu
       - name: Run pre-commit
         # No re-sync in the hooks' own `uv run`: it would not carry the extra and
         # would swap the CUDA build back in.
@@ -54,7 +51,7 @@ jobs:
         if: matrix.service != 'asr-svc'
         working-directory: ${{ matrix.service }}
         run: |
-          uv sync --frozen --package "$PACKAGE" --no-install-package shared
+          uv sync --frozen --package "$PACKAGE"
           uv run --no-sync pytest
         env:
           PACKAGE: ${{ matrix.service == 'shared' && 'ai-tools-shared' || matrix.service }}
@@ -64,7 +61,7 @@ jobs:
         if: matrix.service == 'asr-svc'
         working-directory: asr-svc
         run: |
-          uv sync --frozen --package asr-svc --extra cpu --no-install-package shared
+          uv sync --frozen --package asr-svc --extra cpu
           uv run --no-sync pytest
 
   web:

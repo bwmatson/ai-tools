@@ -459,7 +459,7 @@ requires-dist = [
     { name = "pyannote-metrics", marker = "extra == 'eval'" },
     { name = "pydantic-settings", specifier = ">=2.0.0" },
     { name = "python-multipart", specifier = ">=0.0.20" },
-    { name = "shared", extras = ["auth", "logging"], git = "ssh://git@github-shared-infra/bwmatson/shared-infra.git?subdirectory=shared&rev=7784ed4717c8129fd93cdd17f2bea945f4f03018" },
+    { name = "shared", extras = ["auth", "logging"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=a71219009896b29e82473b350ab7c5ab670356b7" },
     { name = "soundfile", marker = "extra == 'eval'" },
     { name = "soxr", specifier = ">=0.5" },
     { name = "tokenizers" },
@@ -4976,10 +4976,7 @@ wheels = [
 [[package]]
 name = "shared"
 version = "0.1.0"
-source = { git = "ssh://git@github-shared-infra/bwmatson/shared-infra.git?subdirectory=shared&rev=7784ed4717c8129fd93cdd17f2bea945f4f03018#7784ed4717c8129fd93cdd17f2bea945f4f03018" }
-dependencies = [
-    { name = "pydantic" },
-]
+source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=a71219009896b29e82473b350ab7c5ab670356b7#a71219009896b29e82473b350ab7c5ab670356b7" }
 
 [package.optional-dependencies]
 auth = [
