@@ -1,0 +1,81 @@
+"""The database's tables, as SQLAlchemy maps them. Alembic (src/migrations) builds them."""
+
+from datetime import datetime
+
+from sqlalchemy import (
+    ARRAY,
+    JSON,
+    BigInteger,
+    Boolean,
+    DateTime,
+    Double,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    Text,
+    UniqueConstraint,
+    false,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+# The variants are for the unit tests, which run these on SQLite.
+Key = BigInteger().with_variant(Integer, "sqlite")
+TextList = ARRAY(Text).with_variant(JSON, "sqlite")
+Document = JSONB().with_variant(JSON, "sqlite")
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class ProjectRow(Base):
+    __tablename__ = "projects"
+
+    id: Mapped[int] = mapped_column(Key, Identity(always=True), primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    folder: Mapped[str] = mapped_column(Text)
+    classes: Mapped[list[str]] = mapped_column(TextList)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ImageRow(Base):
+    __tablename__ = "images"
+    __table_args__ = (UniqueConstraint("project_id", "position"),)
+
+    id: Mapped[int] = mapped_column(Key, Identity(always=True), primary_key=True)
+    project_id: Mapped[int] = mapped_column(Key, ForeignKey("projects.id", ondelete="CASCADE"))
+    position: Mapped[int]
+    path: Mapped[str] = mapped_column(Text)
+    width: Mapped[int | None]
+    height: Mapped[int | None]
+    done: Mapped[bool] = mapped_column(Boolean, server_default=false())
+
+
+class BoxRow(Base):
+    __tablename__ = "boxes"
+    __table_args__ = (Index("boxes_image", "image_id"),)
+
+    id: Mapped[int] = mapped_column(Key, Identity(always=True), primary_key=True)
+    image_id: Mapped[int] = mapped_column(Key, ForeignKey("images.id", ondelete="CASCADE"))
+    class_name: Mapped[str] = mapped_column(Text)
+    x: Mapped[float] = mapped_column(Double)
+    y: Mapped[float] = mapped_column(Double)
+    width: Mapped[float] = mapped_column(Double)
+    height: Mapped[float] = mapped_column(Double)
+    suggested: Mapped[bool] = mapped_column(Boolean, server_default=false())
+
+
+class JobRow(Base):
+    __tablename__ = "jobs"
+
+    id: Mapped[int] = mapped_column(Key, Identity(always=True), primary_key=True)
+    kind: Mapped[str] = mapped_column(Text)
+    params: Mapped[dict] = mapped_column(Document)
+    status: Mapped[str] = mapped_column(Text, server_default=text("'queued'"))
+    message: Mapped[str] = mapped_column(Text, server_default=text("''"))
+    result: Mapped[dict | None] = mapped_column(Document)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

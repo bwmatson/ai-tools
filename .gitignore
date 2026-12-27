@@ -15,3 +15,7 @@ dist/
 *.tsbuildinfo
 # A stray empty file that something creates here; never wanted.
 .github/_tmp
+
+# object-detector: snapshots, weights and runs; large, this machine only.
+object-detector/data/
+.venv-od-ml/

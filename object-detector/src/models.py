@@ -1,3 +1,6 @@
+from datetime import datetime
+from enum import StrEnum
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -11,6 +14,8 @@ class Box(BaseModel):
     y: float = Field(ge=0)
     width: float = Field(gt=0)
     height: float = Field(gt=0)
+    # Proposed by a model and not yet accepted by a person.
+    suggested: bool = False
 
 
 def _clean_classes(classes: list[str]) -> list[str]:
@@ -34,6 +39,8 @@ class NewProject(BaseModel):
     folder: str = ""
     classes: list[str]
     filter: LabelFilter | None = None
+    # Exactly these images (from find similar), instead of a whole folder.
+    paths: list[str] | None = None
 
     _classes = field_validator("classes")(_clean_classes)
 
@@ -66,3 +73,110 @@ class ImageRecord(BaseModel):
 class Annotations(BaseModel):
     boxes: list[Box]
     done: bool
+
+
+class Suggestions(BaseModel):
+    boxes: list[Box]
+
+
+class JobKind(StrEnum):
+    SIMILAR = "similar"
+    SUGGEST = "suggest"
+    TRAIN = "train"
+    TUNE = "tune"
+    PROMOTE = "promote"
+
+
+class JobStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class Backend(StrEnum):
+    """Who writes AIDE's training scripts."""
+
+    CLAUDE = "claude"
+    LOCAL = "local"
+    MODAL = "modal"
+
+
+class Variant(StrEnum):
+    NANO = "nano"
+    SMALL = "small"
+    MEDIUM = "medium"
+
+
+class TrainParams(BaseModel):
+    """The settings a person or AIDE may change; nothing else about training is open."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    variant: Variant = Variant.MEDIUM
+    epochs: int = Field(default=30, ge=1, le=300)
+    batch_size: int = Field(default=4, ge=1, le=32)
+    grad_accum_steps: int = Field(default=4, ge=1, le=32)
+    lr: float = Field(default=1e-4, gt=0, le=1e-2)
+    lr_encoder: float = Field(default=1.5e-4, gt=0, le=1e-2)
+    weight_decay: float = Field(default=1e-4, ge=0, le=1e-1)
+
+
+class SimilarParams(BaseModel):
+    folder: str = Field(min_length=1)
+    examples: list[str] = Field(min_length=1, max_length=50)
+    limit: int = Field(default=200, ge=1, le=2000)
+
+
+class SuggestParams(BaseModel):
+    project_id: int
+    limit: int = Field(default=100, ge=1, le=5000)
+    threshold: float = Field(default=0.4, gt=0, lt=1)
+
+
+class TrainJob(BaseModel):
+    project_id: int
+    settings: TrainParams = TrainParams()
+
+
+class TuneParams(BaseModel):
+    project_id: int
+    backend: Backend = Backend.CLAUDE
+    steps: int = Field(default=4, ge=1, le=30)
+    # The longest one trial may run.
+    timeout_minutes: int = Field(default=60, ge=5, le=600)
+
+
+class PromoteParams(BaseModel):
+    project_id: int
+    version: str = Field(min_length=1)
+
+
+JOB_PARAMS: dict[JobKind, type[BaseModel]] = {
+    JobKind.SIMILAR: SimilarParams,
+    JobKind.SUGGEST: SuggestParams,
+    JobKind.TRAIN: TrainJob,
+    JobKind.TUNE: TuneParams,
+    JobKind.PROMOTE: PromoteParams,
+}
+
+
+class NewJob(BaseModel):
+    kind: JobKind
+    params: dict
+
+
+class JobUpdate(BaseModel):
+    status: JobStatus | None = None
+    message: str | None = None
+    result: dict | None = None
+
+
+class Job(BaseModel):
+    id: int
+    kind: JobKind
+    params: dict
+    status: JobStatus
+    message: str = ""
+    result: dict | None = None
+    created_at: datetime

@@ -32,6 +32,18 @@ export interface LabelSummary {
   labels: [string, number][]
 }
 
+export type JobKind = 'similar' | 'suggest' | 'train' | 'tune' | 'promote'
+
+export interface Job {
+  id: number
+  kind: JobKind
+  params: { project_id?: number }
+  status: 'queued' | 'running' | 'done' | 'failed'
+  message: string
+  result: Record<string, unknown> | null
+  created_at: string
+}
+
 async function request<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(url, {
     method,
@@ -60,6 +72,7 @@ export const api = {
     folder: string
     classes: string[]
     filter?: { labels: string[]; sources: string[] }
+    paths?: string[]
   }) => request<Project>('/api/projects', 'POST', body),
   remove: (id: number) => request<void>(project(id), 'DELETE'),
   setClasses: (id: number, classes: string[]) =>
@@ -72,4 +85,12 @@ export const api = {
   nextUnlabelled: (id: number, after: number) =>
     request<{ position: number | null }>(`${project(id)}/next-unlabelled?after=${after}`),
   exportUrl: (id: number) => `${project(id)}/export`,
+  folderImages: (path: string, labels: string[]) =>
+    request<string[]>(
+      `/api/folders/images?${new URLSearchParams([['path', path], ...labels.map((l) => ['label', l])])}`,
+    ),
+  thumbnail: (path: string) => `/api/thumbnail?path=${encodeURIComponent(path)}`,
+  jobs: () => request<Job[]>('/api/jobs'),
+  job: (id: number) => request<Job>(`/api/jobs/${id}`),
+  addJob: (kind: JobKind, params: object) => request<Job>('/api/jobs', 'POST', { kind, params }),
 }
