@@ -140,7 +140,7 @@ class Guard:
             if self._clock() >= until:
                 raise RuntimeError(f"{stopped.container} did not become healthy again")
             self._sleep(POLL_SECONDS)
-        self.state.unlink()
+        self.state.unlink(missing_ok=True)  # the worker may have released it too
 
     def try_release(self) -> None:
         """release(), where failing must not end the worker or a finished run: with

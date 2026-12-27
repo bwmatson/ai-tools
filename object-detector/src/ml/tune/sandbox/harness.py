@@ -27,7 +27,8 @@ def run(
 ) -> None:
     settings = {k: v for k, v in locals().items() if k in ALLOWED}
     # /weights is read-only so a script can't change what the host will load.
-    shutil.copytree("/weights", "/tmp/weights", dirs_exist_ok=True)
+    Path("/tmp/weights").mkdir(exist_ok=True)
+    shutil.copy(f"/weights/rf-detr-{variant}.pth", "/tmp/weights")
     os.environ["RF_HOME"] = "/tmp/weights"
 
     import rfdetr
@@ -39,15 +40,19 @@ def run(
         "medium": rfdetr.RFDETRMedium,
     }[variant]
     options = {k: v for k, v in settings.items() if k != "variant"}
+    # Checkpoints are large: on the disk, not in the memory-backed /tmp, and only
+    # the last and best ones, not one every few epochs.
+    output = "/working/run"
     model_class().train(
         dataset_dir="/input",
-        output_dir="/tmp/run",
+        output_dir=output,
+        checkpoint_interval=epochs + 1,
         num_workers=2,
         tensorboard=False,
         run_test=False,
         **options,
     )
-    model = rfdetr.RFDETR.from_checkpoint("/tmp/run/checkpoint_best_total.pth")
+    model = rfdetr.RFDETR.from_checkpoint(f"{output}/checkpoint_best_total.pth")
 
     valid = json.loads(Path("/input/valid/_annotations.coco.json").read_text())
     category = {c["name"]: c["id"] for c in valid["categories"]}
