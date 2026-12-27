@@ -33,5 +33,5 @@ export POSTGRES_USER POSTGRES_PASSWORD
 PGHOST="$host" PGPORT="${port:-5432}" PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD" \
   docker run --rm -i -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGCONNECT_TIMEOUT=10 \
   -e POSTGRES_USER -e POSTGRES_PASSWORD \
-  "${PG_CLIENT_IMAGE:-pgvector/pgvector:pg18}" bash -s < object-detector/db-bootstrap/01-labelstudio.sh
-echo "Label Studio's role and databases are in place"
+  "${PG_CLIENT_IMAGE:-pgvector/pgvector:pg18}" bash -s < object-detector/db-bootstrap/01-objectdetector.sh
+echo "object-detector's role and databases are in place"

@@ -62,10 +62,10 @@ until docker network inspect shared-infra >/dev/null 2>&1; do
   elapsed=$((elapsed + 5))
 done
 
-# Label Studio's database on the server host. A failure here is reported and
+# object-detector's database on the server host. A failure here is reported and
 # doesn't hold back the other tools.
 if ! scripts/db-bootstrap.sh; then
-  echo "$(date -u +%FT%TZ) ALERT database bootstrap failed — label-studio may not start" >&2
+  echo "$(date -u +%FT%TZ) ALERT database bootstrap failed — object-detector may not start" >&2
 fi
 
 # Idempotent — brings up every restart:unless-stopped service that hasn't

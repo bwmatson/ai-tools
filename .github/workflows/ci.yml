@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [shared, asr-svc]
+        service: [shared, asr-svc, object-detector]
     steps:
       - uses: actions/checkout@v4
       - uses: webfactory/ssh-agent@v0.9.0
@@ -112,6 +112,8 @@ jobs:
       - run: npm test --workspace=photo-core
       - run: npm run build --workspace=photo-studio-web
       - run: npm test --workspace=photo-studio-web
+      - run: npm run build --workspace=object-detector-web
+      - run: npm test --workspace=object-detector-web
       # photo-booth: its own npm project. Type check and the pure logic's tests;
       # APKs are built locally (`poe photo-booth-apk`), not in CI.
       - run: npm ci --prefix photo-booth

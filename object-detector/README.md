@@ -1,36 +1,68 @@
 # object-detector
 
-Tooling to label still photos and, in later steps, train, version and tune an
-object detector. So far it is the labelling app: [Label Studio](https://labelstud.io),
-at http://localhost:7730 (this machine only).
+Label photos with bounding boxes. Training, versioning and tuning the detector
+come later. A React app (`web/`) and a Python API (`src/`) in one container, at
+http://localhost:7730 — this machine only, **with no login**.
 
 ## Start
 
 ```bash
-scripts/db-bootstrap.sh              # once: the labelstudio role and databases
-docker compose up -d label-studio
+scripts/db-bootstrap.sh                  # once: the objectdetector role and databases
+docker compose up -d --build object-detector
 ```
 
-Needs `MANAGED_SERVICES_HOST` and `POSTGRES_PASSWORD` in `.env`. The first
-visit creates your account.
+Needs in `.env`: `MANAGED_SERVICES_HOST`, `POSTGRES_PASSWORD`, and
+`OBJECT_DETECTOR_IMAGES_DIR`, the folder your photos are under. It is mounted
+read-only; without it there is nothing to label.
 
-## Label and export
+## Use
 
-1. Create a project and choose the **Object Detection with Bounding Boxes**
-   template; enter your class names.
-2. Add photos: upload them in the browser, or set `OBJECT_DETECTOR_IMAGES_DIR`
-   in `.env` to a folder, restart, and add it as *Local files* storage under
-   `/images` in the project's Cloud Storage settings.
-3. Draw the boxes.
-4. **Export** → COCO.
+1. Choose a folder, then **every image** (subfolders included) or **pick by
+   label**.
+2. Name the classes to draw and start.
+3. Drag to draw a box; click a box to move or resize it. The wheel zooms; `h`
+   switches between drawing and moving the image. Keys:
+   `1`–`9` class, `Delete` remove, `←`/`→` (or `a`/`d`) previous and next.
+   Every change is saved as you make it. Boxes are drawn with
+   [Annotorious](https://annotorious.dev) on an OpenSeadragon viewer.
+4. A photo with none of your classes: **No objects here**, so it counts as
+   labelled.
+5. **Export COCO** on the home page: labelled photos only, `file_name` relative
+   to the images folder.
 
-## Where things are kept
+Not yet here: find similar photos, and boxes suggested by a model.
 
-| What | Where |
+## Label files
+
+Pick by label reads files beside each image: `<base>.txt|json`, or
+`<base>.<source>.txt|json`. Text is comma or newline separated, each label with
+an optional `category:` prefix. JSON is a list of strings, or an object with the
+list under `labels` or `tags`. Other layouts are counted as unreadable. They only
+choose photos; they don't create boxes.
+
+## API
+
+| Route | What |
 |---|---|
-| Projects, labels, accounts | Postgres on pi-server, database `labelstudio` (in the platform's daily backup) |
-| Uploaded photos, Label Studio's secret key | the Docker volume `ai-tools_label-studio-data` — **not backed up** |
-| Your photo folder | `OBJECT_DETECTOR_IMAGES_DIR`, mounted read-only |
+| `GET /health` | liveness |
+| `GET /api/folders`, `/api/folders/labels` | browse the images folder, count its labels |
+| `GET`, `POST /api/projects`; `GET`, `DELETE /api/projects/{id}`; `PUT .../classes` | projects |
+| `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes |
+| `GET /api/projects/{id}/next-unlabelled`, `/export` | navigation, COCO |
 
-`docker compose down --volumes` deletes the uploaded photos. Keep originals
-elsewhere.
+There is no login, so it is published on loopback only, answers only to the
+`localhost` host names, and takes writes only as JSON, which keeps other web
+pages in your browser from reaching it. Any program on this machine can.
+
+## Data
+
+Projects and boxes are in Postgres on pi-server, database `objectdetector` (in
+the platform's daily backup). Photos stay where they are: nothing is uploaded,
+copied or changed. A project lists the files it found when it was made; files
+added later aren't in it.
+
+## Develop
+
+`npm run dev --workspace=object-detector-web` serves the app on 7731, proxying
+the API to 7730. `OBJECT_DETECTOR_TEST_DSN` runs the Postgres test
+(`pytest -m integration`).

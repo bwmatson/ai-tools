@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = []
 
 [tool.uv.workspace]
-members = ["shared", "asr-svc"]
+members = ["shared", "asr-svc", "object-detector"]
 
 [dependency-groups]
 dev = [
@@ -26,11 +26,13 @@ dev = [
     # members back out of the environment again.
     "ai-tools-shared",
     "asr-svc",
+    "object-detector",
 ]
 
 [tool.uv.sources]
 ai-tools-shared = { workspace = true }
 asr-svc = { workspace = true }
+object-detector = { workspace = true }
 # shared-infra's cross-service lib (auth, logging, OTel): NOT a member of this
 # workspace — a pinned git dependency on bwmatson/shared-infra, the same pin and
 # mechanism ~/hermes uses. `github-shared-infra` is a machine-local SSH config
@@ -68,8 +70,10 @@ format = "pre-commit run --all-files"
 sequence = [
     { cmd = "uv run --package ai-tools-shared --isolated pytest shared" },
     { cmd = "uv run --package asr-svc --isolated pytest asr-svc" },
+    { cmd = "uv run --package object-detector --isolated pytest object-detector" },
     { cmd = "npm test --workspace=photo-core" },
     { cmd = "npm test --workspace=photo-studio-web" },
+    { cmd = "npm test --workspace=object-detector-web" },
     # photo-booth is its own npm project (Expo pins its own React), not a workspace.
     { cmd = "npm --prefix photo-booth test" },
     # Repo-level checks (the compose files' merged config) — no member code.

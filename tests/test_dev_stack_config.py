@@ -71,22 +71,22 @@ def test_no_service_binds_a_checkout_directory_for_runtime_data(
     assert binds == []
 
 
-def test_the_dev_label_studio_never_touches_the_live_labels(
+def test_the_dev_labelling_app_never_touches_the_live_labels(
     live_config: dict, dev_config: dict
 ) -> None:
     databases = [
-        config["services"]["label-studio"]["environment"]["POSTGRE_NAME"]
+        config["services"]["object-detector"]["environment"]["DB_NAME"]
         for config in (live_config, dev_config)
     ]
 
-    assert databases == ["labelstudio", "labelstudio_dev"]
+    assert databases == ["objectdetector", "objectdetector_dev"]
 
 
-def test_label_studio_is_reachable_from_this_machine_only(
+def test_the_labelling_app_has_no_login_so_only_this_machine_reaches_it(
     live_config: dict, dev_config: dict
 ) -> None:
     for config in (live_config, dev_config):
-        [port] = config["services"]["label-studio"]["ports"]
+        [port] = config["services"]["object-detector"]["ports"]
         assert port["host_ip"] == "127.0.0.1"
 
 

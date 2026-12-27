@@ -43,4 +43,4 @@ repos:
     hooks:
       - id: oxlint
         args: [-c, .oxlintrc.json]
-        files: ^(packages/[^/]+/src|photo-studio/web/src|photo-booth/(app|src|plugins|modules))/
+        files: ^(packages/[^/]+/src|photo-studio/web/src|object-detector/web/src|photo-booth/(app|src|plugins|modules))/

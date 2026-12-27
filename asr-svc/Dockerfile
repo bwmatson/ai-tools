@@ -20,6 +20,8 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_PYTHON=3.12
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY asr-svc/pyproject.toml asr-svc/
+# Another workspace member: uv reads every member's manifest.
+COPY object-detector/pyproject.toml object-detector/
 # ai-tools' own wire models (ai-tools-shared).
 COPY shared/ shared/
 RUN --mount=type=ssh uv sync --frozen --no-dev --no-install-project --package asr-svc

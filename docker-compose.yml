@@ -1,6 +1,6 @@
 # ai-tools: standalone AI tools. asr-svc (streaming speech-to-text, on the GPU),
-# photo-studio (a static web app for filling photo templates) and label-studio
-# (labelling, for object-detector). Host ports: 7700-7799, claimed in
+# photo-studio (a static web app for filling photo templates) and
+# object-detector (labelling photos with boxes). Host ports: 7700-7799, claimed in
 # ~/shared-infra/PORTS.md (the machine-wide registry); the dev stack's are
 # 7800-7899. Nothing here publishes outside that block.
 #
@@ -93,42 +93,39 @@ services:
       - ai-tools-net
     restart: unless-stopped
 
-  # label-studio: the labelling app for object-detector (object-detector/README.md).
-  # Loopback only: whoever can reach it can sign up. Projects and labels are in
-  # Postgres on the server host (scripts/db-bootstrap.sh); uploaded photos and
-  # its secret key are in the named volume.
-  label-studio:
-    image: heartexlabs/label-studio:1.23.2
+  # object-detector: the labelling app (object-detector/README.md). It has no
+  # login, so it is published on loopback only. Projects and boxes are in
+  # Postgres on the server host (scripts/db-bootstrap.sh); photos are read from
+  # the mounted folder and never written.
+  object-detector:
+    build:
+      context: .
+      dockerfile: object-detector/Dockerfile
     environment:
-      DJANGO_DB: default
-      POSTGRE_HOST: ${DB_HOST:-${MANAGED_SERVICES_HOST:?set MANAGED_SERVICES_HOST in .env}}
-      POSTGRE_PORT: ${DB_PORT:-5432}
-      POSTGRE_NAME: labelstudio
-      POSTGRE_USER: labelstudio
-      POSTGRE_PASSWORD: ${POSTGRES_PASSWORD:-}
-      # Let a project read photos from the folder mounted at /images.
-      LABEL_STUDIO_LOCAL_FILES_SERVING_ENABLED: "true"
-      LABEL_STUDIO_LOCAL_FILES_DOCUMENT_ROOT: /images
-      COLLECT_ANALYTICS: "false"
+      DB_HOST: ${DB_HOST:-${MANAGED_SERVICES_HOST:?set MANAGED_SERVICES_HOST in .env}}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: objectdetector
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
-      - label-studio-data:/label-studio/data
       # A host folder when OBJECT_DETECTOR_IMAGES_DIR is set, else an empty volume.
-      - ${OBJECT_DETECTOR_IMAGES_DIR:-label-studio-images}:/images:ro
+      - ${OBJECT_DETECTOR_IMAGES_DIR:-object-detector-images}:/images:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health || exit 1"]
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://localhost:7730/health")
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 180s
+      retries: 6
     ports:
-      - "127.0.0.1:7730:8080"
+      - "127.0.0.1:7730:7730"
     networks:
       - ai-tools-net
     restart: unless-stopped
 
 volumes:
-  label-studio-data:
-  label-studio-images:
+  object-detector-images:
   # The dev stack's Hugging Face cache (docker-compose.dev.yml); unused live.
   hf-hub-cache:
 

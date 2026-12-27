@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: Inter, system-ui, sans-serif;
+  color: #1c1c1a;
+  background: #f3f3f0;
+}
+
+/* Boxes are stored upright (COCO bbox), so Annotorious's rotate handle is off. */
+.a9s-rotation-handle-group {
+  display: none;
+}
