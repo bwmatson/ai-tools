@@ -71,3 +71,8 @@ fi
 # Idempotent — brings up every restart:unless-stopped service that hasn't
 # already come back on its own, no-ops on the rest.
 docker compose up -d
+
+# object-detector's job worker (GPU work runs on the host, not in a container).
+if ! scripts/object-detector-ml.sh start; then
+  echo "$(date -u +%FT%TZ) ALERT object-detector's worker did not start" >&2
+fi

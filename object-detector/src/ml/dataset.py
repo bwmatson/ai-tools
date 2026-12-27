@@ -62,7 +62,7 @@ def assign(looks: list[str], known: dict[str, Split]) -> dict[str, Split]:
 def coco(classes: list[str], images: list[tuple[ImageRecord, str]]) -> dict:
     category = {name: number for number, name in enumerate(classes, start=1)}
     annotations = []
-    for image, file_name in images:
+    for image, _ in images:
         for box in image.boxes:
             annotations.append(
                 {

@@ -61,9 +61,7 @@ class ExampleFinder:
         for name in self.classes:
             examples = self.examples.get(name)
             results = (
-                [self._like(image, e) for e in examples]
-                if examples
-                else [self._named(image, name)]
+                [self._like(image, e) for e in examples] if examples else [self._named(image, name)]
             )
             found = self.torch.cat([r["boxes"] for r in results])
             if not len(found):

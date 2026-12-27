@@ -44,7 +44,36 @@ shared = { git = "ssh://git@github-shared-infra/bwmatson/shared-infra.git", subd
 [tool.uv]
 package = false
 # asr-svc's two torch builds: CI selects `cpu`, the image and a plain sync get CUDA.
-conflicts = [[{ package = "asr-svc", extra = "cpu" }, { package = "asr-svc", extra = "cuda" }]]
+# Versions only move forward: roboflow (under rfdetr) caps typer below what is
+# already locked. Only its command line uses typer, which nothing here runs.
+override-dependencies = ["typer>=0.29.5"]
+conflicts = [
+    [{ package = "asr-svc", extra = "cpu" }, { package = "asr-svc", extra = "cuda" }],
+    # object-detector's `ml` extra is CUDA only.
+    [{ package = "asr-svc", extra = "cpu" }, { package = "object-detector", extra = "ml" }],
+]
+# AIDE pins old numpy and pandas and lists a whole data-science stack; these are
+# the packages its agent loop actually imports.
+[[tool.uv.dependency-metadata]]
+name = "aideml"
+version = "0.2.2"
+requires-dist = [
+    "anthropic",
+    "backoff",
+    "black",
+    "coolname",
+    "dataclasses-json",
+    "funcy",
+    "genson",
+    "humanize",
+    "igraph",
+    "jsonschema",
+    "omegaconf",
+    "openai",
+    "pandas",
+    "rich",
+    "shutup",
+]
 
 [tool.pytest.ini_options]
 markers = [

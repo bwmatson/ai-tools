@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type LabelSummary, type Listing, type Project } from '../api.ts'
+import { Similar } from './Similar.tsx'
 
 const button = 'rounded border border-stone-300 bg-white px-3 py-1 hover:bg-stone-50 disabled:opacity-40'
 const primary = 'rounded bg-stone-800 px-3 py-1 text-white disabled:opacity-40'
@@ -12,7 +13,7 @@ export function Home() {
   const [projects, setProjects] = useState<Project[]>([])
   const [listing, setListing] = useState<Listing>()
   const [path, setPath] = useState('')
-  const [mode, setMode] = useState<'all' | 'labels'>('all')
+  const [mode, setMode] = useState<'all' | 'labels' | 'similar'>('all')
   const [summary, setSummary] = useState<LabelSummary>()
   const [sources, setSources] = useState<string[]>([])
   const [labels, setLabels] = useState<string[]>([])
@@ -21,6 +22,7 @@ export function Home() {
   const [name, setName] = useState('')
   const [classes, setClasses] = useState('')
   const [busy, setBusy] = useState(false)
+  const [similar, setSimilar] = useState<string[]>([])
   const [error, setError] = useState('')
 
   const fail = (e: Error) => setError(e.message)
@@ -35,6 +37,7 @@ export function Home() {
     setLabels([])
     setSources([])
     setReading(false)
+    setSimilar([])
     setError('')
     api.folders(path).then(setListing, fail)
   }, [path])
@@ -63,6 +66,7 @@ export function Home() {
         folder: path,
         classes: classList,
         filter: mode === 'labels' ? { labels, sources } : undefined,
+        paths: mode === 'similar' ? similar : undefined,
       })
       location.hash = `#/project/${made.id}/0`
     } catch (e) {
@@ -93,7 +97,10 @@ export function Home() {
               <span className="text-stone-500">
                 {p.done} of {p.images} labelled
               </span>
-              <a className="ml-auto underline" href={api.exportUrl(p.id)}>
+              <a className="ml-auto underline" href={`#/project/${p.id}/model`}>
+                Model
+              </a>
+              <a className="underline" href={api.exportUrl(p.id)}>
                 Export COCO
               </a>
               <button
@@ -154,6 +161,10 @@ export function Home() {
             <input type="radio" checked={mode === 'labels'} onChange={() => setMode('labels')} />{' '}
             Pick by label
           </label>
+          <label>
+            <input type="radio" checked={mode === 'similar'} onChange={() => setMode('similar')} />{' '}
+            Find similar
+          </label>
         </div>
 
         {mode === 'labels' && !reading && (
@@ -204,6 +215,8 @@ export function Home() {
           </div>
         )}
 
+        {mode === 'similar' && <Similar key={path} folder={path} onChosen={setSimilar} />}
+
         <h3 className="font-medium">3. Name the project and its classes</h3>
         <div className="flex flex-wrap gap-2">
           <input
@@ -220,7 +233,10 @@ export function Home() {
           />
           <button
             className={primary}
-            disabled={busy || !path || classList.length === 0 || (mode === 'labels' && labels.length === 0)}
+            disabled={
+              busy || !path || classList.length === 0 || (mode === 'labels' && labels.length === 0) ||
+              (mode === 'similar' && similar.length === 0)
+            }
             onClick={create}
           >
             Start labelling

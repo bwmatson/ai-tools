@@ -63,9 +63,7 @@ class Guard:
         self._run, self._sleep, self._clock, self._say = run, sleep, clock, say
 
     def free_mib(self) -> int:
-        out = self._run(
-            ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"]
-        )
+        out = self._run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"])
         return int(out.split()[0])
 
     def holders(self) -> str:
@@ -132,9 +130,7 @@ class Guard:
             return
         stopped = Stopped.model_validate_json(self.state.read_text())
         self._say(f"starting {stopped.container}")
-        self._run(
-            ["docker", "update", f"--restart={stopped.restart_policy}", stopped.container]
-        )
+        self._run(["docker", "update", f"--restart={stopped.restart_policy}", stopped.container])
         self._run(["docker", "start", stopped.container])
         until = self._clock() + HEALTHY_TIMEOUT
         template = "{{if .State.Health}}{{.State.Health.Status}}{{else}}healthy{{end}}"

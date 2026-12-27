@@ -1,7 +1,7 @@
 [project]
 name = "object-detector"
 version = "0.1.0"
-description = "Label photos with bounding boxes: a local web app and its API. Training, versioning and tuning come later."
+description = "Label photos with bounding boxes, then train, version and tune a detector on them."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
@@ -11,8 +11,27 @@ dependencies = [
     "pillow>=11",
 ]
 
+# What the worker on this machine needs (src/ml): training, inference and tuning.
+# The web app's image and CI leave it out.
+[project.optional-dependencies]
+ml = [
+    "torch>=2.5",
+    "torchvision",
+    "transformers>=5.18.0,<6",
+    "rfdetr[train]==1.14.1",
+    "mlflow-skinny==3.19.0",
+    "httpx>=0.28.1",
+    # AIDE, pinned to a commit; only what its agent loop imports (the
+    # dependency-metadata override in the root pyproject.toml).
+    "aideml",
+]
+
 [project.scripts]
 object-detector = "src.main:main"
+object-detector-ml = "src.ml.main:main"
+
+[tool.uv.sources]
+aideml = { git = "https://github.com/WecoAI/aideml.git", rev = "b39bb0e145e7785bcbc29e1b5d123f01d8f04c2c" }
 
 [dependency-groups]
 dev = [

@@ -136,10 +136,7 @@ class PostgresStore:
             db.cursor().executemany(
                 "insert into boxes (image_id, class_name, x, y, width, height, suggested) "
                 "values (%s, %s, %s, %s, %s, %s, %s)",
-                [
-                    (image_id, b.class_name, b.x, b.y, b.width, b.height, b.suggested)
-                    for b in boxes
-                ],
+                [(image_id, b.class_name, b.x, b.y, b.width, b.height, b.suggested) for b in boxes],
             )
 
     def next_unlabelled(self, project_id: int, after: int) -> int | None:
@@ -161,7 +158,8 @@ class PostgresStore:
             ).fetchall()
             boxes: dict[int, list[Box]] = {}
             for row in db.execute(
-                f"{BOX} where image_id in (select id from images where project_id = %s) order by id",
+                f"{BOX} where image_id in "
+                "(select id from images where project_id = %s) order by id",
                 (project_id,),
             ):
                 boxes.setdefault(row["image_id"], []).append(Box.model_validate(row))

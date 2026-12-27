@@ -56,6 +56,15 @@ def train(dataset: Path, output: Path, settings: TrainParams, data_dir: Path) ->
     return best
 
 
+def fetch_weights(data_dir: Path) -> None:
+    """Download every variant's starting weights, for the offline sandbox."""
+    _in_weights(data_dir)
+    import rfdetr
+
+    for model in (rfdetr.RFDETRNano, rfdetr.RFDETRSmall, rfdetr.RFDETRMedium):
+        model(device="cpu")
+
+
 def epoch_metrics(output: Path) -> dict[int, dict[str, float]]:
     path = output / "metrics.csv"
     rows: dict[int, dict[str, float]] = {}

@@ -34,14 +34,18 @@ def test_a_job_is_validated_then_claimed_once(client: TestClient) -> None:
     project = make(client)["id"]
     assert client.post("/api/jobs", json={"kind": "train", "params": {}}).status_code == 422
     open_setting = {"project_id": project, "settings": {"pretrain_weights": "/etc/passwd"}}
-    assert client.post("/api/jobs", json={"kind": "train", "params": open_setting}).status_code == 422
+    assert (
+        client.post("/api/jobs", json={"kind": "train", "params": open_setting}).status_code == 422
+    )
 
     queued = client.post("/api/jobs", json={"kind": "train", "params": {"project_id": project}})
     assert queued.json()["params"]["settings"]["variant"] == "medium"
     assert client.post("/api/jobs/claim", json={}).json()["id"] == queued.json()["id"]
     assert client.post("/api/jobs/claim", json={}).json() is None
 
-    done = client.put(f"/api/jobs/{queued.json()['id']}", json={"status": "done", "result": {"a": 1}})
+    done = client.put(
+        f"/api/jobs/{queued.json()['id']}", json={"status": "done", "result": {"a": 1}}
+    )
     assert done.json()["result"] == {"a": 1}
 
 
