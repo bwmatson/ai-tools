@@ -2,7 +2,10 @@
 
 import asyncio
 import io
+import os
+import tempfile
 import time
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -11,14 +14,16 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from pydantic import ValidationError
+from starlette.background import BackgroundTask
 
-from src import coco, folders
+from src import coco, exporting, folders
 from src.db.database import Database, Repositories
 from src.models import (
     JOB_PARAMS,
     Annotations,
     Box,
     Classes,
+    DatasetFormat,
     ImageRecord,
     Job,
     JobUpdate,
@@ -271,6 +276,28 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             headers={
                 "content-disposition": f'attachment; filename="project-{project_id}-coco.json"'
             },
+        )
+
+    @app.get("/api/projects/{project_id}/dataset")
+    async def dataset(project_id: int, format: DatasetFormat) -> FileResponse:
+        async with database.transaction() as db:
+            classes_ = (await project(db, project_id)).classes
+            images = await db.images.of_project(project_id, done_only=True)
+        if not images:
+            raise HTTPException(422, "nothing is labelled yet")
+        handle, name = tempfile.mkstemp(suffix=".zip")
+        os.close(handle)
+        target = Path(name)
+        try:
+            await asyncio.to_thread(exporting.write, root, target, format, classes_, images)
+        except BaseException:
+            target.unlink(missing_ok=True)
+            raise
+        return FileResponse(
+            target,
+            media_type="application/zip",
+            filename=f"project-{project_id}-{format}.zip",
+            background=BackgroundTask(target.unlink, missing_ok=True),
         )
 
     @app.post("/api/jobs", status_code=201)

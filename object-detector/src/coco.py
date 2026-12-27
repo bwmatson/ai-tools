@@ -1,11 +1,11 @@
 from src.models import ImageRecord
 
 
-def export(classes: list[str], images: list[ImageRecord]) -> dict:
-    """COCO detection JSON. `file_name` is the path under the images root."""
+def document(classes: list[str], images: list[tuple[ImageRecord, str]]) -> dict:
+    """COCO detection JSON for these images, each with the file name to give it."""
     category = {name: number for number, name in enumerate(classes, start=1)}
     annotations = []
-    for image in images:
+    for image, _ in images:
         for box in image.boxes:
             annotations.append(
                 {
@@ -19,8 +19,14 @@ def export(classes: list[str], images: list[ImageRecord]) -> dict:
             )
     return {
         "images": [
-            {"id": i.id, "file_name": i.path, "width": i.width, "height": i.height} for i in images
+            {"id": i.id, "file_name": name, "width": i.width, "height": i.height}
+            for i, name in images
         ],
         "annotations": annotations,
         "categories": [{"id": number, "name": name} for name, number in category.items()],
     }
+
+
+def export(classes: list[str], images: list[ImageRecord]) -> dict:
+    """The annotations alone: `file_name` is the path under the images root."""
+    return document(classes, [(i, i.path) for i in images])

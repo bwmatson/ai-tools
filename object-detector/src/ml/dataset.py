@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict
 
-from src import folders
+from src import coco, folders
 from src.models import ImageRecord
 
 ANNOTATIONS = "_annotations.coco.json"
@@ -59,32 +59,7 @@ def assign(looks: list[str], known: dict[str, Split]) -> dict[str, Split]:
     return splits
 
 
-def coco(classes: list[str], images: list[tuple[ImageRecord, str]]) -> dict:
-    category = {name: number for number, name in enumerate(classes, start=1)}
-    annotations = []
-    for image, _ in images:
-        for box in image.boxes:
-            annotations.append(
-                {
-                    "id": len(annotations) + 1,
-                    "image_id": image.id,
-                    "category_id": category[box.class_name],
-                    "bbox": [box.x, box.y, box.width, box.height],
-                    "area": box.width * box.height,
-                    "iscrowd": 0,
-                }
-            )
-    return {
-        "images": [
-            {"id": i.id, "file_name": name, "width": i.width, "height": i.height}
-            for i, name in images
-        ],
-        "annotations": annotations,
-        "categories": [{"id": number, "name": name} for name, number in category.items()],
-    }
-
-
-def _copy(source: Path, target: Path) -> None:
+def copy_upright(source: Path, target: Path) -> None:
     """As the labeller saw it: boxes are in the EXIF-rotated picture's pixels."""
     with Image.open(source) as image:
         plain = image.format in ("JPEG", "PNG") and image.getexif().get(0x0112, 1) == 1
@@ -134,8 +109,8 @@ def snapshot(
                 continue
             (building / split).mkdir(parents=True)
             for image in members:
-                _copy(sources[image.id], building / split / _file_name(image))
-            annotations = coco(classes, [(i, _file_name(i)) for i in members])
+                copy_upright(sources[image.id], building / split / _file_name(image))
+            annotations = coco.document(classes, [(i, _file_name(i)) for i in members])
             (building / split / ANNOTATIONS).write_text(json.dumps(annotations))
         for file in building.rglob("*"):
             if file.is_file():
