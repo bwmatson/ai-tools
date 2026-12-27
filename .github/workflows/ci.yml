@@ -34,9 +34,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # No cache here: it would hold the private `shared` package, and this repo is
+      # public, so a fork's pull request could restore it.
       - uses: astral-sh/setup-uv@v3
         with:
-          enable-cache: true
+          enable-cache: false
       - name: Check uv.lock is current
         # `uv sync --frozen` (the Dockerfile) never re-checks the lock, and the
         # lock carries shared-infra's `shared` metadata, including its pinned commit.
@@ -75,9 +77,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # No cache here: it would hold the private `shared` package, and this repo is
+      # public, so a fork's pull request could restore it.
       - uses: astral-sh/setup-uv@v3
         with:
-          enable-cache: true
+          enable-cache: false
       - name: Install ffmpeg
         # asr-svc's decode tests run a real ffmpeg subprocess.
         if: matrix.service == 'asr-svc'
