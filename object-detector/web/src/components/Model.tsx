@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type Job, type JobKind, type Project } from '../api.ts'
 
 const button = 'rounded border border-stone-300 bg-white px-3 py-1 hover:bg-stone-50 disabled:opacity-40'
-const input = 'w-24 rounded border border-stone-300 bg-white px-2 py-1'
+const input = 'rounded border border-stone-300 bg-white px-2 py-1'
 
 const summary = (job: Job) => {
   const result = job.result ?? {}
@@ -80,7 +80,7 @@ export function Model({ projectId }: { projectId: number }) {
         <div className="flex flex-wrap items-center gap-2">
           <label>
             Size{' '}
-            <select className={input} value={variant} onChange={(e) => setVariant(e.target.value)}>
+            <select className={`${input} w-28`} value={variant} onChange={(e) => setVariant(e.target.value)}>
               <option>nano</option>
               <option>small</option>
               <option>medium</option>
@@ -88,7 +88,7 @@ export function Model({ projectId }: { projectId: number }) {
           </label>
           <label>
             Epochs{' '}
-            <input className={input} type="number" min={1} max={300} value={epochs} onChange={(e) => setEpochs(Number(e.target.value))} />
+            <input className={`${input} w-24`} type="number" min={1} max={300} value={epochs} onChange={(e) => setEpochs(Number(e.target.value))} />
           </label>
           <button className={button} onClick={() => start('train', { settings: { variant, epochs } })}>
             Train
@@ -104,7 +104,7 @@ export function Model({ projectId }: { projectId: number }) {
         <div className="flex flex-wrap items-center gap-2">
           <label>
             Ask{' '}
-            <select className={input} value={backend} onChange={(e) => setBackend(e.target.value)}>
+            <select className={`${input} w-28`} value={backend} onChange={(e) => setBackend(e.target.value)}>
               <option value="claude">claude -p</option>
               <option value="local">local LLM</option>
               <option value="modal">Modal</option>
@@ -112,7 +112,7 @@ export function Model({ projectId }: { projectId: number }) {
           </label>
           <label>
             Trials{' '}
-            <input className={input} type="number" min={1} max={30} value={steps} onChange={(e) => setSteps(Number(e.target.value))} />
+            <input className={`${input} w-24`} type="number" min={1} max={30} value={steps} onChange={(e) => setSteps(Number(e.target.value))} />
           </label>
           <button className={button} onClick={() => start('tune', { backend, steps })}>
             Tune
