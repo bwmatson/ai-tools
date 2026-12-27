@@ -206,3 +206,24 @@ def image_size(path: Path) -> tuple[int, int]:
         width, height = image.size
         rotated = image.getexif().get(EXIF_ORIENTATION, 1) >= 5
     return (height, width) if rotated else (width, height)
+
+
+def images_in(root: Root, relative: str) -> list[str]:
+    """Images directly in one folder, as paths relative to the root."""
+    base = root.path.resolve()
+    directory = resolve(root, relative)
+    with os.scandir(directory) as entries:
+        names = sorted(
+            e.name
+            for e in entries
+            if not e.name.startswith(".") and e.is_file(follow_symlinks=False) and is_image(e.name)
+        )
+    return [(directory / name).relative_to(base).as_posix() for name in names]
+
+
+def image_path(root: Root, relative: str) -> Path:
+    """An image file under the root that may be opened."""
+    path = resolve(root, relative)
+    if not is_image(path.name) or not path.is_file():
+        raise FileNotFoundError(relative)
+    return path

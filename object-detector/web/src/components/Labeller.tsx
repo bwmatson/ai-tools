@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type ImageRecord, type Project } from '../api.ts'
-import type { Box } from '../boxes.ts'
+import { asShown, type Box } from '../boxes.ts'
 import { Canvas, type Controls, type Selected } from './Canvas.tsx'
 
 const button = 'rounded border border-stone-300 bg-white px-3 py-1 hover:bg-stone-50 disabled:opacity-40'
@@ -15,6 +15,9 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   const [current, setCurrent] = useState(0)
   const [drawing, setDrawing] = useState(true)
   const [status, setStatus] = useState('')
+  const [suggested, setSuggested] = useState(0)
+  // Remounts the canvas when the boxes are replaced from outside it.
+  const [redrawn, setRedrawn] = useState(0)
   const controls = useRef<Controls>(undefined)
   // What the server has for this image, and the change not yet sent to it.
   const saved = useRef('[]')
@@ -46,6 +49,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
     (next: Box[], nextDone: boolean) => {
       saved.current = JSON.stringify(next)
       setBoxes(next)
+      setSuggested(0)
       setDone(nextDone)
       setStatus('Saving…')
       pending.current = { position, boxes: next, done: nextDone }
@@ -75,10 +79,12 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       .then(() => api.image(projectId, position))
       .then((found) => {
         if (!live) return
-        saved.current = JSON.stringify(found.boxes)
-        setBoxes(found.boxes)
+        const shown = asShown(found.boxes, found)
+        saved.current = JSON.stringify(shown)
+        setBoxes(shown)
+        setSuggested(found.boxes.filter((b) => b.suggested).length)
         setDone(found.done)
-        setImage(found)
+        setImage({ ...found, boxes: shown })
       })
       .catch((e: Error) => live && fail(e))
     return () => {
@@ -160,6 +166,9 @@ export function Labeller({ projectId, position }: { projectId: number; position:
         <span className="text-stone-500">
           {position + 1} / {project?.images} · {project?.done} labelled
         </span>
+        <a className="underline" href={`#/project/${projectId}/model`}>
+          Model
+        </a>
         <span className="truncate text-stone-500">{image?.path}</span>
         <span className="ml-auto" role="status">
           {status}
@@ -209,11 +218,30 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           Next unlabelled
         </button>
       </div>
+      {suggested > 0 && (
+        <div className="flex items-center gap-2 rounded bg-amber-100 px-3 py-1">
+          {suggested} suggested {suggested === 1 ? 'box' : 'boxes'}. Fix or delete any that are
+          wrong, then accept.
+          <button className={`${button} ml-auto`} onClick={() => change(boxes, true)}>
+            Accept
+          </button>
+          <button
+            className={button}
+            onClick={() => {
+              change([], false)
+              setImage((was) => was && { ...was, boxes: [] })
+              setRedrawn((n) => n + 1)
+            }}
+          >
+            Discard
+          </button>
+        </div>
+      )}
       <div className="flex min-h-0 grow gap-2">
         <div className="min-w-0 grow bg-stone-800">
           {project && image && image.position === position && (
             <Canvas
-              key={`${position}`}
+              key={`${position}-${redrawn}`}
               image={image}
               url={api.imageUrl(projectId, image.position)}
               drawing={drawing}

@@ -33,18 +33,44 @@ dev = [
 ai-tools-shared = { workspace = true }
 asr-svc = { workspace = true }
 object-detector = { workspace = true }
-# shared-infra's cross-service lib (auth, logging, OTel): NOT a member of this
-# workspace — a pinned git dependency on bwmatson/shared-infra, the same pin and
-# mechanism ~/hermes uses. `github-shared-infra` is a machine-local SSH config
-# Host alias (~/.ssh/config) pointed at a read-only deploy key for that repo;
-# CI does without it (.github/workflows/ci.yml), and Docker builds fetch it through a BuildKit SSH mount. To pick up
-# a shared-infra change: bump `rev` to the new commit SHA and run `uv lock`.
-shared = { git = "ssh://git@github-shared-infra/bwmatson/shared-infra.git", subdirectory = "shared", rev = "7784ed4717c8129fd93cdd17f2bea945f4f03018" }
+# Utilities shared across repositories (auth, logging, OTel): NOT a member of
+# this workspace — a pinned git dependency on the public bwmatson/shared-packages.
+# To pick up a change: bump `rev` to the new commit SHA and run `uv lock`.
+shared = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared", rev = "a71219009896b29e82473b350ab7c5ab670356b7" }
 
 [tool.uv]
 package = false
 # asr-svc's two torch builds: CI selects `cpu`, the image and a plain sync get CUDA.
-conflicts = [[{ package = "asr-svc", extra = "cpu" }, { package = "asr-svc", extra = "cuda" }]]
+# Versions only move forward: roboflow (under rfdetr) caps typer below what is
+# already locked. Only its command line uses typer, which nothing here runs.
+override-dependencies = ["typer>=0.29.5"]
+conflicts = [
+    [{ package = "asr-svc", extra = "cpu" }, { package = "asr-svc", extra = "cuda" }],
+    # object-detector's `ml` extra is CUDA only.
+    [{ package = "asr-svc", extra = "cpu" }, { package = "object-detector", extra = "ml" }],
+]
+# AIDE pins old numpy and pandas and lists a whole data-science stack; these are
+# the packages its agent loop actually imports.
+[[tool.uv.dependency-metadata]]
+name = "aideml"
+version = "0.2.2"
+requires-dist = [
+    "anthropic",
+    "backoff",
+    "black",
+    "coolname",
+    "dataclasses-json",
+    "funcy",
+    "genson",
+    "humanize",
+    "igraph",
+    "jsonschema",
+    "omegaconf",
+    "openai",
+    "pandas",
+    "rich",
+    "shutup",
+]
 
 [tool.pytest.ini_options]
 markers = [
@@ -67,8 +93,6 @@ format = "pre-commit run --all-files"
 # another member's top-level `src` package (see conftest.py).
 [tool.poe.tasks.test]
 sequence = [
-    # Here rather than in CI, which has no access to the private git dependency.
-    { cmd = "uv lock --check" },
     { cmd = "uv run --package ai-tools-shared --isolated pytest shared" },
     { cmd = "uv run --package asr-svc --isolated pytest asr-svc" },
     { cmd = "uv run --package object-detector --isolated pytest object-detector" },

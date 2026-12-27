@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hit, toAnnotation, toBoxes } from './boxes.ts'
+import { asShown, hit, toAnnotation, toBoxes } from './boxes.ts'
 
 const image = { width: 100, height: 50 }
 const box = { class_name: 'cat', x: 10, y: 10, width: 20, height: 10 }
@@ -30,4 +30,11 @@ describe('boxes', () => {
 
     expect(toBoxes([drawn, slip], image, 'dog')).toEqual([{ ...box, class_name: 'dog' }])
   })
+})
+
+it("reads a model's box as the canvas would report it, without its mark", () => {
+  const found = { class_name: 'cat', x: 10.4, y: 5.6, width: 20.2, height: 10, suggested: true }
+  expect(asShown([found], { width: 100, height: 100 })).toEqual([
+    { class_name: 'cat', x: 10, y: 6, width: 21, height: 10 },
+  ])
 })

@@ -8,7 +8,7 @@ dependencies = [
     "uvicorn[standard]>=0.52.3",
     "pydantic-settings>=2.0.0",
     "python-multipart>=0.0.20",
-    # shared-infra's generic utilities (auth, logging, OTel): a pinned git
+    # Generic utilities from shared-packages (auth, logging, OTel): a pinned git
     # dependency declared once, in the root pyproject.toml.
     "shared[auth,logging]",
     # This repo's own wire models (models/asr.py).

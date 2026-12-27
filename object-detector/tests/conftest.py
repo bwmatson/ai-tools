@@ -1,10 +1,13 @@
+import asyncio
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from fake_store import MemoryStore
 from fastapi.testclient import TestClient
 from PIL import Image
 from src.app import create_app
+from src.db.database import Database, make_engine
+from src.db.migrate import upgrade_head
 from src.settings import Settings
 
 
@@ -22,12 +25,21 @@ def root(tmp_path: Path) -> Path:
     return images
 
 
+def database(tmp_path: Path) -> Database:
+    """The real repositories and migrations, on a throwaway SQLite file."""
+    engine = make_engine(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}")
+    asyncio.run(upgrade_head(engine))
+    return Database(engine)
+
+
 @pytest.fixture
-def client(root: Path) -> TestClient:
+def client(root: Path, tmp_path: Path) -> Iterator[TestClient]:
     settings = Settings(
         images_root=root,
         excluded_folders="private",
         web_dir=root / "no-web",
         allowed_hosts=["testserver"],
     )
-    return TestClient(create_app(settings, MemoryStore()))
+    # As a context manager so every request runs on one event loop, as in the server.
+    with TestClient(create_app(settings, database(tmp_path))) as client:
+        yield client

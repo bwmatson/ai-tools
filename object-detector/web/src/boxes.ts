@@ -6,6 +6,8 @@ export interface Box {
   y: number
   width: number
   height: number
+  // Proposed by a model, not yet accepted.
+  suggested?: boolean
 }
 
 export interface Size {
@@ -71,6 +73,11 @@ export function toBoxes(annotations: Rectangle[], image: Size, fallback: string)
     return [{ class_name: classOf(annotation) ?? fallback, x, y, width, height }]
   })
 }
+
+// The server's boxes as the canvas would report them back, so that only a real
+// change is saved (and suggestions are not accepted by being looked at).
+export const asShown = (boxes: Box[], image: Size): Box[] =>
+  toBoxes(boxes.map((box, i) => toAnnotation(box, String(i))), image, '')
 
 // The annotation a click means: the smallest box around the point, so one inside
 // another can still be picked.

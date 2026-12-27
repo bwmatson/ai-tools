@@ -39,11 +39,6 @@ def test_asr_svc_is_on_shared_infra_as_asr_svc(asr: dict) -> None:
     assert "asr-svc" in asr["networks"]["shared-infra"]["aliases"]
 
 
-def test_asr_svc_builds_with_the_ssh_agent(asr: dict) -> None:
-    # The image fetches shared-infra's `shared` package, a git dependency over SSH.
-    assert "default" in asr["build"]["ssh"]
-
-
 def test_live_asr_svc_caches_models_in_the_machines_hugging_face_cache(live_config: dict) -> None:
     asr = live_config["services"]["asr-svc"]
 
