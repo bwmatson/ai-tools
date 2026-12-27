@@ -5,9 +5,7 @@
 # client reconnects), so a plain rebuild+restart is the deploy.
 #
 # Docker images are built from source on each `docker compose up --build` (no
-# CI/registry step) — run from a normal shell in this repo, with an SSH agent
-# holding the `github-shared-infra` deploy key (the build fetches shared-infra's
-# `shared` package over SSH).
+# CI/registry step).
 #
 #   scripts/deploy.sh             # every service below
 #   scripts/deploy.sh asr-svc     # only the ones named
