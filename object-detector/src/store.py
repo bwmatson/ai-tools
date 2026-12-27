@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from src.models import Box, ImageRecord, Project
+from src.models import Box, ImageRecord, Job, JobKind, JobUpdate, Project
 
 
 class Store(Protocol):
@@ -31,3 +31,19 @@ class Store(Protocol):
         ...
 
     def done_images(self, project_id: int) -> list[ImageRecord]: ...
+
+    def all_images(self, project_id: int) -> list[ImageRecord]: ...
+
+    def create_job(self, kind: JobKind, params: dict) -> Job: ...
+
+    def get_job(self, job_id: int) -> Job | None: ...
+
+    def list_jobs(self, limit: int = 50) -> list[Job]:
+        """Newest first."""
+        ...
+
+    def claim_job(self) -> Job | None:
+        """Mark the oldest queued job running and return it."""
+        ...
+
+    def update_job(self, job_id: int, update: JobUpdate) -> None: ...

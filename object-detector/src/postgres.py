@@ -2,8 +2,9 @@
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
-from src.models import Box, ImageRecord, Project
+from src.models import Box, ImageRecord, Job, JobKind, JobUpdate, Project
 
 SCHEMA = """
 create table if not exists projects (
@@ -33,6 +34,16 @@ create table if not exists boxes (
     height double precision not null
 );
 create index if not exists boxes_image on boxes (image_id);
+alter table boxes add column if not exists suggested boolean not null default false;
+create table if not exists jobs (
+    id bigint generated always as identity primary key,
+    kind text not null,
+    params jsonb not null,
+    status text not null default 'queued',
+    message text not null default '',
+    result jsonb,
+    created_at timestamptz not null default now()
+);
 """
 
 PROJECTS = """
@@ -44,7 +55,8 @@ group by p.id order by p.created_at desc, p.id desc
 """
 
 IMAGE = "select id, position, path, width, height, done from images"
-BOX = "select image_id, class_name, x, y, width, height from boxes"
+BOX = "select image_id, class_name, x, y, width, height, suggested from boxes"
+JOB = "id, kind, params, status, message, result, created_at"
 
 
 class PostgresStore:
@@ -122,9 +134,12 @@ class PostgresStore:
             db.execute("update images set done = %s where id = %s", (done, image_id))
             db.execute("delete from boxes where image_id = %s", (image_id,))
             db.cursor().executemany(
-                "insert into boxes (image_id, class_name, x, y, width, height) "
-                "values (%s, %s, %s, %s, %s, %s)",
-                [(image_id, b.class_name, b.x, b.y, b.width, b.height) for b in boxes],
+                "insert into boxes (image_id, class_name, x, y, width, height, suggested) "
+                "values (%s, %s, %s, %s, %s, %s, %s)",
+                [
+                    (image_id, b.class_name, b.x, b.y, b.width, b.height, b.suggested)
+                    for b in boxes
+                ],
             )
 
     def next_unlabelled(self, project_id: int, after: int) -> int | None:
@@ -137,15 +152,55 @@ class PostgresStore:
         return row["position"] if row else None
 
     def done_images(self, project_id: int) -> list[ImageRecord]:
+        return [image for image in self.all_images(project_id) if image.done]
+
+    def all_images(self, project_id: int) -> list[ImageRecord]:
         with self._connect() as db:
             images = db.execute(
-                f"{IMAGE} where project_id = %s and done order by position", (project_id,)
+                f"{IMAGE} where project_id = %s order by position", (project_id,)
             ).fetchall()
             boxes: dict[int, list[Box]] = {}
             for row in db.execute(
-                f"{BOX} where image_id in "
-                "(select id from images where project_id = %s and done) order by id",
+                f"{BOX} where image_id in (select id from images where project_id = %s) order by id",
                 (project_id,),
             ):
                 boxes.setdefault(row["image_id"], []).append(Box.model_validate(row))
         return [ImageRecord(**row, boxes=boxes.get(row["id"], [])) for row in images]
+
+    def create_job(self, kind: JobKind, params: dict) -> Job:
+        with self._connect() as db:
+            row = db.execute(
+                f"insert into jobs (kind, params) values (%s, %s) returning {JOB}",
+                (kind, Jsonb(params)),
+            ).fetchone()
+        return Job(**row)
+
+    def get_job(self, job_id: int) -> Job | None:
+        with self._connect() as db:
+            row = db.execute(f"select {JOB} from jobs where id = %s", (job_id,)).fetchone()
+        return Job(**row) if row else None
+
+    def list_jobs(self, limit: int = 50) -> list[Job]:
+        with self._connect() as db:
+            rows = db.execute(f"select {JOB} from jobs order by id desc limit %s", (limit,))
+            return [Job(**row) for row in rows]
+
+    def claim_job(self) -> Job | None:
+        with self._connect() as db:
+            row = db.execute(
+                "update jobs set status = 'running' where id = (select id from jobs "
+                "where status = 'queued' order by id limit 1 for update skip locked) "
+                f"returning {JOB}"
+            ).fetchone()
+        return Job(**row) if row else None
+
+    def update_job(self, job_id: int, update: JobUpdate) -> None:
+        changes = update.model_dump(exclude_none=True)
+        if not changes:
+            return
+        if "result" in changes:
+            changes["result"] = Jsonb(changes["result"])
+        # Column names come from JobUpdate's fields, never from the request.
+        columns = ", ".join(f"{name} = %s" for name in changes)
+        with self._connect() as db:
+            db.execute(f"update jobs set {columns} where id = %s", (*changes.values(), job_id))

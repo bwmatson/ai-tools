@@ -1,10 +1,13 @@
-from src.models import Box, ImageRecord, Project
+from datetime import UTC, datetime
+
+from src.models import Box, ImageRecord, Job, JobStatus, Project
 
 
 class MemoryStore:
     def __init__(self) -> None:
         self.projects: dict[int, Project] = {}
         self.images: dict[int, list[ImageRecord]] = {}
+        self.jobs: dict[int, Job] = {}
 
     def _counted(self, project: Project) -> Project:
         done = sum(i.done for i in self.images[project.id])
@@ -57,3 +60,34 @@ class MemoryStore:
 
     def done_images(self, project_id):
         return [i for i in self.images[project_id] if i.done]
+
+    def all_images(self, project_id):
+        return [i.model_copy() for i in self.images[project_id]]
+
+    def create_job(self, kind, params):
+        number = len(self.jobs) + 1
+        self.jobs[number] = Job(
+            id=number,
+            kind=kind,
+            params=params,
+            status=JobStatus.QUEUED,
+            created_at=datetime.now(UTC),
+        )
+        return self.jobs[number]
+
+    def get_job(self, job_id):
+        return self.jobs.get(job_id)
+
+    def list_jobs(self, limit=50):
+        return list(reversed(self.jobs.values()))[:limit]
+
+    def claim_job(self):
+        for job in self.jobs.values():
+            if job.status == JobStatus.QUEUED:
+                job.status = JobStatus.RUNNING
+                return job
+        return None
+
+    def update_job(self, job_id, update):
+        for name, value in update.model_dump(exclude_none=True).items():
+            setattr(self.jobs[job_id], name, value)

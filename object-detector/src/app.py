@@ -1,15 +1,31 @@
 """The API and the web app. No login: it is published on loopback only."""
 
+import io
 import time
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageOps
+from pydantic import ValidationError
 
 from src import coco, folders
-from src.models import Annotations, Box, Classes, ImageRecord, NewProject, Project
+from src.models import (
+    JOB_PARAMS,
+    Annotations,
+    Box,
+    Classes,
+    ImageRecord,
+    Job,
+    JobUpdate,
+    NewJob,
+    NewProject,
+    Project,
+    SimilarParams,
+    Suggestions,
+)
 from src.settings import Settings
 from src.store import Store
 
@@ -100,18 +116,47 @@ def create_app(settings: Settings, store: Store) -> FastAPI:
     ) -> folders.LabelSummary:
         return folders.summarise(scan(chosen(path)), source or [])
 
+    @app.get("/api/folders/images")
+    def folder_images(
+        path: str, label: Annotated[list[str] | None, Query()] = None, limit: int = 200
+    ) -> list[str]:
+        """Images to pick examples from: one folder's, or every one carrying a label."""
+        if label:
+            return folders.select(scan(chosen(path)), label, [])[:limit]
+        return folders.images_in(root, chosen(path))[:limit]
+
+    @app.get("/api/thumbnail")
+    def thumbnail(path: str) -> Response:
+        try:
+            with Image.open(folders.image_path(root, path)) as image:
+                image = ImageOps.exif_transpose(image).convert("RGB")
+                image.thumbnail((240, 240))
+                buffer = io.BytesIO()
+                image.save(buffer, "JPEG", quality=80)
+        except FileNotFoundError:
+            raise
+        except OSError as error:
+            raise HTTPException(422, "not a readable image") from error
+        return Response(buffer.getvalue(), media_type="image/jpeg")
+
     @app.get("/api/projects")
     def projects() -> list[Project]:
         return store.list_projects()
 
     @app.post("/api/projects", status_code=201)
     def create(new: NewProject) -> Project:
-        chosen(new.folder)
-        if new.filter:
+        if new.paths is not None:
+            base = root.path.resolve()
+            paths = [
+                folders.image_path(root, p).relative_to(base).as_posix()
+                for p in dict.fromkeys(new.paths)
+            ]
+        elif new.filter:
+            chosen(new.folder)
             found = scan(new.folder)
             paths = folders.select(found, new.filter.labels, new.filter.sources)
         else:
-            paths = folders.images_under(root, new.folder)
+            paths = folders.images_under(root, chosen(new.folder))
         if not paths:
             raise HTTPException(422, "no images match")
         return store.create_project(new.name, new.folder, new.classes, paths)
@@ -156,6 +201,27 @@ def create_app(settings: Settings, store: Store) -> FastAPI:
             raise FileNotFoundError(path)
         return FileResponse(path)
 
+    @app.get("/api/projects/{project_id}/images")
+    def all_images(project_id: int) -> list[ImageRecord]:
+        """Every image with its boxes, for the worker."""
+        project(project_id)
+        return store.all_images(project_id)
+
+    @app.put("/api/projects/{project_id}/images/{position}/suggestions")
+    def suggest(project_id: int, position: int, suggestions: Suggestions) -> ImageRecord:
+        """A model's boxes. Never replaces anything a person did."""
+        names = set(project(project_id).classes)
+        record = read_image(project_id, position)
+        if record.done or any(not b.suggested for b in record.boxes):
+            raise HTTPException(409, "already labelled")
+        boxes = [
+            _clamp(b, record.width, record.height).model_copy(update={"suggested": True})
+            for b in suggestions.boxes
+            if b.class_name in names
+        ]
+        store.save(record.id, boxes, False)
+        return record.model_copy(update={"boxes": boxes})
+
     @app.put("/api/projects/{project_id}/images/{position}")
     def save(project_id: int, position: int, annotations: Annotations) -> ImageRecord:
         names = set(project(project_id).classes)
@@ -163,7 +229,11 @@ def create_app(settings: Settings, store: Store) -> FastAPI:
         unknown = {b.class_name for b in annotations.boxes} - names
         if unknown:
             raise HTTPException(422, f"unknown class: {', '.join(sorted(unknown))}")
-        boxes = [_clamp(b, record.width, record.height) for b in annotations.boxes]
+        # What a person saves is theirs, whoever first drew it.
+        boxes = [
+            _clamp(b, record.width, record.height).model_copy(update={"suggested": False})
+            for b in annotations.boxes
+        ]
         store.save(record.id, boxes, annotations.done)
         return record.model_copy(update={"boxes": boxes, "done": annotations.done})
 
@@ -181,6 +251,41 @@ def create_app(settings: Settings, store: Store) -> FastAPI:
                 "content-disposition": f'attachment; filename="project-{project_id}-coco.json"'
             },
         )
+
+    @app.post("/api/jobs", status_code=201)
+    def add_job(new: NewJob) -> Job:
+        try:
+            params = JOB_PARAMS[new.kind].model_validate(new.params)
+        except ValidationError as error:
+            raise HTTPException(422, str(error)) from error
+        if project_id := getattr(params, "project_id", None):
+            project(project_id)
+        if isinstance(params, SimilarParams):
+            folders.resolve(root, chosen(params.folder))
+            for example in params.examples:
+                folders.image_path(root, example)
+        return store.create_job(new.kind, params.model_dump(mode="json"))
+
+    @app.get("/api/jobs")
+    def jobs() -> list[Job]:
+        return store.list_jobs()
+
+    @app.post("/api/jobs/claim")
+    def claim(_: dict) -> Job | None:
+        return store.claim_job()
+
+    @app.get("/api/jobs/{job_id}")
+    def job(job_id: int) -> Job:
+        found = store.get_job(job_id)
+        if not found:
+            raise HTTPException(404, "no such job")
+        return found
+
+    @app.put("/api/jobs/{job_id}")
+    def change_job(job_id: int, update: JobUpdate) -> Job:
+        job(job_id)
+        store.update_job(job_id, update)
+        return job(job_id)
 
     if settings.web_dir.is_dir():
         app.mount("/", StaticFiles(directory=settings.web_dir, html=True), name="web")
