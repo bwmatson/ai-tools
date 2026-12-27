@@ -5,6 +5,8 @@ from array import array
 from collections.abc import Callable
 from pathlib import Path
 
+from PIL import Image
+
 from src import folders
 from src.ml.examples import open_upright
 
@@ -15,14 +17,19 @@ Embed = Callable[[list[Path]], list[list[float]]]
 
 
 def dinov2() -> Embed:
+    embed = dinov2_images()
+    return lambda paths: embed([open_upright(p) for p in paths])
+
+
+def dinov2_images() -> Callable[[list[Image.Image]], list[list[float]]]:
     import torch
     from transformers import AutoImageProcessor, AutoModel
 
     processor = AutoImageProcessor.from_pretrained(MODEL)
     model = AutoModel.from_pretrained(MODEL).to("cuda").eval()
 
-    def embed(paths: list[Path]) -> list[list[float]]:
-        inputs = processor(images=[open_upright(p) for p in paths], return_tensors="pt").to("cuda")
+    def embed(images: list[Image.Image]) -> list[list[float]]:
+        inputs = processor(images=images, return_tensors="pt").to("cuda")
         with torch.no_grad():
             vectors = model(**inputs).last_hidden_state[:, 0]
         return torch.nn.functional.normalize(vectors, dim=-1).cpu().tolist()
