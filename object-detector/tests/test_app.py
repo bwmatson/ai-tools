@@ -1,10 +1,11 @@
 from pathlib import Path
 
 import pytest
-from fake_store import MemoryStore
 from fastapi.testclient import TestClient
 from src.app import create_app
 from src.settings import Settings
+
+from conftest import database
 
 
 def make(client: TestClient, **extra) -> dict:
@@ -93,7 +94,7 @@ def test_an_excluded_folder_cannot_be_opened(client: TestClient, path: str) -> N
 
 
 def test_an_excluded_folder_is_neither_listed_nor_walked_into(
-    client: TestClient, root: Path
+    client: TestClient, root: Path, tmp_path: Path
 ) -> None:
     assert "private" not in client.get("/api/folders").json()["folders"]
     (root / "private").rename(root / "pets" / "private")
@@ -101,7 +102,8 @@ def test_an_excluded_folder_is_neither_listed_nor_walked_into(
     settings = Settings(
         images_root=root, excluded_folders="pets/private", allowed_hosts=["testserver"]
     )
-    other = TestClient(create_app(settings, MemoryStore()))
+    (tmp_path / "other").mkdir()
+    other = TestClient(create_app(settings, database(tmp_path / "other")))
     assert other.get("/api/folders", params={"path": "pets/link"}).status_code == 400
     new = {"name": "n", "folder": "pets", "classes": ["a"]}
     assert other.post("/api/projects", json=new).json()["images"] == 3

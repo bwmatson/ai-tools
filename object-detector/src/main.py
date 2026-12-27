@@ -1,22 +1,24 @@
+import asyncio
+
 import uvicorn
 
 from src.app import create_app
-from src.postgres import PostgresStore
+from src.db.database import Database, database_url, make_engine
+from src.db.migrate import upgrade_head
 from src.settings import Settings
 
 
-def main() -> None:
-    settings = Settings()
-    store = PostgresStore(
-        host=settings.db_host,
-        port=settings.db_port,
-        dbname=settings.db_name,
-        user=settings.db_user,
-        password=settings.postgres_password.get_secret_value(),
-    )
-    store.migrate()
+async def serve(settings: Settings) -> None:
+    engine = make_engine(database_url(settings))
+    await upgrade_head(engine)
+    app = create_app(settings, Database(engine))
     # All interfaces inside the container; compose publishes it on loopback only.
-    uvicorn.run(create_app(settings, store), host="0.0.0.0", port=settings.port)
+    await uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=settings.port)).serve()
+    await engine.dispose()
+
+
+def main() -> None:
+    asyncio.run(serve(Settings()))
 
 
 if __name__ == "__main__":
