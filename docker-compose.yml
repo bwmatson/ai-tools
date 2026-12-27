@@ -106,9 +106,11 @@ services:
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: objectdetector
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      # Folders under the browsed tree the app must never open, comma separated.
+      EXCLUDED_FOLDERS: ${OBJECT_DETECTOR_EXCLUDED_FOLDERS:-wsl,wslg}
     volumes:
-      # A host folder when OBJECT_DETECTOR_IMAGES_DIR is set, else an empty volume.
-      - ${OBJECT_DETECTOR_IMAGES_DIR:-object-detector-images}:/images:ro
+      # The drives the app's folder picker browses, read-only.
+      - ${OBJECT_DETECTOR_IMAGES_DIR:-/mnt}:/images:ro
     healthcheck:
       test:
         - CMD

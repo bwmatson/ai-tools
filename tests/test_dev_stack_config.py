@@ -7,10 +7,13 @@ config` alone — nothing is started — so a mistake in the override fails in C
 instead of recreating a live container.
 """
 
+from pathlib import Path
+
 import pytest
 
 LIVE_PORTS = range(7700, 7800)
 DEV_PORTS = range(7800, 7900)
+CHECKOUT = Path(__file__).resolve().parents[1]
 
 
 def _published(config: dict) -> set[int]:
@@ -66,7 +69,10 @@ def test_no_service_binds_a_checkout_directory_for_runtime_data(
         v["source"]
         for s in services.values()
         for v in s.get("volumes", [])
-        if v["type"] == "bind" and not v["source"].startswith("/srv/")
+        if v["type"] == "bind"
+        and not v["source"].startswith("/srv/")
+        # Read-only input from outside the checkout (the photo folders) is not runtime data.
+        and not (v.get("read_only") and not Path(v["source"]).is_relative_to(CHECKOUT))
     ]
     assert binds == []
 

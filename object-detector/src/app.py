@@ -1,5 +1,6 @@
 """The API and the web app. No login: it is published on loopback only."""
 
+import time
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -11,6 +12,8 @@ from src import coco, folders
 from src.models import Annotations, Box, Classes, ImageRecord, NewProject, Project
 from src.settings import Settings
 from src.store import Store
+
+SCAN_KEPT_SECONDS = 300
 
 
 def _clamp(box: Box, width: int, height: int) -> Box:
@@ -27,7 +30,8 @@ def _clamp(box: Box, width: int, height: int) -> Box:
 
 def create_app(settings: Settings, store: Store) -> FastAPI:
     app = FastAPI(title="object-detector")
-    root = settings.images_root
+    excluded = [name.strip().strip("/") for name in settings.excluded_folders.split(",")]
+    root = folders.Root(path=settings.images_root, excluded=tuple(filter(None, excluded)))
 
     @app.middleware("http")
     async def json_writes_only(request: Request, call_next):
@@ -41,12 +45,34 @@ def create_app(settings: Settings, store: Store) -> FastAPI:
 
     @app.exception_handler(folders.OutsideRoot)
     async def outside_root(_: Request, __: folders.OutsideRoot):
-        return JSONResponse({"detail": "outside the images folder"}, status_code=400)
+        return JSONResponse({"detail": "that folder is not available"}, status_code=400)
 
     @app.exception_handler(FileNotFoundError)
     @app.exception_handler(NotADirectoryError)
     async def missing(_: Request, __: OSError):
         return JSONResponse({"detail": "no such file or folder"}, status_code=404)
+
+    @app.exception_handler(PermissionError)
+    async def forbidden(_: Request, __: PermissionError):
+        return JSONResponse({"detail": "no permission to read that folder"}, status_code=403)
+
+    def chosen(path: str) -> str:
+        # Walking every drive would take hours.
+        if not path.strip("/."):
+            raise HTTPException(422, "choose a folder first")
+        return path
+
+    scans: dict[str, tuple[float, folders.LabelScan]] = {}
+
+    def scan(path: str) -> folders.LabelScan:
+        """The last folder's labels are kept a while: ticking a source or starting
+        the project need not read every file again."""
+        found = scans.get(path)
+        if not found or time.monotonic() - found[0] > SCAN_KEPT_SECONDS:
+            result = folders.scan_labels(root, path)
+            scans.clear()
+            scans[path] = found = (time.monotonic(), result)
+        return found[1]
 
     def project(project_id: int) -> Project:
         found = store.get_project(project_id)
@@ -72,7 +98,7 @@ def create_app(settings: Settings, store: Store) -> FastAPI:
     def labels(
         path: str = "", source: Annotated[list[str] | None, Query()] = None
     ) -> folders.LabelSummary:
-        return folders.summarise(folders.scan_labels(root, path), source or [])
+        return folders.summarise(scan(chosen(path)), source or [])
 
     @app.get("/api/projects")
     def projects() -> list[Project]:
@@ -80,9 +106,10 @@ def create_app(settings: Settings, store: Store) -> FastAPI:
 
     @app.post("/api/projects", status_code=201)
     def create(new: NewProject) -> Project:
+        chosen(new.folder)
         if new.filter:
-            scan = folders.scan_labels(root, new.folder)
-            paths = folders.select(scan, new.filter.labels, new.filter.sources)
+            found = scan(new.folder)
+            paths = folders.select(found, new.filter.labels, new.filter.sources)
         else:
             paths = folders.images_under(root, new.folder)
         if not paths:

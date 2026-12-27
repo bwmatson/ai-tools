@@ -17,6 +17,7 @@ export function Home() {
   const [sources, setSources] = useState<string[]>([])
   const [labels, setLabels] = useState<string[]>([])
   const [search, setSearch] = useState('')
+  const [reading, setReading] = useState(false)
   const [name, setName] = useState('')
   const [classes, setClasses] = useState('')
   const [busy, setBusy] = useState(false)
@@ -33,11 +34,13 @@ export function Home() {
     setSummary(undefined)
     setLabels([])
     setSources([])
+    setReading(false)
+    setError('')
     api.folders(path).then(setListing, fail)
   }, [path])
 
   useEffect(() => {
-    if (mode !== 'labels') return
+    if (mode !== 'labels' || !reading) return
     let current = true
     setBusy(true)
     api
@@ -47,7 +50,7 @@ export function Home() {
     return () => {
       current = false
     }
-  }, [mode, path, sources])
+  }, [mode, path, sources, reading])
 
   const classList = classes.split(',').map((c) => c.trim()).filter(Boolean)
 
@@ -110,10 +113,11 @@ export function Home() {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">New project</h2>
         <div>
+          <h3 className="font-medium">1. Choose a folder</h3>
           <p className="mb-1">
-            Folder:{' '}
+            Selected:{' '}
             <button className="underline" onClick={() => setPath('')}>
-              images
+              drives
             </button>
             {parts.map((part, i) => (
               <span key={parts.slice(0, i + 1).join('/')}>
@@ -123,7 +127,9 @@ export function Home() {
                 </button>
               </span>
             ))}
-            {listing && <span className="text-stone-500"> ({listing.images} images here)</span>}
+            {listing && path && (
+              <span className="text-stone-500"> ({listing.images} images here)</span>
+            )}
           </p>
           <div className="flex max-h-40 flex-wrap gap-2 overflow-auto">
             {listing?.folders.map((folder) => (
@@ -132,12 +138,13 @@ export function Home() {
                 className={button}
                 onClick={() => setPath(path ? `${path}/${folder}` : folder)}
               >
-                {folder}
+                📁 {folder}
               </button>
             ))}
           </div>
         </div>
 
+        <h3 className="font-medium">2. Choose the images</h3>
         <div className="flex gap-4">
           <label>
             <input type="radio" checked={mode === 'all'} onChange={() => setMode('all')} /> Every
@@ -149,6 +156,11 @@ export function Home() {
           </label>
         </div>
 
+        {mode === 'labels' && !reading && (
+          <button className={button} disabled={!path} onClick={() => setReading(true)}>
+            Read the labels in this folder
+          </button>
+        )}
         {mode === 'labels' && busy && !summary && <p>Reading label files…</p>}
         {mode === 'labels' && summary && (
           <div className="space-y-2">
@@ -192,6 +204,7 @@ export function Home() {
           </div>
         )}
 
+        <h3 className="font-medium">3. Name the project and its classes</h3>
         <div className="flex flex-wrap gap-2">
           <input
             className={input}
@@ -207,7 +220,7 @@ export function Home() {
           />
           <button
             className={primary}
-            disabled={busy || classList.length === 0 || (mode === 'labels' && labels.length === 0)}
+            disabled={busy || !path || classList.length === 0 || (mode === 'labels' && labels.length === 0)}
             onClick={create}
           >
             Start labelling

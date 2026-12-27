@@ -11,14 +11,19 @@ scripts/db-bootstrap.sh                  # once: the objectdetector role and dat
 docker compose up -d --build object-detector
 ```
 
-Needs in `.env`: `MANAGED_SERVICES_HOST`, `POSTGRES_PASSWORD`, and
-`OBJECT_DETECTOR_IMAGES_DIR`, the folder your photos are under. It is mounted
-read-only; without it there is nothing to label.
+Needs in `.env`: `MANAGED_SERVICES_HOST` and `POSTGRES_PASSWORD`.
+
+You pick the photo folder in the app, which browses `/mnt` (every drive),
+mounted read-only. `OBJECT_DETECTOR_IMAGES_DIR` narrows that to one folder.
+`OBJECT_DETECTOR_EXCLUDED_FOLDERS` (comma separated, relative to it, default
+`wsl,wslg`) names folders the app never lists, reads or serves; setting it
+replaces the default.
 
 ## Use
 
-1. Choose a folder, then **every image** (subfolders included) or **pick by
-   label**.
+1. Click through the drives to a folder, then **every image** (subfolders
+   included) or **pick by label** (**Read the labels** to list them;
+   the result is reused for 5 minutes).
 2. Name the classes to draw and start.
 3. Drag to draw a box; click a box to move or resize it. The wheel zooms; `h`
    switches between drawing and moving the image. Keys:
@@ -28,7 +33,7 @@ read-only; without it there is nothing to label.
 4. A photo with none of your classes: **No objects here**, so it counts as
    labelled.
 5. **Export COCO** on the home page: labelled photos only, `file_name` relative
-   to the images folder.
+   to `/mnt` (or `OBJECT_DETECTOR_IMAGES_DIR`).
 
 Not yet here: find similar photos, and boxes suggested by a model.
 

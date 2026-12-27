@@ -17,10 +17,17 @@ def root(tmp_path: Path) -> Path:
     (images / "pets" / "a.txt").write_text("general:cat, indoor")
     (images / "pets" / "b.tagger.json").write_text('{"tags": ["dog"]}')
     (tmp_path / "secret.jpg").write_bytes(b"outside")
+    (images / "private" / "deeper").mkdir(parents=True)
+    Image.new("RGB", (10, 10)).save(images / "private" / "deeper" / "x.jpg")
     return images
 
 
 @pytest.fixture
 def client(root: Path) -> TestClient:
-    settings = Settings(images_root=root, web_dir=root / "no-web", allowed_hosts=["testserver"])
+    settings = Settings(
+        images_root=root,
+        excluded_folders="private",
+        web_dir=root / "no-web",
+        allowed_hosts=["testserver"],
+    )
     return TestClient(create_app(settings, MemoryStore()))

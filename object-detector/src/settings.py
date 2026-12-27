@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     port: int = 7730
     # Photos are read from here and never written to.
     images_root: Path = Path("/images")
+    # Comma separated, relative to images_root: never listed, read or served.
+    excluded_folders: str = ""
     # The built web app; served when the folder exists.
     web_dir: Path = Path("/app/web")
     # Host names the app answers to. It has no login, so a page on another site
