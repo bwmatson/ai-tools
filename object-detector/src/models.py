@@ -94,6 +94,11 @@ class JobStatus(StrEnum):
     FAILED = "failed"
 
 
+class DatasetFormat(StrEnum):
+    COCO = "coco"
+    YOLO = "yolo"
+
+
 class Backend(StrEnum):
     """Who writes AIDE's training scripts."""
 

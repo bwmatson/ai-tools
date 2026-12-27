@@ -100,8 +100,12 @@ export function Home() {
               <a className="ml-auto underline" href={`#/project/${p.id}/model`}>
                 Model
               </a>
-              <a className="underline" href={api.exportUrl(p.id)}>
-                Export COCO
+              <span className="text-stone-500">Export</span>
+              <a className="underline" href={api.datasetUrl(p.id, 'coco')}>
+                COCO
+              </a>
+              <a className="underline" href={api.datasetUrl(p.id, 'yolo')}>
+                YOLO
               </a>
               <button
                 className={button}

@@ -84,7 +84,7 @@ export const api = {
     request<ImageRecord>(`${project(id)}/images/${position}`, 'PUT', { boxes, done }),
   nextUnlabelled: (id: number, after: number) =>
     request<{ position: number | null }>(`${project(id)}/next-unlabelled?after=${after}`),
-  exportUrl: (id: number) => `${project(id)}/export`,
+  datasetUrl: (id: number, format: 'coco' | 'yolo') => `${project(id)}/dataset?format=${format}`,
   folderImages: (path: string, labels: string[]) =>
     request<string[]>(
       `/api/folders/images?${new URLSearchParams([['path', path], ...labels.map((l) => ['label', l])])}`,

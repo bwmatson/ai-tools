@@ -33,8 +33,13 @@ replaces the default.
    [Annotorious](https://annotorious.dev) on an OpenSeadragon viewer.
 4. A photo with none of your classes: **No objects here**, so it counts as
    labelled.
-5. **Export COCO** on the home page: labelled photos only, `file_name` relative
-   to `/mnt` (or `OBJECT_DETECTOR_IMAGES_DIR`).
+5. **Export** on the home page downloads the labelled photos as a zip, in COCO
+   layout (`train/`, `valid/`, `test/`, each with `_annotations.coco.json`) or
+   YOLO layout (`images/`, `labels/` and `data.yaml`). Photos are upright copies
+   named `<id>-<original name>`; accepted boxes only. The split is made for the
+   export and may differ from a training snapshot's.
+   `GET /api/projects/{id}/export` gives the COCO annotations alone, with paths
+   under the images folder.
 
 Also on the home page, **Find similar**: pick a few example photos and the
 worker ranks the folder by likeness (DINOv2), for you to choose from.
@@ -91,7 +96,8 @@ choose photos; they don't create boxes.
 | `GET /api/folders`, `/api/folders/labels` | browse the images folder, count its labels |
 | `GET`, `POST /api/projects`; `GET`, `DELETE /api/projects/{id}`; `PUT .../classes` | projects |
 | `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes |
-| `GET /api/projects/{id}/next-unlabelled`, `/export` | navigation, COCO |
+| `GET /api/projects/{id}/next-unlabelled` | navigation |
+| `GET /api/projects/{id}/dataset?format=coco\|yolo`, `/export` | dataset zip, COCO annotations |
 
 There is no login, so it is published on loopback only, answers only to the
 `localhost` host names, and takes writes only as JSON, which keeps other web

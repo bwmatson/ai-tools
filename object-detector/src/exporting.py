@@ -1,0 +1,88 @@
+"""A project's labelled photos as a zipped dataset, COCO or YOLO, for other tools.
+
+Photos are copies, upright as the labeller showed them; the originals are only
+read. The split is made from the photos' looks, so near-copies stay together.
+"""
+
+import json
+import tempfile
+import zipfile
+from pathlib import Path
+
+from src import coco, folders
+from src.ml.dataset import ANNOTATIONS, Split, assign, copy_upright, look
+from src.models import DatasetFormat, ImageRecord
+
+# YOLO calls the middle split "val".
+YOLO_SPLITS = {Split.TRAIN: "train", Split.VALID: "val", Split.TEST: "test"}
+
+
+def file_name(record: ImageRecord) -> str:
+    """Recognisably the original, and unique: two folders may both hold a.jpg."""
+    source = Path(record.path)
+    suffix = ".png" if source.suffix.lower() == ".png" else ".jpg"
+    return f"{record.id}-{source.stem}{suffix}"
+
+
+def yolo_labels(classes: list[str], image: ImageRecord) -> str:
+    """One line a box: class number, centre and size as fractions of the image."""
+    lines = []
+    for box in image.boxes:
+        values = (
+            (box.x + box.width / 2) / image.width,
+            (box.y + box.height / 2) / image.height,
+            box.width / image.width,
+            box.height / image.height,
+        )
+        numbers = " ".join(f"{v:.6f}" for v in values)
+        lines.append(f"{classes.index(box.class_name)} {numbers}\n")
+    return "".join(lines)
+
+
+def data_yaml(classes: list[str], splits: set[Split]) -> str:
+    # A YOLO trainer needs a `val`: with too few photos for one, it gets train's.
+    valid = Split.VALID if Split.VALID in splits else Split.TRAIN
+    lines = [f"train: images/{YOLO_SPLITS[Split.TRAIN]}", f"val: images/{YOLO_SPLITS[valid]}"]
+    if Split.TEST in splits:
+        lines.append(f"test: images/{YOLO_SPLITS[Split.TEST]}")
+    # A JSON string is a YAML string, whatever is in the class name.
+    lines.append("names:")
+    lines += [f"  {number}: {json.dumps(name)}" for number, name in enumerate(classes)]
+    return "\n".join(lines) + "\n"
+
+
+def write(
+    root: folders.Root,
+    target: Path,
+    format: DatasetFormat,
+    classes: list[str],
+    images: list[ImageRecord],
+) -> None:
+    """Zip the dataset into `target`. `images` are the labelled ones."""
+    sources = {i.id: folders.image_path(root, i.path) for i in images}
+    looks = {i.id: look(sources[i.id]) for i in images}
+    splits = assign(list(looks.values()), {})
+    parts = {s: [i for i in images if splits[looks[i.id]] == s] for s in Split}
+    parts = {split: members for split, members in parts.items() if members}
+    # Photos are compressed already: stored as they are.
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
+        with tempfile.TemporaryDirectory() as scratch:
+            for split, members in parts.items():
+                for image in members:
+                    name = file_name(image)
+                    copy = Path(scratch) / "photo"
+                    copy_upright(sources[image.id], copy.with_suffix(Path(name).suffix))
+                    copy = copy.with_suffix(Path(name).suffix)
+                    if format == DatasetFormat.COCO:
+                        archive.write(copy, f"{split}/{name}")
+                    else:
+                        folder = YOLO_SPLITS[split]
+                        archive.write(copy, f"images/{folder}/{name}")
+                        label = f"labels/{folder}/{Path(name).stem}.txt"
+                        archive.writestr(label, yolo_labels(classes, image))
+                    copy.unlink()
+                if format == DatasetFormat.COCO:
+                    document = coco.document(classes, [(i, file_name(i)) for i in members])
+                    archive.writestr(f"{split}/{ANNOTATIONS}", json.dumps(document))
+        if format == DatasetFormat.YOLO:
+            archive.writestr("data.yaml", data_yaml(classes, set(parts)))
