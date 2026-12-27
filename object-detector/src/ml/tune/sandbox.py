@@ -5,6 +5,7 @@ is data only: predictions, which the host scores itself, and the settings used.
 """
 
 import json
+import shutil
 import subprocess
 import time
 import uuid
@@ -44,7 +45,7 @@ def command(name: str, snapshot: Path, work: Path, weights: Path, user: str) -> 
         "--memory=24g",
         "--shm-size=8g",
         "--read-only",
-        "--tmpfs=/tmp:size=4g",
+        "--tmpfs=/tmp:size=4g,exec",  # triton loads what it compiles there
         f"--user={user}",
         # Train and validation only: the test photos are never mounted.
         f"--volume={snapshot / Split.TRAIN}:/input/train:ro",
@@ -96,6 +97,7 @@ def run(code: str, snapshot: Snapshot, work: Path, weights: Path, timeout: int, 
             error = f"stopped after {timeout}s"
         finally:
             subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+            shutil.rmtree(work / "run", ignore_errors=True)  # its checkpoints
     with open(log, "rb") as out:
         out.seek(max(log.stat().st_size - TAIL, 0))
         output = out.read().decode(errors="replace")
