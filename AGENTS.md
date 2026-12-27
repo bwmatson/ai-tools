@@ -1,8 +1,9 @@
 # ai-tools
 
 Standalone AI tools, each its own container(s): **asr-svc** (streaming
-speech-to-text with speaker labels, on the GPU) and **photo-studio** (a web app
-for filling photo templates, and its API). It was split
+speech-to-text with speaker labels, on the GPU), **photo-studio** (a web app
+for filling photo templates, and its API) and **object-detector** (labelling so
+far, with Label Studio). It was split
 out of [~/shared-infra](../shared-infra/) — the platform repo — because it is a
 tool for consumers of the platform, not part of the platform itself; see "Dependencies
 on shared-infra" below. Nothing consumes it yet.
@@ -32,6 +33,7 @@ below the block: don't widen it downwards.
 | 7700 | asr-svc (same port inside the container) |
 | 7710 | photo-studio-web (nginx; same port inside) |
 | 7720 | photo-booth's Metro dev server (`poe photo-booth`; not a container, dev only) |
+| 127.0.0.1:7730 | label-studio (container port 8080) |
 
 Dev stack (project `ai-tools-dev`, `scripts/dev-stack.sh`; its override file's
 header says what differs from the live stack):
@@ -40,6 +42,7 @@ header says what differs from the live stack):
 |---|---|
 | 7800 | asr-svc (container port 7700) |
 | 7810 | photo-studio-web (container port 7710) |
+| 127.0.0.1:7830 | label-studio (container port 8080) |
 
 [tests/test_dev_stack_config.py](tests/test_dev_stack_config.py) checks the
 merged config can't collide with the live stack.
@@ -51,6 +54,7 @@ merged config can't collide with the live stack.
 | [asr-svc](asr-svc/) | 7700 | Streaming speech-to-text with speaker labels on the GPU: a WebSocket stream route and an OpenAI-compatible `/v1/audio/transcriptions` file route, over two Transformers-hosted models pulled from the Hugging Face hub on first start. Gated by `X-Api-Key`. Its `eval/` tool (the `eval` extra, [README](asr-svc/eval/README.md)) measures a running instance against pinned public datasets, outside CI. Read its README before changing it. |
 | [photo-studio](photo-studio/) | 7710 | Drag photos into a design template, zoom and pan each inside its frame (never past its bounds), export a PNG. A static React + TypeScript app (`web/`, an npm workspace, root `package.json`) served by nginx: frame detection runs in the browser, so there is no backend. Read its README. |
 | [photo-booth](photo-booth/) | 7720 (Metro, dev only) | Android photo-booth app (React Native, Expo SDK 58) for the Magic Mirror booth and a Galaxy S24: a template, a camera session per guest, review and email. Standalone on the device: its only network use is SMTP. Its own npm project and lockfile (not a workspace: Expo pins its own React). APKs build in Docker (`poe photo-booth-apk`), installed from Google Drive. Read its README. |
+| [object-detector](object-detector/) | 7730 (this machine only) | Labelling photos with boxes, in Label Studio. Labels are in Postgres on pi-server; uploaded photos are in a Docker volume. Read its README. |
 | [packages/photo-core](packages/photo-core/) | — | Pure TypeScript (no DOM, no React Native) shared by photo-studio and photo-booth: frame geometry and placement, frame detection, the email outbox's rules. Shipped as source; each app's bundler compiles it. Change behaviour here, not in an app. |
 | [shared](shared/) | — | **ai-tools-shared** (module `ai_tools_shared`): this repo's own wire models (`models/asr.py`), imported by the owning service and any client. |
 
@@ -66,10 +70,11 @@ references are historical), [docs/asr-known-limits.md](docs/asr-known-limits.md)
 | asr-svc | tempo (managed, pi-server; OTLP traces) | `http://$MANAGED_SERVICES_HOST:4318` — spans sent while the Pi is down are lost, never block a request |
 | asr-svc | the machine's one Hugging Face cache | `HF_CACHE_DIR` in `.env`, the same directory shared-infra's `llm-local`/`llm-embeddings` mount; keep the two `.env` values equal |
 | asr-svc | shared-infra's `shared` package (`shared.auth`, `shared.logging_config`, `shared.otel`) | pinned git dependency (`[tool.uv.sources] shared` in the root `pyproject.toml`, a commit SHA on `bwmatson/shared-infra`) fetched over SSH by `uv sync` (a `github-shared-infra` host alias + read-only deploy key) and by Docker builds (a BuildKit SSH mount). **No sibling checkout needed.** Bump the SHA + `uv lock` to pick up a change; keep it equal to ~/hermes' pin unless there is a reason |
+| label-studio | Postgres (managed, pi-server; databases `labelstudio`, `labelstudio_dev`, role `labelstudio`) | `${DB_HOST:-$MANAGED_SERVICES_HOST}:${DB_PORT:-5432}`; `scripts/db-bootstrap.sh` (run by `startup.sh`) creates them |
 | every container's logs | promtail (shared-infra, host-wide) → the managed Loki | nothing to configure — it discovers containers host-wide, so `loki-log-correlation` works here too |
 
-Secrets in both `.env` files that must agree: none today (asr-svc has no
-consumer; `ASR_API_KEY` is only this repo's). Settings shared with shared-infra's
+Secrets in both `.env` files that must agree: `POSTGRES_PASSWORD`. (asr-svc has
+no consumer; `ASR_API_KEY` is only this repo's.) Settings shared with shared-infra's
 `.env`: `MANAGED_SERVICES_HOST`, `HF_CACHE_DIR`.
 
 ## Conventions

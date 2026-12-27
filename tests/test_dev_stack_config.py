@@ -71,6 +71,25 @@ def test_no_service_binds_a_checkout_directory_for_runtime_data(
     assert binds == []
 
 
+def test_the_dev_label_studio_never_touches_the_live_labels(
+    live_config: dict, dev_config: dict
+) -> None:
+    databases = [
+        config["services"]["label-studio"]["environment"]["POSTGRE_NAME"]
+        for config in (live_config, dev_config)
+    ]
+
+    assert databases == ["labelstudio", "labelstudio_dev"]
+
+
+def test_label_studio_is_reachable_from_this_machine_only(
+    live_config: dict, dev_config: dict
+) -> None:
+    for config in (live_config, dev_config):
+        [port] = config["services"]["label-studio"]["ports"]
+        assert port["host_ip"] == "127.0.0.1"
+
+
 def test_dev_otlp_goes_to_the_dev_tempo(dev_config: dict) -> None:
     endpoint = dev_config["services"]["asr-svc"]["environment"]["OTEL_EXPORTER_OTLP_ENDPOINT"]
 
