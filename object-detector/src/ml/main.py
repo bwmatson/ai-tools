@@ -12,6 +12,7 @@ from src.ml.settings import MlSettings
 from src.models import JobStatus, JobUpdate
 
 IDLE_SECONDS = 3
+RELEASE_RETRY_SECONDS = 60
 
 
 def make_guard(settings: MlSettings) -> Guard:
@@ -41,7 +42,9 @@ def worker(settings: MlSettings) -> None:
     signal.signal(signal.SIGTERM, _stop)
     logs = settings.data_dir / "jobs"
     logs.mkdir(parents=True, exist_ok=True)
-    make_guard(settings).release()  # a killed run may have left the LLM stopped
+    guard = make_guard(settings)
+    guard.try_release()  # a killed run may have left the LLM stopped
+    tried = time.monotonic()
     for job in api.jobs():
         if job.status == JobStatus.RUNNING:
             failed = JobUpdate(status=JobStatus.FAILED, message="the worker was restarted")
@@ -55,6 +58,9 @@ def worker(settings: MlSettings) -> None:
             time.sleep(10)
             continue
         if not job:
+            if guard.state.exists() and time.monotonic() - tried >= RELEASE_RETRY_SECONDS:
+                guard.try_release()
+                tried = time.monotonic()
             time.sleep(IDLE_SECONDS)
             continue
         print(f"job {job.id}: {job.kind}", flush=True)

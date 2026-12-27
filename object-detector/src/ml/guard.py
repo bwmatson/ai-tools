@@ -142,6 +142,14 @@ class Guard:
             self._sleep(POLL_SECONDS)
         self.state.unlink()
 
+    def try_release(self) -> None:
+        """release(), where failing must not end the worker or a finished run: with
+        Docker down, say so and keep the record, to try again later."""
+        try:
+            self.release()
+        except (OSError, subprocess.SubprocessError, RuntimeError) as error:
+            self._say(f"could not start {self.container} again, will retry: {error}")
+
     @contextmanager
     def exclusive(self) -> Iterator[None]:
         """One run at a time on this machine; the LLM is started again at the end."""
@@ -154,4 +162,4 @@ class Guard:
             try:
                 yield
             finally:
-                self.release()
+                self.try_release()

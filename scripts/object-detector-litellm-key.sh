@@ -20,5 +20,7 @@ data = "{\"key_alias\": \"object-detector\", \"models\": [\"local\", \"modal\"]}
 CONFIG
   python3 -c 'import json,sys; print(json.load(sys.stdin)["key"])')
 sed -i '/^OBJECT_DETECTOR_LITELLM_KEY=/d' .env
+# A file not ending in a newline would get the key glued onto its last setting.
+[[ -z $(tail -c 1 .env) ]] || echo >>.env
 printf 'OBJECT_DETECTOR_LITELLM_KEY=%s\n' "$key" >>.env
 echo "key minted and added to .env"

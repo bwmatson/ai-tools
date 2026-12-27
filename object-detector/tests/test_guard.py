@@ -108,3 +108,22 @@ def test_release_restores_after_a_killed_run(tmp_path: Path) -> None:
     guard(machine, tmp_path).acquire(10000)  # and the process dies here
     guard(machine, tmp_path).release()
     assert (machine.running, machine.policy) == (True, "unless-stopped")
+
+
+def test_a_run_succeeds_and_keeps_the_record_when_the_server_cannot_be_started(
+    tmp_path: Path,
+) -> None:
+    said: list[str] = []
+    state = tmp_path / "gpu-guard.json"
+    state.write_text('{"container": "llm", "restart_policy": "always"}')
+
+    def no_docker(command: list[str]) -> str:
+        raise FileNotFoundError("docker")
+
+    broken = Guard("llm", tmp_path, run=no_docker, say=said.append)
+    with broken.exclusive():
+        pass
+    assert state.exists()
+    assert "will retry" in said[-1]
+    with pytest.raises(FileNotFoundError):
+        broken.release()
