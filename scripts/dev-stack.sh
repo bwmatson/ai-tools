@@ -63,7 +63,7 @@ up() {
   require_env_file
   # asr-svc exits at start without these, and restarts forever.
   local var
-  for var in ASR_API_KEY ASR_MODEL_REVISION ASR_DIARIZER_REVISION; do
+  for var in ASR_API_KEY ASR_MODEL_REVISION ASR_DIARIZER_REVISION POSTGRES_PASSWORD; do
     if [ -z "$(env_value "$var")" ]; then
       echo "!! $var not set in $AI_TOOLS_DEV_STACK_ENV — refusing to proceed without it." >&2
       exit 1

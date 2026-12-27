@@ -1,0 +1,85 @@
+// Between the API's boxes (image pixels) and Annotorious's rectangle annotations.
+
+export interface Box {
+  class_name: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface Size {
+  width: number
+  height: number
+}
+
+export interface Rectangle {
+  id: string
+  bodies: { id: string; annotation: string; purpose: string; value?: string }[]
+  target: {
+    annotation: string
+    selector: {
+      type: 'RECTANGLE'
+      geometry: {
+        x: number
+        y: number
+        w: number
+        h: number
+        bounds: { minX: number; minY: number; maxX: number; maxY: number }
+      }
+    }
+  }
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high)
+
+export const tag = (id: string, className: string) => ({
+  id: `${id}-class`,
+  annotation: id,
+  purpose: 'tagging',
+  value: className,
+})
+
+export const classOf = (annotation: Pick<Rectangle, 'bodies'>) =>
+  annotation.bodies.find((body) => body.purpose === 'tagging')?.value
+
+export function toAnnotation(box: Box, id: string): Rectangle {
+  const { x, y, width: w, height: h } = box
+  return {
+    id,
+    bodies: [tag(id, box.class_name)],
+    target: {
+      annotation: id,
+      selector: {
+        type: 'RECTANGLE',
+        geometry: { x, y, w, h, bounds: { minX: x, minY: y, maxX: x + w, maxY: y + h } },
+      },
+    },
+  }
+}
+
+// Whole pixels inside the image. A box with no class yet, or too small to be
+// anything but a slip, is left out.
+export function toBoxes(annotations: Rectangle[], image: Size, fallback: string): Box[] {
+  return annotations.flatMap((annotation) => {
+    const { minX, minY, maxX, maxY } = annotation.target.selector.geometry.bounds
+    const x = Math.round(clamp(minX, 0, image.width))
+    const y = Math.round(clamp(minY, 0, image.height))
+    const width = Math.round(clamp(maxX, 0, image.width)) - x
+    const height = Math.round(clamp(maxY, 0, image.height)) - y
+    if (width < 3 || height < 3) return []
+    return [{ class_name: classOf(annotation) ?? fallback, x, y, width, height }]
+  })
+}
+
+// The annotation a click means: the smallest box around the point, so one inside
+// another can still be picked.
+export function hit(annotations: Rectangle[], x: number, y: number): Rectangle | undefined {
+  const area = ({ target }: Rectangle) => target.selector.geometry.w * target.selector.geometry.h
+  return annotations
+    .filter(({ target }) => {
+      const { minX, minY, maxX, maxY } = target.selector.geometry.bounds
+      return x >= minX && x <= maxX && y >= minY && y <= maxY
+    })
+    .sort((a, b) => area(a) - area(b))[0]
+}

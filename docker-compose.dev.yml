@@ -20,6 +20,8 @@
 #     The first dev start therefore pulls the weights again;
 #   - photo-studio's web app likewise moves to 7810 (the container still
 #     listens on 7710);
+#   - object-detector uses the objectdetector_dev database and never mounts
+#     your photo folder;
 #   - OTLP traces go to the managed-services dev project's tempo (14318), never
 #     the live one.
 #
@@ -41,6 +43,14 @@ services:
   photo-studio-web:
     ports: !override
       - "7810:7710"
+
+  object-detector:
+    environment:
+      DB_NAME: objectdetector_dev
+    volumes: !override
+      - object-detector-images:/images:ro
+    ports: !override
+      - "127.0.0.1:7830:7730"
 
 networks:
   shared-infra:

@@ -1,5 +1,6 @@
-# ai-tools: standalone AI tools. asr-svc (streaming speech-to-text, on the GPU)
-# and photo-studio (a static web app for filling photo templates). Host ports: 7700-7799, claimed in
+# ai-tools: standalone AI tools. asr-svc (streaming speech-to-text, on the GPU),
+# photo-studio (a static web app for filling photo templates) and
+# object-detector (labelling photos with boxes). Host ports: 7700-7799, claimed in
 # ~/shared-infra/PORTS.md (the machine-wide registry); the dev stack's are
 # 7800-7899. Nothing here publishes outside that block.
 #
@@ -92,7 +93,41 @@ services:
       - ai-tools-net
     restart: unless-stopped
 
+  # object-detector: the labelling app (object-detector/README.md). It has no
+  # login, so it is published on loopback only. Projects and boxes are in
+  # Postgres on the server host (scripts/db-bootstrap.sh); photos are read from
+  # the mounted folder and never written.
+  object-detector:
+    build:
+      context: .
+      dockerfile: object-detector/Dockerfile
+    environment:
+      DB_HOST: ${DB_HOST:-${MANAGED_SERVICES_HOST:?set MANAGED_SERVICES_HOST in .env}}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: objectdetector
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      # Folders under the browsed tree the app must never open, comma separated.
+      EXCLUDED_FOLDERS: ${OBJECT_DETECTOR_EXCLUDED_FOLDERS:-wsl,wslg}
+    volumes:
+      # The drives the app's folder picker browses, read-only.
+      - ${OBJECT_DETECTOR_IMAGES_DIR:-/mnt}:/images:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://localhost:7730/health")
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    ports:
+      - "127.0.0.1:7730:7730"
+    networks:
+      - ai-tools-net
+    restart: unless-stopped
+
 volumes:
+  object-detector-images:
   # The dev stack's Hugging Face cache (docker-compose.dev.yml); unused live.
   hf-hub-cache:
 

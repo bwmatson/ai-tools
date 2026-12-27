@@ -1,0 +1,37 @@
+{
+  "name": "object-detector-web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../.oxlintrc.json"
+  },
+  "dependencies": {
+    "@annotorious/openseadragon": "^3.10.1",
+    "@annotorious/react": "^3.10.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "openseadragon": "^6.1.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.4",
+    "@types/openseadragon": "^5.0.2",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.4",
+    "@vitejs/plugin-react": "6.0.5",
+    "oxlint": "1.82.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "volta": {
+    "node": "22.23.2",
+    "npm": "10.9.9"
+  }
+}

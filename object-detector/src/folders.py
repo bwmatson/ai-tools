@@ -1,0 +1,208 @@
+"""Reading the images root: folders, photos and their label files."""
+
+import os
+from collections import Counter
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from PIL import Image
+from pydantic import BaseModel, ConfigDict
+
+from src import sidecars
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif"}
+EXIF_ORIENTATION = 0x0112
+READERS = 16
+
+
+class OutsideRoot(ValueError):
+    pass
+
+
+def _is(path: Path, identity: os.stat_result) -> bool:
+    try:
+        return os.path.samestat(path.stat(), identity)
+    except FileNotFoundError:
+        return False
+
+
+class Root(BaseModel):
+    """The tree photos are browsed in, less the folders that must never be opened."""
+
+    model_config = ConfigDict(frozen=True)
+
+    path: Path
+    excluded: tuple[str, ...] = ()  # relative to `path`
+
+    def blocks(self, target: Path) -> bool:
+        """Is `target` an excluded folder or inside one?
+
+        Windows drives ignore case and give folders short names too, so the
+        names are compared case-folded and the files themselves by identity.
+        """
+        base = self.path.resolve()
+        for name in self.excluded:
+            barred = base / name
+            parts = [p.casefold() for p in barred.parts]
+            if [p.casefold() for p in target.parts[: len(parts)]] == parts:
+                return True
+            try:
+                identity = barred.stat()
+            except FileNotFoundError:
+                continue
+            if any(_is(p, identity) for p in (target, *target.parents) if p != base):
+                return True
+        return False
+
+
+def resolve(root: Root, relative: str) -> Path:
+    """`relative` under the root; refuses anything outside it or excluded."""
+    base = root.path.resolve()
+    target = (base / relative).resolve()
+    if not target.is_relative_to(base) or root.blocks(target):
+        raise OutsideRoot(relative)
+    return target
+
+
+def is_image(name: str) -> bool:
+    return Path(name).suffix.lower() in IMAGE_EXTENSIONS
+
+
+class Listing(BaseModel):
+    path: str
+    folders: list[str]
+    images: int
+
+
+def listing(root: Root, relative: str) -> Listing:
+    directory = resolve(root, relative)
+    with os.scandir(directory) as entries:
+        folders, images = [], 0
+        for entry in entries:
+            if entry.name.startswith("."):
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                if not root.blocks(directory / entry.name):
+                    folders.append(entry.name)
+            elif is_image(entry.name):
+                images += 1
+    return Listing(path=relative, folders=sorted(folders), images=images)
+
+
+def _walk(root: Root, relative: str) -> Iterator[tuple[Path, list[str], set[str]]]:
+    """Every directory under `relative`: its file names and which of them are links.
+
+    Hidden and excluded ones are left out; linked folders are not entered.
+    """
+    pending = [resolve(root, relative)]
+    while pending:
+        directory = pending.pop()
+        files, links, subfolders = [], set(), []
+        try:
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    if entry.name.startswith("."):
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        subfolders.append(directory / entry.name)
+                        continue
+                    files.append(entry.name)
+                    if entry.is_symlink():
+                        links.add(entry.name)
+        except OSError:
+            continue
+        pending.extend(sorted((s for s in subfolders if not root.blocks(s)), reverse=True))
+        yield directory, sorted(files), links
+
+
+def images_under(root: Root, relative: str) -> list[str]:
+    """Image paths relative to the root, subfolders included."""
+    base = root.path.resolve()
+    return [
+        (directory / name).relative_to(base).as_posix()
+        for directory, files, _ in _walk(root, relative)
+        for name in files
+        if is_image(name)
+    ]
+
+
+class LabelScan(BaseModel):
+    # image path relative to the root -> {source: labels}
+    images: dict[str, dict[str, set[str]]]
+    unreadable: int
+
+
+def _read(root: Root, path: Path, is_link: bool) -> set[str] | None:
+    """A label file's labels, or None if it can't be read."""
+    try:
+        if is_link:  # only a link can lead somewhere the walk would not go
+            path = resolve(root, path.relative_to(root.path.resolve()).as_posix())
+        return sidecars.read_labels(path)
+    except (OSError, ValueError):
+        return None
+
+
+def scan_labels(root: Root, relative: str) -> LabelScan:
+    base = root.path.resolve()
+    images: dict[str, dict[str, set[str]]] = {}
+    wanted: list[tuple[str, str, Path, bool]] = []  # image, source, label file, is a link
+    for directory, files, links in _walk(root, relative):
+        names = [f for f in files if is_image(f)]
+        matched = sidecars.match(names, files)
+        for name in names:
+            image = (directory / name).relative_to(base).as_posix()
+            images[image] = {}
+            for label_file, source in matched.get(name, []):
+                wanted.append((image, source, directory / label_file, label_file in links))
+    unreadable = 0
+    # Each read waits on the drive, so many at once are far faster than one by one.
+    with ThreadPoolExecutor(READERS) as pool:
+        results = pool.map(lambda w: _read(root, w[2], w[3]), wanted)
+        for (image, source, _, _), labels in zip(wanted, results, strict=True):
+            if labels is None:
+                unreadable += 1
+            else:
+                images[image].setdefault(source, set()).update(labels)
+    return LabelScan(images=images, unreadable=unreadable)
+
+
+def _labels_from(by_source: dict[str, set[str]], sources: list[str]) -> set[str]:
+    return set().union(*(v for k, v in by_source.items() if not sources or k in sources))
+
+
+def select(scan: LabelScan, labels: list[str], sources: list[str]) -> list[str]:
+    wanted = set(labels)
+    return [p for p, by in scan.images.items() if wanted & _labels_from(by, sources)]
+
+
+class LabelSummary(BaseModel):
+    images: int
+    with_labels: int
+    unreadable: int
+    sources: list[str]
+    labels: list[tuple[str, int]]
+
+
+def summarise(scan: LabelScan, sources: list[str], limit: int = 500) -> LabelSummary:
+    counts: Counter[str] = Counter()
+    with_labels = 0
+    for by_source in scan.images.values():
+        found = _labels_from(by_source, sources)
+        with_labels += bool(found)
+        counts.update(found)
+    return LabelSummary(
+        images=len(scan.images),
+        with_labels=with_labels,
+        unreadable=scan.unreadable,
+        sources=sorted({s for by in scan.images.values() for s in by}),
+        labels=sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:limit],
+    )
+
+
+def image_size(path: Path) -> tuple[int, int]:
+    """Width and height as a browser shows them (EXIF rotation applied)."""
+    with Image.open(path) as image:
+        width, height = image.size
+        rotated = image.getexif().get(EXIF_ORIENTATION, 1) >= 5
+    return (height, width) if rotated else (width, height)
