@@ -34,10 +34,10 @@ from src.models import Embedder, Finder, ImageRecord
 FLOOR = 0.05
 NEIGHBOURS = 10
 RULES = {
-    "one box a thing, whatever class": RULE,
-    "across classes over 0.7": Rule(across=0.7),
-    "across classes over 0.9": Rule(across=0.9),
-    "crowds: overlap 0.5, inside 0.8, across 0.7": Rule(overlap=0.5, inside=0.8, across=0.7),
+    "one box a thing, whatever class": Rule(overlap=0.3, inside=0.6, across=None),
+    "across classes over 0.7": Rule(overlap=0.3, inside=0.6, across=0.7),
+    "across classes over 0.9": Rule(overlap=0.3, inside=0.6, across=0.9),
+    "in use: overlap 0.5, inside 0.8, across 0.7": RULE,
     "crowds: overlap 0.7, inside 0.9, across 0.7": Rule(overlap=0.7, inside=0.9, across=0.7),
 }
 

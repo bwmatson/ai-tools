@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -49,6 +50,29 @@ class NewProject(BaseModel):
     _classes = field_validator("classes")(_clean_classes)
 
 
+class ClassHint(BaseModel):
+    """How to look for a class before, or with, a trained model."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # Words describing it; its name when empty.
+    prompt: str = Field(default="", max_length=200)
+    # The least confidence to suggest a box at, by whose confidence it is: a finder
+    # or a version of the champion. Theirs don't compare.
+    thresholds: dict[str, Annotated[float, Field(gt=0, lt=1)]] = {}
+
+    @field_validator("prompt")
+    @classmethod
+    def _tidy(cls, prompt: str) -> str:
+        return " ".join(prompt.split())
+
+
+class Hints(BaseModel):
+    """By class name; a class left out has none."""
+
+    hints: dict[str, ClassHint]
+
+
 class Classes(BaseModel):
     classes: list[str]
 
@@ -66,6 +90,9 @@ class Project(BaseModel):
     class_boxes: dict[str, int] = {}
     # Boxes the model is unsure of that no person has looked at since.
     to_review: int = 0
+    class_hints: dict[str, ClassHint] = {}
+    # Unlabelled photos no model has looked for boxes on.
+    unsearched: int = 0
 
 
 class ImageRecord(BaseModel):
@@ -76,6 +103,8 @@ class ImageRecord(BaseModel):
     height: int | None = None
     done: bool = False
     boxes: list[Box] = []
+    # What last looked for boxes to suggest here, and how; also when it found none.
+    suggested_by: str | None = None
 
 
 class Annotations(BaseModel):
@@ -85,6 +114,8 @@ class Annotations(BaseModel):
 
 class Suggestions(BaseModel):
     boxes: list[Box]
+    # What made them; see ImageRecord.suggested_by.
+    by: str | None = None
 
 
 class JobKind(StrEnum):
@@ -185,7 +216,12 @@ class SimilarParams(BaseModel):
 class SuggestParams(BaseModel):
     project_id: int
     limit: int = Field(default=100, ge=1, le=5000)
-    threshold: float = Field(default=0.4, gt=0, lt=1)
+    # For every class, over the thresholds the project or the model has.
+    threshold: float | None = Field(default=None, gt=0, lt=1)
+    # Look at a few photos and put what is found in the job's result, not on them.
+    trial: bool = False
+    # Used instead of the project's own.
+    hints: dict[str, ClassHint] | None = None
 
 
 class TrainJob(BaseModel):

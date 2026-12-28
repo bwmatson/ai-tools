@@ -21,11 +21,11 @@ class Api:
         rows = self._send("GET", f"/api/projects/{project_id}/images").json()
         return [ImageRecord.model_validate(row) for row in rows]
 
-    def suggest(self, project_id: int, position: int, boxes: list[Box]) -> bool:
+    def suggest(self, project_id: int, position: int, boxes: list[Box], by: str) -> bool:
         """False when a person has labelled the image meanwhile."""
         response = self._http.put(
             f"/api/projects/{project_id}/images/{position}/suggestions",
-            json={"boxes": [box.model_dump() for box in boxes]},
+            json={"boxes": [box.model_dump() for box in boxes], "by": by},
         )
         if response.status_code == 409:
             return False

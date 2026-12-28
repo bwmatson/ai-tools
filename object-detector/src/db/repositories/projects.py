@@ -4,7 +4,7 @@ from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.tables import BoxRow, ImageRow, ProjectRow
-from src.models import REVIEW_BELOW, Project
+from src.models import REVIEW_BELOW, ClassHint, Project
 
 COUNTED = (
     select(
@@ -12,11 +12,18 @@ COUNTED = (
         ProjectRow.name,
         ProjectRow.folder,
         ProjectRow.classes,
+        ProjectRow.class_hints,
         func.count(ImageRow.id).label("images"),
         func.count(ImageRow.id).filter(ImageRow.done).label("done"),
     )
     .outerjoin(ImageRow, ImageRow.project_id == ProjectRow.id)
     .group_by(ProjectRow.id)
+)
+# A photo with suggestions from before `suggested_by` was kept has been looked at.
+UNSEARCHED = (
+    ~ImageRow.done,
+    ImageRow.suggested_by.is_(None),
+    ImageRow.id.not_in(select(BoxRow.image_id)),
 )
 
 
@@ -59,8 +66,23 @@ class ProjectRepository:
             .group_by(ImageRow.project_id)
         )
         to_review = dict((await self._session.execute(unsure)).all())
+        unsearched = dict(
+            (
+                await self._session.execute(
+                    select(ImageRow.project_id, func.count())
+                    .where(*UNSEARCHED, ImageRow.project_id.in_(found.keys()))
+                    .group_by(ImageRow.project_id)
+                )
+            ).all()
+        )
         return [
-            p.model_copy(update={"class_boxes": found[p.id], "to_review": to_review.get(p.id, 0)})
+            p.model_copy(
+                update={
+                    "class_boxes": found[p.id],
+                    "to_review": to_review.get(p.id, 0),
+                    "unsearched": unsearched.get(p.id, 0),
+                }
+            )
             for p in projects
         ]
 
@@ -83,6 +105,11 @@ class ProjectRepository:
 
     async def set_classes(self, project_id: int, classes: list[str]) -> None:
         change = update(ProjectRow).where(ProjectRow.id == project_id).values(classes=classes)
+        await self._session.execute(change)
+
+    async def set_hints(self, project_id: int, hints: dict[str, ClassHint]) -> None:
+        kept = {name: hint.model_dump(mode="json") for name, hint in hints.items()}
+        change = update(ProjectRow).where(ProjectRow.id == project_id).values(class_hints=kept)
         await self._session.execute(change)
 
     async def classes_in_use(self, project_id: int) -> set[str]:

@@ -26,6 +26,7 @@ from src.models import (
     Classes,
     DatasetFormat,
     Due,
+    Hints,
     ImageRecord,
     Job,
     JobStatus,
@@ -247,6 +248,16 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             await db.projects.set_classes(project_id, new.classes)
             return await project(db, project_id)
 
+    @app.put("/api/projects/{project_id}/hints")
+    async def hints(project_id: int, new: Hints) -> Project:
+        """How to look for each class: its description and thresholds."""
+        async with database.transaction() as db:
+            unknown = set(new.hints) - set((await project(db, project_id)).classes)
+            if unknown:
+                raise HTTPException(422, f"unknown class: {', '.join(sorted(unknown))}")
+            await db.projects.set_hints(project_id, new.hints)
+            return await project(db, project_id)
+
     @app.get("/api/projects/{project_id}/images/{position}")
     @retry_db_call()
     async def read_image(project_id: int, position: int) -> ImageRecord:
@@ -286,7 +297,9 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
                 if b.class_name in names
             ]
             await db.images.save(record.id, boxes, False)
-            return record.model_copy(update={"boxes": boxes})
+            if suggestions.by:
+                await db.images.set_suggested_by(record.id, suggestions.by)
+            return record.model_copy(update={"boxes": boxes, "suggested_by": suggestions.by})
 
     @app.post("/api/projects/{project_id}/images/{position}/tighten")
     async def tighten(project_id: int, position: int, box: Box) -> Box:

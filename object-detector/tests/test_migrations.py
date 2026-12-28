@@ -1,11 +1,13 @@
 import asyncio
 from pathlib import Path
 
+from alembic import command
 from alembic.autogenerate import compare_metadata
+from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import text
 from src.db.database import make_engine
-from src.db.migrate import upgrade_head
+from src.db.migrate import MIGRATIONS, upgrade_head
 from src.db.tables import Base
 
 
@@ -61,3 +63,21 @@ def test_a_database_made_before_alembic_is_adopted_with_its_rows(tmp_path: Path)
         return tuple(box), jobs
 
     assert asyncio.run(adopt()) == (("cat", 0), 0)
+
+
+def test_every_migration_can_be_undone_and_done_again(tmp_path: Path) -> None:
+    def there_and_back(connection) -> None:
+        settings = Config()
+        settings.set_main_option("script_location", str(MIGRATIONS))
+        settings.attributes["connection"] = connection
+        command.upgrade(settings, "head")
+        command.downgrade(settings, "0002")
+        command.upgrade(settings, "head")
+
+    async def run() -> None:
+        engine = make_engine(url(tmp_path))
+        async with engine.begin() as connection:
+            await connection.run_sync(there_and_back)
+        await engine.dispose()
+
+    asyncio.run(run())

@@ -41,7 +41,7 @@ def test_the_rule_decides_what_is_predicted() -> None:
     def kept(rule: Rule) -> int:
         return len(benchmark.predictions_of(document, {1: [person, cup]}, rule))
 
-    assert (kept(Rule()), kept(Rule(across=0.7))) == (1, 2)
+    assert (kept(Rule(across=None)), kept(Rule(across=0.7))) == (1, 2)
 
 
 def test_neighbours_from_the_same_picture_do_not_count(monkeypatch) -> None:

@@ -119,7 +119,8 @@ export function JobDetail({ jobId }: { jobId: number }) {
   const projectId = job?.params.project_id
   const trains = job?.kind === 'train' || job?.kind === 'tune'
   // Shown as tables of their own.
-  const { trials, settings, ...result } = (job?.result ?? {}) as {
+  const { trials, settings, trial, ...result } = (job?.result ?? {}) as {
+    trial?: unknown
     trials?: Trial[]
     settings?: Settings
   } & Record<string, unknown>
@@ -160,6 +161,15 @@ export function JobDetail({ jobId }: { jobId: number }) {
             <JobProgress job={job} className="h-3" />
           </section>
           {job.result && <Values title="Result" values={result} />}
+          {!!trial && projectId != null && (
+            <p>
+              A trial: its boxes are on the{' '}
+              <a className="underline" href={withProject('#/models', projectId as number)}>
+                Models page
+              </a>
+              , not on the photos.
+            </p>
+          )}
           {trials && (
             <section className="space-y-1">
               <h2 className={heading}>Trials</h2>
