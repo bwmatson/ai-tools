@@ -99,6 +99,23 @@ export function toBoxes(annotations: Rectangle[], image: Size, fallback: string)
 export const asShown = (boxes: Box[], image: Size): Box[] =>
   toBoxes(boxes.map((box, i) => toAnnotation(box, String(i))), image, '')
 
+type Place = Pick<Box, 'x' | 'y' | 'width' | 'height'>
+
+// Intersection over union.
+export const overlap = (a: Place, b: Place) => {
+  const across = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)
+  const down = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y)
+  const shared = Math.max(across, 0) * Math.max(down, 0)
+  return shared / (a.width * a.height + b.width * b.height - shared)
+}
+
+// The place in the list of the box mostly over `place`, or -1.
+export const indexOver = (place: Place, boxes: Place[]) => {
+  const overlaps = boxes.map((box) => overlap(place, box))
+  const most = Math.max(...overlaps, 0)
+  return most >= 0.5 ? overlaps.indexOf(most) : -1
+}
+
 // The annotation a click means: the smallest box around the point, so one inside
 // another can still be picked.
 export function hit(annotations: Rectangle[], x: number, y: number): Rectangle | undefined {

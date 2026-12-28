@@ -37,6 +37,11 @@ body {
   border: 3px dashed;
 }
 
+/* What the champion would add to, or change in, a labelled photo. */
+.finding {
+  border-style: dotted;
+}
+
 .suggestion::before {
   content: attr(data-label);
   position: absolute;
@@ -47,4 +52,10 @@ body {
   white-space: nowrap;
   color: #fff;
   background: rgb(0 0 0 / 70%);
+}
+
+/* Under the place: a box there has its own label over it. */
+.finding::before {
+  top: 100%;
+  bottom: auto;
 }

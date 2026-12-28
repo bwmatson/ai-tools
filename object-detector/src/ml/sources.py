@@ -24,6 +24,8 @@ class Source(ABC):
     # For the job's page.
     label: str
     thresholds: dict[str, float]
+    # Without one given for this run alone.
+    usual: dict[str, float]
 
     def _settle(
         self,
@@ -33,10 +35,11 @@ class Source(ABC):
         override: float | None,
     ) -> None:
         """Each class's threshold: this run's, else the person's, else the model's."""
-        self.thresholds = {
-            name: override or hints.get(name, ClassHint()).thresholds.get(self.key) or own[name]
+        self.usual = {
+            name: hints.get(name, ClassHint()).thresholds.get(self.key) or own[name]
             for name in classes
         }
+        self.thresholds = {name: override or usual for name, usual in self.usual.items()}
 
     @property
     def signature(self) -> str:

@@ -79,6 +79,7 @@ def test_suggesting_with_a_champion_also_scores_labelled_photos(monkeypatch, tmp
         images=lambda _: images,
         suggest=lambda _, position, boxes, by: sent.update({"suggested": boxes}) or True,
         score=lambda _, position, boxes: sent.update({"scored": boxes}),
+        find=lambda _, position, findings: sent.update({"found": findings}),
     )
     context = SimpleNamespace(
         api=api,
@@ -93,6 +94,7 @@ def test_suggesting_with_a_champion_also_scores_labelled_photos(monkeypatch, tmp
     assert result["checked"] == 1
     assert [b.score for b in sent["suggested"]] == [0.8]
     assert [(b.score, b.suggested) for b in sent["scored"]] == [(0.8, False)]
+    assert sent["found"] == []
 
 
 def test_accepting_a_weak_suggestion_counts_as_reviewing_it(client: TestClient) -> None:

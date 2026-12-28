@@ -1,9 +1,11 @@
 """Projects, with their counts of photos."""
 
+from collections import Counter
+
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.tables import BoxRow, ImageRow, ProjectRow
+from src.db.tables import BoxRow, FindingRow, ImageRow, ProjectRow
 from src.models import REVIEW_BELOW, ClassHint, Project
 
 COUNTED = (
@@ -65,7 +67,14 @@ class ProjectRepository:
             )
             .group_by(ImageRow.project_id)
         )
-        to_review = dict((await self._session.execute(unsure)).all())
+        doubted = (
+            select(ImageRow.project_id, func.count())
+            .join(FindingRow, FindingRow.image_id == ImageRow.id)
+            .where(~FindingRow.dismissed, ImageRow.project_id.in_(found.keys()))
+            .group_by(ImageRow.project_id)
+        )
+        to_review = Counter(dict((await self._session.execute(unsure)).all()))
+        to_review.update(dict((await self._session.execute(doubted)).all()))
         unsearched = dict(
             (
                 await self._session.execute(
@@ -79,7 +88,7 @@ class ProjectRepository:
             p.model_copy(
                 update={
                     "class_boxes": found[p.id],
-                    "to_review": to_review.get(p.id, 0),
+                    "to_review": to_review[p.id],
                     "unsearched": unsearched.get(p.id, 0),
                 }
             )

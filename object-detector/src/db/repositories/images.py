@@ -1,15 +1,18 @@
 """A project's photos and the boxes on them."""
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.tables import BoxRow, ImageRow
-from src.models import REVIEW_BELOW, Box, ImageRecord
+from src.db.tables import BoxRow, FindingRow, ImageRow
+from src.models import REVIEW_BELOW, Box, Finding, ImageRecord
 
 BOX_FIELDS = tuple(Box.model_fields)
 
 
-def _record(row: ImageRow, boxes: list[Box]) -> ImageRecord:
+FINDING_FIELDS = ("kind", "class_name", "x", "y", "width", "height", "score")
+
+
+def _record(row: ImageRow, boxes: list[Box], findings: list[Finding]) -> ImageRecord:
     return ImageRecord(
         id=row.id,
         position=row.position,
@@ -19,6 +22,7 @@ def _record(row: ImageRow, boxes: list[Box]) -> ImageRecord:
         done=row.done,
         boxes=boxes,
         suggested_by=row.suggested_by,
+        findings=findings,
     )
 
 
@@ -33,6 +37,48 @@ class ImageRepository:
             found.setdefault(row.image_id, []).append(box)
         return found
 
+    async def _findings(self, *where) -> dict[int, list[Finding]]:
+        found: dict[int, list[Finding]] = {}
+        rows = select(FindingRow).where(*where).order_by(FindingRow.score.desc())
+        for row in await self._session.scalars(rows):
+            finding = Finding.model_validate(row, from_attributes=True)
+            found.setdefault(row.image_id, []).append(finding)
+        return found
+
+    async def set_findings(self, image_id: int, findings: list[Finding]) -> None:
+        """Replace those not looked at yet. One like a dismissed one is left out."""
+        dismissed = (
+            await self._findings(FindingRow.image_id == image_id, FindingRow.dismissed)
+        ).get(image_id, [])
+        await self._session.execute(
+            delete(FindingRow).where(FindingRow.image_id == image_id, ~FindingRow.dismissed)
+        )
+        rows = [
+            {"image_id": image_id, **finding.model_dump(mode="json", include=set(FINDING_FIELDS))}
+            for finding in findings
+            if not any(
+                d.class_name == finding.class_name and d.overlap(finding) >= 0.5 for d in dismissed
+            )
+        ]
+        if rows:
+            await self._session.execute(insert(FindingRow), rows)
+
+    async def dismiss(self, image_id: int, finding_id: int) -> bool:
+        change = update(FindingRow).where(
+            FindingRow.id == finding_id, FindingRow.image_id == image_id
+        )
+        return bool((await self._session.execute(change.values(dismissed=True))).rowcount)
+
+    async def settle(self, image_id: int, boxes: list[Box]) -> list[Finding]:
+        """Drop the findings the photo's boxes now have; those still open."""
+        open_ = (await self._findings(FindingRow.image_id == image_id, ~FindingRow.dismissed)).get(
+            image_id, []
+        )
+        settled = {f.id for f in open_ if f.settled(boxes)}
+        if settled:
+            await self._session.execute(delete(FindingRow).where(FindingRow.id.in_(settled)))
+        return [f for f in open_ if f.id not in settled]
+
     async def get(self, project_id: int, position: int) -> ImageRecord | None:
         row = await self._session.scalar(
             select(ImageRow).where(ImageRow.project_id == project_id, ImageRow.position == position)
@@ -40,7 +86,8 @@ class ImageRepository:
         if not row:
             return None
         boxes = await self._boxes(BoxRow.image_id == row.id)
-        return _record(row, boxes.get(row.id, []))
+        found = await self._findings(FindingRow.image_id == row.id, ~FindingRow.dismissed)
+        return _record(row, boxes.get(row.id, []), found.get(row.id, []))
 
     async def of_project(self, project_id: int, done_only: bool = False) -> list[ImageRecord]:
         wanted = [ImageRow.project_id == project_id, *([ImageRow.done] if done_only else [])]
@@ -48,7 +95,8 @@ class ImageRepository:
             await self._session.scalars(select(ImageRow).where(*wanted).order_by(ImageRow.position))
         )
         boxes = await self._boxes(BoxRow.image_id.in_(select(ImageRow.id).where(*wanted)))
-        return [_record(row, boxes.get(row.id, [])) for row in rows]
+        # Findings are left out: the worker, which asks for all the photos, makes them.
+        return [_record(row, boxes.get(row.id, []), []) for row in rows]
 
     async def boxed(self, folder: str) -> list[tuple[str, str]]:
         """(path, class) for every photo under `folder` with a box of that class that
@@ -105,9 +153,13 @@ class ImageRepository:
         unsure = select(BoxRow.image_id).where(
             BoxRow.score < REVIEW_BELOW, ~BoxRow.reviewed, ~BoxRow.suggested
         )
+        doubted = select(FindingRow.image_id).where(~FindingRow.dismissed)
         return await self._session.scalar(
             select(ImageRow.position)
-            .where(ImageRow.project_id == project_id, ImageRow.id.in_(unsure))
+            .where(
+                ImageRow.project_id == project_id,
+                or_(ImageRow.id.in_(unsure), ImageRow.id.in_(doubted)),
+            )
             .order_by(ImageRow.position <= after, ImageRow.position)
             .limit(1)
         )

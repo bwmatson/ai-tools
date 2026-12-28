@@ -22,7 +22,7 @@ import {
   type Box,
   type Rectangle,
 } from '../boxes.ts'
-import type { ImageRecord } from '../api.ts'
+import type { Finding, ImageRecord } from '../api.ts'
 import { BoxBar } from './BoxBar.tsx'
 import { ViewPad } from './ViewPad.tsx'
 
@@ -48,6 +48,9 @@ export interface Controls {
   // The box as it is now, if it is still there.
   boxOf(id: string): Box | undefined
   replace(id: string, box: Box): void
+  add(box: Box): void
+  // Brings a place on the photo to the middle of the view, at the same zoom.
+  look(place: { x: number; y: number; width: number; height: number }): void
   remove(id: string): void
 }
 
@@ -62,6 +65,8 @@ interface Props {
   classes: string[]
   // The boxes as the server has them, for their scores.
   known: Box[]
+  // What the champion would add or change, outlined.
+  findings: Finding[]
   currentClass: string
   colour: (className: string | undefined) => `#${string}`
   onChange: (boxes: Box[]) => void
@@ -75,6 +80,7 @@ interface Props {
 // the current class, and reports every change.
 function Sync({
   image,
+  findings,
   currentClass,
   colour,
   onChange,
@@ -184,6 +190,15 @@ function Sync({
         annotator.updateAnnotation(toAnnotation(box, id) as never)
         report()
       },
+      add(box) {
+        annotator.addAnnotation(toAnnotation(box, crypto.randomUUID()) as never)
+        report()
+      },
+      look({ x, y, width, height }) {
+        viewer.viewport.panTo(
+          viewer.viewport.imageToViewportCoordinates(x + width / 2, y + height / 2),
+        )
+      },
       setClass(id, className) {
         const found = all().find((a) => a.id === id)
         if (!found) return
@@ -213,6 +228,34 @@ function Sync({
     }
     // The boxes are read once: later changes come from the annotator itself.
   }, [annotator, image.position])
+
+  useEffect(() => {
+    if (!annotator) return
+    const viewer = annotator.viewer
+    let outlines: HTMLElement[] = []
+    const clear = () => {
+      outlines.forEach((element) => viewer.removeOverlay(element))
+      outlines = []
+    }
+    const draw = () => {
+      clear()
+      if (!viewer.world.getItemCount()) return
+      for (const { class_name, score, x, y, width, height } of findings) {
+        const element = document.createElement('div')
+        element.className = 'suggestion finding'
+        element.style.borderColor = latest.current.colour(class_name)
+        element.dataset.label = `${class_name}? ${Math.round(score * 100)}%`
+        viewer.addOverlay(element, viewer.viewport.imageToViewportRectangle(x, y, width, height))
+        outlines.push(element)
+      }
+    }
+    viewer.addHandler('open', draw)
+    draw()
+    return () => {
+      viewer.removeHandler('open', draw)
+      clear()
+    }
+  }, [annotator, findings])
 
   const chosen = selected[0]?.annotation as unknown as Rectangle | undefined
   const id = chosen?.id

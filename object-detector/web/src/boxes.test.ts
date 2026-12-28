@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { asShown, hit, toAnnotation, toBoxes, accepted, withClass } from './boxes.ts'
+import { asShown, hit, indexOver, toAnnotation, toBoxes, accepted, withClass } from './boxes.ts'
 
 const image = { width: 100, height: 50 }
 const box = { class_name: 'cat', x: 10, y: 10, width: 20, height: 10 }
@@ -47,4 +47,17 @@ test('a suggestion stays one through changes until accepted', () => {
 
   expect(toBoxes([relabelled], size, '')).toEqual([{ ...found, class_name: 'dog' }])
   expect(toBoxes([accepted(relabelled)], size, '')[0].suggested).toBeUndefined()
+})
+
+test('the box in doubt is the one mostly over the place', () => {
+  const place = { x: 0, y: 0, width: 20, height: 20 }
+  const boxes = [
+    { x: 60, y: 0, width: 20, height: 20 },
+    { x: 1, y: 1, width: 20, height: 20 },
+    { x: 0, y: 0, width: 200, height: 200 },
+  ]
+
+  expect(indexOver(place, boxes)).toBe(1)
+  expect(indexOver(place, [boxes[0]!, boxes[2]!])).toBe(-1)
+  expect(indexOver(place, [])).toBe(-1)
 })

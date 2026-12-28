@@ -47,9 +47,16 @@ suggestions with each other, not with a champion's. Once there is a champion,
 **Suggest boxes** also gives every box its
 confidence: a suggestion's own, and for yours how sure the model is of that
 class in that place (0% if it sees nothing there). Under 50% is unsure:
-**Review unsure** steps through those photos, and ✓ says a box is right.
-Changing a box drops its score until the next run. The champion learnt from
-these same labels, so it tends to agree with them, mistakes included.
+**Review** steps through those photos, and ✓ says a box is right.
+Changing a box drops its score until the next run.
+
+It also looks for mistakes in the labels: something the champion is sure of (50%,
+and its own threshold) that has no box, or is boxed as another class. **Review**
+stops at these too. They are dotted on the photo and listed under its boxes: ✓ adds
+the box or changes its class, ✕ says the labels are right, and it isn't raised
+again. The photo stays labelled, and is trained on, either way.
+The champion learnt from these same labels, so it tends to agree with them,
+mistakes included, and won't find them all.
 
 Each class button has a bar of its labelled boxes: grey below 50, then yellow
 turning red as it nears 200 (rules of thumb, not limits). The Models page shows
@@ -218,6 +225,7 @@ choose photos; they don't create boxes.
 | `PUT /api/projects/{id}/hints` | how to look for each class: a description, and thresholds by model |
 | `GET /api/projects/{id}/next-unlabelled` | navigation |
 | `GET /api/projects/{id}/next-unsure` | next photo with a box to review |
+| `PUT /api/projects/{id}/images/{position}/findings`, `POST .../findings/{id}/dismissed` | what the champion is sure of that isn't labelled; a person's ✕ |
 | `PUT /api/projects/{id}/images/{position}/scores`, `POST .../reviewed` | the worker's confidence; a person's ✓ |
 | `GET /api/jobs/due` | how many jobs may run now |
 | `GET /api/worker` | whether a worker is there to run jobs |
