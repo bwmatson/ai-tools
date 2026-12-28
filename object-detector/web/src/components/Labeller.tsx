@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, type ImageRecord, type Project } from '../api.ts'
+import { api, type Finding, type ImageRecord, type Project } from '../api.ts'
 import { active, useJobs } from '../jobs.ts'
 import { Progress } from './Progress.tsx'
 import { colourOf } from '../colours.ts'
-import { REVIEW_BELOW, asShown, sameAs, type Box } from '../boxes.ts'
+import { REVIEW_BELOW, asShown, indexOver, sameAs, type Box } from '../boxes.ts'
 import { Canvas, type Controls, type Selected } from './Canvas.tsx'
 
 const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
@@ -26,6 +26,8 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   const controls = useRef<Controls>(undefined)
   // The photo's boxes as the server has them, for their scores.
   const [known, setKnown] = useState<Box[]>([])
+  // What the champion is sure of that isn't labelled.
+  const [findings, setFindings] = useState<Finding[]>([])
   const { jobs, worker, refresh } = useJobs(projectId)
   const job = jobs.find(active) ?? jobs[0]
   const suggesting = jobs.some((j) => j.kind === 'suggest' && !j.params.trial && active(j))
@@ -45,6 +47,11 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   // Saves go one after another, so an older one can't land on a newer one.
   const saving = useRef<Promise<unknown>>(Promise.resolve())
 
+  const shown = useRef(position)
+  useEffect(() => {
+    shown.current = position
+  }, [position])
+
   const fail = (e: Error) => setStatus(e.message)
 
   const flush = useCallback(() => {
@@ -54,6 +61,10 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       pending.current = undefined
       saving.current = saving.current
         .then(() => api.save(projectId, change.position, change.boxes, change.done))
+        .then((now) => {
+          // A correction settles the findings it answers.
+          if (shown.current === change.position) setFindings(now.findings)
+        })
         .then(() => api.project(projectId))
         .then((p) => {
           setProject(p)
@@ -102,6 +113,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
         saved.current = JSON.stringify(shown)
         setBoxes(shown)
         setKnown(found.boxes)
+        setFindings(found.findings)
         setDone(found.done)
         setImage({ ...found, boxes: shown })
       })
@@ -225,6 +237,23 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       .then(({ position: next }) => (next === null ? setStatus('Nothing left to review') : go(next)))
       .catch(fail)
 
+  // Boxes what was missed, or gives the box there the class it should have.
+  const agree = (finding: Finding) => {
+    const { class_name, x, y, width, height } = finding
+    const index = finding.kind === 'wrong_class' ? indexOver(finding, boxes) : -1
+    if (index >= 0) withBox(index, (c, id) => c.setClass(id, class_name))
+    else controls.current?.add({ class_name, x, y, width, height })
+  }
+
+  const dismiss = (finding: Finding) =>
+    flush()
+      .then(() => api.dismiss(projectId, position, finding.id))
+      .then((now) => {
+        if (shown.current === now.position) setFindings(now.findings)
+        return api.project(projectId).then(setProject)
+      })
+      .catch(fail)
+
   const withBox = (index: number, action: (controls: Controls, id: string) => void) => {
     const id = controls.current?.idAt(index)
     if (controls.current && id) action(controls.current, id)
@@ -344,7 +373,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           </button>
           {!!project?.to_review && (
             <button className={button} onClick={nextUnsure}>
-              Review unsure ({project.to_review})
+              Review ({project.to_review})
             </button>
           )}
         </div>
@@ -386,6 +415,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
               onEnhance={() => setEnhanced((on) => !on)}
               classes={project.classes}
               known={known}
+              findings={findings}
               currentClass={project.classes[current]}
               colour={colour}
               onChange={boxesChanged}
@@ -491,6 +521,49 @@ export function Labeller({ projectId, position }: { projectId: number; position:
             </li>
             )
           })}
+          {findings.length > 0 && (
+            <li className="pt-2 text-sm text-stone-500 dark:text-stone-400">
+              The champion disagrees (dotted):
+            </li>
+          )}
+          {findings.map((finding) => (
+            <li
+              key={finding.id}
+              style={{ borderLeft: `6px dotted ${colour(finding.class_name)}` }}
+              className="flex items-center gap-1 bg-white px-2 dark:bg-stone-800"
+            >
+              <button
+                className="min-w-0 grow truncate py-1 text-left"
+                onClick={() => controls.current?.look(finding)}
+              >
+                {finding.kind === 'missing' ? 'no box: ' : 'rather: '}
+                {finding.class_name}{' '}
+                <span className="text-xs text-stone-500 dark:text-stone-400">
+                  {Math.round(finding.score * 100)}%
+                </span>
+              </button>
+              <button
+                className={icon}
+                title={finding.kind === 'missing' ? 'Add this box' : `Change the box to ${finding.class_name}`}
+                aria-label={
+                  finding.kind === 'missing'
+                    ? `Add a box for the ${finding.class_name}`
+                    : `Change the box to ${finding.class_name}`
+                }
+                onClick={() => agree(finding)}
+              >
+                ✓
+              </button>
+              <button
+                className={icon}
+                title="Dismiss: the labels are right"
+                aria-label={`Dismiss the ${finding.class_name}`}
+                onClick={() => dismiss(finding)}
+              >
+                ✕
+              </button>
+            </li>
+          ))}
           {done && boxes.length === 0 && <li className="text-stone-500 dark:text-stone-400">No objects</li>}
         </ul>
       </div>

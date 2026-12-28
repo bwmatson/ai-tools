@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from src import folders
 from src.ml import dataset, vision
 from src.ml.api import Api
+from src.ml.doubts import doubts
 from src.ml.gpu import Gpu
 from src.ml.merge import confidence
 from src.ml.settings import MlSettings
@@ -213,8 +214,9 @@ def suggest(context: Context, params: SuggestParams) -> dict:
     images = context.api.images(params.project_id)
     registry = Registry(context.settings.tracking_uri)
     champion = registry.champion(params.project_id)
-    # With a champion, people's own boxes get its confidence too.
-    check = [i for i in images if i.done and i.boxes] if champion else []
+    # With a champion, people's own boxes get its confidence too, and it says what
+    # they may have missed, also on photos said to have nothing.
+    check = [i for i in images if i.done] if champion else []
     if not params.trial and not check and not to_search(images, ""):
         return {"images": 0, "boxes": 0, "model": "none needed"}
     source = _source(context, project, params, registry, champion)
@@ -226,7 +228,7 @@ def suggest(context: Context, params: SuggestParams) -> dict:
     # Suggesting and checking are one run as far as progress goes.
     searched = len(searching)
     steps = searched + len(check)
-    total = boxes = 0
+    total = boxes = findings = 0
     hit = False
     gave_up = None
     for count, image in enumerate(searching, start=1):
@@ -264,7 +266,12 @@ def suggest(context: Context, params: SuggestParams) -> dict:
             b.model_copy(update={"score": confidence(candidate(b), predictions)})
             for b in image.boxes
         ]
-        context.api.score(params.project_id, image.position, scored)
+        if scored:
+            context.api.score(params.project_id, image.position, scored)
+        # Not at a threshold given for this run: that is how many suggestions to make.
+        doubted = doubts(image.boxes, found, source.usual)
+        context.api.find(params.project_id, image.position, doubted)
+        findings += len(doubted)
         if count % 10 == 0 or count == len(check):
             done = (searched + count) / steps
             context.say(f"checked {count} of {len(check)} labelled images", done)
@@ -275,6 +282,7 @@ def suggest(context: Context, params: SuggestParams) -> dict:
         "searched": PILOT if gave_up else searched,
         "left": len(waiting) - (PILOT if gave_up else searched),
         "checked": len(check),
+        "findings": findings,
     }
     return result | ({"stopped": gave_up} if gave_up else {})
 
@@ -340,7 +348,8 @@ def train_and_register(
     data = context.settings.data_dir
     registry = Registry(context.settings.tracking_uri)  # fail now, not after training
     output = data / "runs" / str(context.job.id)
-    context.say(f"training on snapshot {snapshot.hash}: {dict(snapshot.counts)}")
+    counts = ", ".join(f"{count} {split}" for split, count in snapshot.counts.items())
+    context.say(f"training on snapshot {snapshot.hash}: {counts} photos")
     with _watching(context, output, settings.epochs):
         best = detector.train(snapshot.path, output, settings, data)
 

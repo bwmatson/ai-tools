@@ -73,6 +73,23 @@ class BoxRow(Base):
     reviewed: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
 
+class FindingRow(Base):
+    __tablename__ = "findings"
+    __table_args__ = (Index("findings_image", "image_id"),)
+
+    id: Mapped[int] = mapped_column(Key, Identity(always=True), primary_key=True)
+    image_id: Mapped[int] = mapped_column(Key, ForeignKey("images.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(Text)
+    class_name: Mapped[str] = mapped_column(Text)
+    x: Mapped[float] = mapped_column(Double)
+    y: Mapped[float] = mapped_column(Double)
+    width: Mapped[float] = mapped_column(Double)
+    height: Mapped[float] = mapped_column(Double)
+    score: Mapped[float] = mapped_column(Double)
+    # A person looked and disagreed; kept so that it isn't found again.
+    dismissed: Mapped[bool] = mapped_column(Boolean, server_default=false())
+
+
 class JobRow(Base):
     __tablename__ = "jobs"
 

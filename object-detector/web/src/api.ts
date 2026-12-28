@@ -9,7 +9,7 @@ export interface Project {
   done: number
   // Boxes of each class on labelled photos.
   class_boxes: Record<string, number>
-  // Boxes the model is unsure of.
+  // Boxes the model is unsure of, and things it is sure of that have none.
   to_review: number
   class_hints: Record<string, ClassHint>
   // Unlabelled photos nothing has looked for boxes on.
@@ -22,6 +22,18 @@ export interface ClassHint {
   thresholds: Record<string, number>
 }
 
+// Where the champion is sure of something the labels don't have.
+export interface Finding {
+  id: number
+  kind: 'missing' | 'wrong_class'
+  class_name: string
+  x: number
+  y: number
+  width: number
+  height: number
+  score: number
+}
+
 export interface ImageRecord {
   position: number
   path: string
@@ -29,6 +41,7 @@ export interface ImageRecord {
   height: number
   done: boolean
   boxes: Box[]
+  findings: Finding[]
 }
 
 export interface Listing {
@@ -97,6 +110,8 @@ export const api = {
   worker: () => request<{ running: boolean }>('/api/worker'),
   reviewed: (id: number, position: number, box: Box) =>
     request<ImageRecord>(`${project(id)}/images/${position}/reviewed`, 'POST', box),
+  dismiss: (id: number, position: number, finding: number) =>
+    request<ImageRecord>(`${project(id)}/images/${position}/findings/${finding}/dismissed`, 'POST', {}),
   nextUnsure: (id: number, after: number) =>
     request<{ position: number | null }>(`${project(id)}/next-unsure?after=${after}`),
   remove: (id: number) => request<void>(project(id), 'DELETE'),

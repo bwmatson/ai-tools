@@ -2,7 +2,7 @@
 
 import httpx
 
-from src.models import Box, ImageRecord, Job, JobUpdate, Project
+from src.models import Box, Finding, ImageRecord, Job, JobUpdate, Project
 
 
 class Api:
@@ -37,6 +37,13 @@ class Api:
             "PUT",
             f"/api/projects/{project_id}/images/{position}/scores",
             json={"boxes": [box.model_dump() for box in boxes]},
+        )
+
+    def find(self, project_id: int, position: int, findings: list[Finding]) -> None:
+        self._send(
+            "PUT",
+            f"/api/projects/{project_id}/images/{position}/findings",
+            json={"findings": [finding.model_dump(mode="json") for finding in findings]},
         )
 
     def claim(self) -> Job | None:

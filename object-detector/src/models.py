@@ -5,8 +5,8 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class Box(BaseModel):
-    """A rectangle in image pixels, from the top-left corner."""
+class Place(BaseModel):
+    """A class at a rectangle in image pixels, from the top-left corner."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -15,12 +15,48 @@ class Box(BaseModel):
     y: float = Field(ge=0)
     width: float = Field(gt=0)
     height: float = Field(gt=0)
+
+    def overlap(self, other: "Place") -> float:
+        """Intersection over union."""
+        across = min(self.x + self.width, other.x + other.width) - max(self.x, other.x)
+        down = min(self.y + self.height, other.y + other.height) - max(self.y, other.y)
+        shared = max(across, 0) * max(down, 0)
+        return shared / (self.width * self.height + other.width * other.height - shared)
+
+
+class Box(Place):
     # Proposed by a model and not yet accepted by a person.
     suggested: bool = False
     # How sure the model is of this box, when one has looked at it.
     score: float | None = Field(default=None, ge=0, le=1)
     # A person has looked at it despite a low score.
     reviewed: bool = False
+
+
+class FindingKind(StrEnum):
+    MISSING = "missing"  # nothing is boxed there
+    WRONG_CLASS = "wrong_class"  # it is boxed as something else
+
+
+class Finding(Place):
+    """Where the champion is sure of something a person's labels don't have."""
+
+    # Given by the database.
+    id: int | None = None
+    kind: FindingKind
+    score: float = Field(ge=0, le=1)
+
+    def settled(self, boxes: list[Box]) -> bool:
+        """Do the photo's boxes now have it?"""
+        there = [b for b in boxes if b.overlap(self) >= 0.5]
+        if self.kind == FindingKind.MISSING:
+            return bool(there)
+        # The box in doubt was given this class, or removed.
+        return not there or any(b.class_name == self.class_name for b in there)
+
+
+class Findings(BaseModel):
+    findings: list[Finding]
 
 
 def _clean_classes(classes: list[str]) -> list[str]:
@@ -88,7 +124,8 @@ class Project(BaseModel):
     done: int
     # Boxes of each class on labelled photos: what a training run learns from.
     class_boxes: dict[str, int] = {}
-    # Boxes the model is unsure of that no person has looked at since.
+    # Boxes the model is unsure of that no person has looked at since, and what it
+    # is sure of that isn't labelled.
     to_review: int = 0
     class_hints: dict[str, ClassHint] = {}
     # Unlabelled photos no model has looked for boxes on.
@@ -105,6 +142,8 @@ class ImageRecord(BaseModel):
     boxes: list[Box] = []
     # What last looked for boxes to suggest here, and how; also when it found none.
     suggested_by: str | None = None
+    # Those a person has yet to look at.
+    findings: list[Finding] = []
 
 
 class Annotations(BaseModel):

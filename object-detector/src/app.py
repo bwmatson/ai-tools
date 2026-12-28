@@ -26,6 +26,7 @@ from src.models import (
     Classes,
     DatasetFormat,
     Due,
+    Findings,
     Hints,
     ImageRecord,
     Job,
@@ -33,6 +34,7 @@ from src.models import (
     JobUpdate,
     NewJob,
     NewProject,
+    Place,
     Project,
     SimilarParams,
     Suggestions,
@@ -48,7 +50,7 @@ SCAN_KEPT_SECONDS = 300
 WORKER_QUIET_SECONDS = 150
 
 
-def _clamp(box: Box, width: int, height: int) -> Box:
+def _clamp[P: Place](box: P, width: int, height: int) -> P:
     x, y = min(box.x, width - 1), min(box.y, height - 1)
     return box.model_copy(
         update={
@@ -361,7 +363,33 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             boxes = [_remembered(b, record.boxes) for b in boxes]
             done = annotations.done and not any(b.suggested for b in boxes)
             await db.images.save(record.id, boxes, done)
-            return record.model_copy(update={"boxes": boxes, "done": done})
+            findings = await db.images.settle(record.id, boxes)
+            return record.model_copy(update={"boxes": boxes, "done": done, "findings": findings})
+
+    @app.put("/api/projects/{project_id}/images/{position}/findings")
+    async def set_findings(project_id: int, position: int, new: Findings) -> ImageRecord:
+        """What the champion is sure of that a labelled photo doesn't have. Those a
+        person dismissed before stay dismissed."""
+        async with database.transaction() as db:
+            names = set((await project(db, project_id)).classes)
+            record = await measured(db, project_id, position)
+            # It may have been labelled again since the model looked.
+            found = [
+                _clamp(f, record.width, record.height)
+                for f in new.findings
+                if record.done and f.class_name in names and not f.settled(record.boxes)
+            ]
+            await db.images.set_findings(record.id, found)
+            return await image(db, project_id, position)
+
+    @app.post("/api/projects/{project_id}/images/{position}/findings/{finding_id}/dismissed")
+    async def dismiss(project_id: int, position: int, finding_id: int, _: dict) -> ImageRecord:
+        """A person looked: the labels are right."""
+        async with database.transaction() as db:
+            record = await image(db, project_id, position)
+            if not await db.images.dismiss(record.id, finding_id):
+                raise HTTPException(404, "no such finding")
+            return await image(db, project_id, position)
 
     @app.get("/api/projects/{project_id}/next-unsure")
     @retry_db_call()

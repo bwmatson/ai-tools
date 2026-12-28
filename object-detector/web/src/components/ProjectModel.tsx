@@ -14,7 +14,7 @@ const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white da
 const summary = (job: Job) => {
   const result = job.result ?? {}
   if (Array.isArray(result.trial)) return `trial: ${result.model}`
-  const shown = ['model', 'images', 'boxes', 'left', 'version', 'champion', 'dataset', 'valid_map50_95', 'test_map50_95']
+  const shown = ['model', 'images', 'boxes', 'left', 'findings', 'version', 'champion', 'dataset', 'valid_map50_95', 'test_map50_95']
   return shown
     .filter((key) => ['string', 'number'].includes(typeof result[key]))
     .map((key) => `${key}: ${typeof result[key] === 'number' ? Number((result[key] as number).toFixed(3)) : result[key]}`)
