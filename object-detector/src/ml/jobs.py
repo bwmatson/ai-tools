@@ -353,7 +353,8 @@ def train_and_register(
     data = context.settings.data_dir
     registry = Registry(context.settings.tracking_uri)  # fail now, not after training
     output = data / "runs" / str(context.job.id)
-    context.say(f"training on snapshot {snapshot.hash}: {dict(snapshot.counts)}")
+    counts = ", ".join(f"{count} {split}" for split, count in snapshot.counts.items())
+    context.say(f"training on snapshot {snapshot.hash}: {counts} photos")
     with _watching(context, output, settings.epochs):
         best = detector.train(snapshot.path, output, settings, data)
 
