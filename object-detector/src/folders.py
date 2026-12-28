@@ -167,6 +167,21 @@ def scan_labels(root: Root, relative: str) -> LabelScan:
     return LabelScan(images=images, unreadable=unreadable)
 
 
+# The source of the classes boxed in the app, beside those of the label files.
+DRAWN_HERE = "drawn here"
+
+
+def with_boxes(scan: LabelScan, boxed: list[tuple[str, str]]) -> LabelScan:
+    """The scan with the classes boxed on its photos as one more source. The scan
+    given is kept, so it stays as it was."""
+    images = dict(scan.images)
+    for path, name in boxed:
+        by_source = images.get(path, {})
+        drawn = by_source.get(DRAWN_HERE, set()) | {name}
+        images[path] = {**by_source, DRAWN_HERE: drawn}
+    return LabelScan(images=images, unreadable=scan.unreadable)
+
+
 def _labels_from(by_source: dict[str, set[str]], sources: list[str]) -> set[str]:
     return set().union(*(v for k, v in by_source.items() if not sources or k in sources))
 

@@ -69,6 +69,7 @@ references are historical), [docs/asr-known-limits.md](docs/asr-known-limits.md)
 | asr-svc | the external `shared-infra` network (alias `asr-svc`, so `http://asr-svc:7700` for a future consumer such as litellm) | compose attaches to it; created by shared-infra's `startup.sh` (the dev stack's counterpart is `shared-infra-dev`) |
 | asr-svc | tempo (managed, pi-server; OTLP traces) | `http://$MANAGED_SERVICES_HOST:4318` — spans sent while the Pi is down are lost, never block a request |
 | asr-svc | the machine's one Hugging Face cache | `HF_CACHE_DIR` in `.env`, the same directory shared-infra's `llm-local`/`llm-embeddings` mount; keep the two `.env` values equal |
+| object-detector's worker | shared-infra's gpu-broker (GPU memory leases; `GPU_BROKER_API_KEY`) | `http://127.0.0.1:7040` |
 | object-detector | Postgres (managed, pi-server; databases `objectdetector`, `objectdetector_dev`, role `objectdetector`) | `${DB_HOST:-$MANAGED_SERVICES_HOST}:${DB_PORT:-5432}`; `scripts/db-bootstrap.sh` (run by `startup.sh`) creates them |
 | every container's logs | promtail (shared-infra, host-wide) → the managed Loki | nothing to configure — it discovers containers host-wide, so `loki-log-correlation` works here too |
 

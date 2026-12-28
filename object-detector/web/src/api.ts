@@ -7,6 +7,10 @@ export interface Project {
   classes: string[]
   images: number
   done: number
+  // Boxes of each class on labelled photos.
+  class_boxes: Record<string, number>
+  // Boxes the model is unsure of.
+  to_review: number
 }
 
 export interface ImageRecord {
@@ -37,11 +41,16 @@ export type JobKind = 'similar' | 'suggest' | 'train' | 'tune' | 'promote'
 export interface Job {
   id: number
   kind: JobKind
-  params: { project_id?: number }
+  params: { project_id?: number } & Record<string, unknown>
   status: 'queued' | 'running' | 'done' | 'failed'
   message: string
   result: Record<string, unknown> | null
   created_at: string
+  // Set on a job waiting to try again.
+  not_before: string | null
+  // From 0 to 1, when the job can tell.
+  progress: number | null
+  history: { at: string; message: string; progress: number | null }[]
 }
 
 async function request<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
@@ -74,6 +83,13 @@ export const api = {
     filter?: { labels: string[]; sources: string[] }
     paths?: string[]
   }) => request<Project>('/api/projects', 'POST', body),
+  tighten: (id: number, position: number, box: Box) =>
+    request<Box>(`${project(id)}/images/${position}/tighten`, 'POST', box),
+  worker: () => request<{ running: boolean }>('/api/worker'),
+  reviewed: (id: number, position: number, box: Box) =>
+    request<ImageRecord>(`${project(id)}/images/${position}/reviewed`, 'POST', box),
+  nextUnsure: (id: number, after: number) =>
+    request<{ position: number | null }>(`${project(id)}/next-unsure?after=${after}`),
   remove: (id: number) => request<void>(project(id), 'DELETE'),
   setClasses: (id: number, classes: string[]) =>
     request<Project>(`${project(id)}/classes`, 'PUT', { classes }),
@@ -85,6 +101,8 @@ export const api = {
   nextUnlabelled: (id: number, after: number) =>
     request<{ position: number | null }>(`${project(id)}/next-unlabelled?after=${after}`),
   datasetUrl: (id: number, format: 'coco' | 'yolo') => `${project(id)}/dataset?format=${format}`,
+  folderClasses: (path: string) =>
+    request<[string, number][]>(`/api/folders/classes?${new URLSearchParams({ path })}`),
   folderImages: (path: string, labels: string[]) =>
     request<string[]>(
       `/api/folders/images?${new URLSearchParams([['path', path], ...labels.map((l) => ['label', l])])}`,

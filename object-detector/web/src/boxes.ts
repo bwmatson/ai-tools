@@ -8,6 +8,9 @@ export interface Box {
   height: number
   // Proposed by a model, not yet accepted.
   suggested?: boolean
+  // A model's confidence, and whether a person has looked since. Read only.
+  score?: number | null
+  reviewed?: boolean
 }
 
 export interface Size {
@@ -42,6 +45,22 @@ export const tag = (id: string, className: string) => ({
   value: className,
 })
 
+// Kept on the annotation as a body, so moving and resizing leave it in place.
+const proposal = (id: string) => ({ id: `${id}-suggested`, annotation: id, purpose: 'suggested' })
+
+export const isSuggested = (annotation: Pick<Rectangle, 'bodies'>) =>
+  annotation.bodies.some((body) => body.purpose === 'suggested')
+
+export const withClass = (annotation: Rectangle, className: string): Rectangle => ({
+  ...annotation,
+  bodies: [tag(annotation.id, className), ...annotation.bodies.filter((b) => b.purpose !== 'tagging')],
+})
+
+export const accepted = (annotation: Rectangle): Rectangle => ({
+  ...annotation,
+  bodies: annotation.bodies.filter((body) => body.purpose !== 'suggested'),
+})
+
 export const classOf = (annotation: Pick<Rectangle, 'bodies'>) =>
   annotation.bodies.find((body) => body.purpose === 'tagging')?.value
 
@@ -49,7 +68,7 @@ export function toAnnotation(box: Box, id: string): Rectangle {
   const { x, y, width: w, height: h } = box
   return {
     id,
-    bodies: [tag(id, box.class_name)],
+    bodies: [tag(id, box.class_name), ...(box.suggested ? [proposal(id)] : [])],
     target: {
       annotation: id,
       selector: {
@@ -70,7 +89,8 @@ export function toBoxes(annotations: Rectangle[], image: Size, fallback: string)
     const width = Math.round(clamp(maxX, 0, image.width)) - x
     const height = Math.round(clamp(maxY, 0, image.height)) - y
     if (width < 3 || height < 3) return []
-    return [{ class_name: classOf(annotation) ?? fallback, x, y, width, height }]
+    const box = { class_name: classOf(annotation) ?? fallback, x, y, width, height }
+    return [isSuggested(annotation) ? { ...box, suggested: true } : box]
   })
 }
 
@@ -90,3 +110,15 @@ export function hit(annotations: Rectangle[], x: number, y: number): Rectangle |
     })
     .sort((a, b) => area(a) - area(b))[0]
 }
+
+// A box scored below this is worth a second look (the server's REVIEW_BELOW).
+export const REVIEW_BELOW = 0.5
+
+// The server's knowledge of a box on screen: the one in the same place, give or
+// take rounding. A box that has been changed has none.
+export const sameAs = (box: Box, known: Box[]) =>
+  known.find(
+    (other) =>
+      other.class_name === box.class_name &&
+      (['x', 'y', 'width', 'height'] as const).every((s) => Math.abs(other[s] - box[s]) <= 1.5),
+  )

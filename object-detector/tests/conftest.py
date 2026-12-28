@@ -38,6 +38,7 @@ def client(root: Path, tmp_path: Path) -> Iterator[TestClient]:
         images_root=root,
         excluded_folders="private",
         web_dir=root / "no-web",
+        sam_dir=root / "no-model",
         allowed_hosts=["testserver"],
     )
     # As a context manager so every request runs on one event loop, as in the server.

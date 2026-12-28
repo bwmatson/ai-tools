@@ -22,13 +22,69 @@ replaces the default.
 
 ## Use
 
+The bar at the top leads to **Projects**, **Jobs** and **Models**. Jobs lists
+every job, active ones with a progress bar; a job's page shows its progress,
+what it has said so far, its settings and its result. A train or tune job
+also explains each hyperparameter and lists what is fixed (the optimizer is
+AdamW), and a tune job compares its trials. Models shows each
+project's labelling progress and champion, and for one project trains, tunes and
+promotes. Both show one project when the address says so
+(`#/jobs?project=<id>`), changed or cleared with the list at the top. Jobs also
+filters by type (`&kind=tune`).
+
+**Suggest boxes** on the labelling page queues a run, and reads the photo again
+when it ends.
+
+Jobs run on this machine. A timer (`scripts/object-detector-ml.sh
+install-timer`, run by `scripts/startup.sh`) starts the worker only when a job
+is due, and it leaves when none is. A job that gets no GPU memory (the local LLM is
+busy, say) goes back in the queue and tries again after
+`OBJECT_DETECTOR_RETRY_SECONDS` (300).
+
+Every suggestion shows the confidence of the model that made it. Before there
+is a champion that is OWLv2's match to the class name, which runs low: compare
+suggestions with each other, not with a champion's. Once there is a champion,
+**Suggest boxes** also gives every box its
+confidence: a suggestion's own, and for yours how sure the model is of that
+class in that place (0% if it sees nothing there). Under 50% is unsure:
+**Review unsure** steps through those photos, and ✓ says a box is right.
+Changing a box drops its score until the next run. The champion learnt from
+these same labels, so it tends to agree with them, mistakes included.
+
+Each class button has a bar of its labelled boxes: grey below 50, then yellow
+turning red as it nears 200 (rules of thumb, not limits). The Models page shows
+the same per class in detail, with the jobs and whether the worker is running.
+
+The app is dark unless you switch to light (top of each page); the browser
+remembers the choice.
+
 1. Click through the drives to a folder, then **every image** (subfolders
    included) or **pick by label** (**Read the labels** to list them;
-   the result is reused for 5 minutes).
+   the result is reused for 5 minutes). Labels are those in the files beside the
+   photos, and the classes boxed on them in any project (the source
+   *drawn here*). A new project takes the photos picked, not their boxes.
 2. Name the classes to draw and start.
-3. Drag to draw a box; click a box to move or resize it. The wheel zooms; `h`
-   switches between drawing and moving the image. Keys:
-   `1`–`9` class, `Delete` remove, `←`/`→` (or `a`/`d`) previous and next.
+3. Drag to draw a box, as many as the photo needs; the class picked at the time
+   names it. Click a box to move, resize or relabel it, then `Esc` or an empty
+   spot to draw again. The wheel zooms, as do the buttons at the
+   bottom right, which also move and reset the view. ✨ (`e`) brightens and
+   sharpens the photo on screen only; the file and training are unaffected. With ✋ on,
+   choosing a box in the right panel also centres it. A selected box has
+   accept, change class and delete buttons beside it. Turn on ✋ (`m`), or
+   hold `Space`, and drag to
+   move around the photo. Keys: `1`–`9` class, `Delete` remove, `←`/`→` (or `a`/`d`)
+   previous and next.
+   The list beside the photo selects a box when you click its name, and has
+   buttons to change its class (✎) or delete it (🗑).
+   A model's suggestion is dashed, with a `?` on its class, and stays that way
+   through moving, resizing and relabelling until you accept it (✓, or
+   **Accept all**). A photo with any left isn't labelled, so it is not trained
+   on or exported.
+   A box's edges and corners drag while it is selected. **Tighten box** (`t`)
+   fits it to the thing inside, and **Tighten as I draw** does so to each new
+   box: Segment Anything 2.1 tiny outlines what is in the box, without needing
+   to know what it is. It runs on the CPU in the app (about a second a box); the
+   image downloads the model when built (`SAM_DIR` when run outside it).
    Every change is saved as you make it. Boxes are drawn with
    [Annotorious](https://annotorious.dev) on an OpenSeadragon viewer.
 4. A photo with none of your classes: **No objects here**, so it counts as
@@ -42,19 +98,24 @@ replaces the default.
    under the images folder.
 
 Also on the home page, **Find similar**: pick a few example photos and the
-worker ranks the folder by likeness (DINOv2), for you to choose from.
+worker ranks the folder by likeness (DINOv2), for you to choose from. The
+examples can be narrowed by class, completed as you type: the labels in the
+files beside the photos, and the classes boxed on them in any project. Each photo's embedding is
+kept in the dataset, in `.embeddings/<model>/<photo name>.npz` beside it.
 
 ## Model
 
-The **Model** page of a project queues jobs; start the worker first:
+The **Models** page queues a project's jobs. Set up what runs them:
 
 ```bash
-scripts/object-detector-ml.sh start            # status | stop
+scripts/object-detector-ml.sh install-timer    # runs the worker while jobs are due
 scripts/object-detector-litellm-key.sh         # once, only to tune with local or Modal
 ```
 
 - **Suggest boxes** on untouched photos: with the champion model, or before
-  there is one by looking for things like your boxes (OWLv2). Suggestions show
+  there is one by searching for each class by name (OWLv2), so name classes
+  as things you could picture. A run that boxes nothing on 10 photos spread
+  across the folder stops there. Suggestions show
   in the labeller to fix and accept; they never replace your work, and are not
   exported or trained on until accepted.
 - **Train** RF-DETR on a snapshot of the labelled photos (at least 3). Each run
@@ -68,12 +129,13 @@ Snapshots are read-only COCO folders under `data/snapshots/`, named by the hash
 of their content; a photo keeps its train/valid/test split, and photos that look
 the same share one. `data/` is on this machine only and not backed up.
 
-**The GPU.** If there is not enough free memory, the worker waits until the local
-LLM has had no request for 5 minutes, stops it, and starts it again afterwards.
-If it is in use, or can't be asked, the job fails and nothing is stopped. A local
-tuning run starts it again between trials to ask it for the next one. If a run
-was killed: `scripts/object-detector-ml.sh release` (the worker also does this
-when it starts).
+**The GPU.** A job holds a lease from shared-infra's
+[gpu-broker](https://github.com/bwmatson/shared-infra) while it runs
+(`GPU_BROKER_API_KEY` in `.env`, the same value as shared-infra's). The broker
+stops the local LLM if that is idle and in the way, and starts it again
+afterwards. If it grants nothing within a minute, or can't be reached, the job
+is queued again. A local tuning run gives its lease back between trials and
+waits for the LLM to ask it for the next one.
 
 **Tuning runs code a model wrote**, in a container with the GPU, no network, no
 credentials, weights read-only and no test photos. The host scores the
@@ -97,6 +159,11 @@ choose photos; they don't create boxes.
 | `GET`, `POST /api/projects`; `GET`, `DELETE /api/projects/{id}`; `PUT .../classes` | projects |
 | `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes |
 | `GET /api/projects/{id}/next-unlabelled` | navigation |
+| `GET /api/projects/{id}/next-unsure` | next photo with a box to review |
+| `PUT /api/projects/{id}/images/{position}/scores`, `POST .../reviewed` | the worker's confidence; a person's ✓ |
+| `GET /api/jobs/due` | how many jobs may run now |
+| `GET /api/worker` | whether a worker is there to run jobs |
+| `POST /api/projects/{id}/images/{position}/tighten` | the given box fitted to what is in it |
 | `GET /api/projects/{id}/dataset?format=coco\|yolo`, `/export` | dataset zip, COCO annotations |
 
 There is no login, so it is published on loopback only, answers only to the

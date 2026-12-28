@@ -19,7 +19,11 @@ def test_suggestions_are_marked_and_a_person_saving_accepts_them(client: TestCli
     assert [(b["class_name"], b["suggested"]) for b in put.json()["boxes"]] == [("cat", True)]
     assert client.get(url).json()["done"] is False
 
-    saved = client.put(url, json={"boxes": [box(suggested=True)], "done": True}).json()
+    # Saving doesn't accept a suggestion, or count its photo as labelled.
+    kept = client.put(url, json={"boxes": [box(suggested=True)], "done": True}).json()
+    assert (kept["boxes"][0]["suggested"], kept["done"]) == (True, False)
+    saved = client.put(url, json={"boxes": [box(suggested=False)], "done": True}).json()
+    assert saved["done"] is True
     assert saved["boxes"][0]["suggested"] is False
 
 

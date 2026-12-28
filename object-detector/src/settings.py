@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     images_root: Path = Path("/images")
     # Comma separated, relative to images_root: never listed, read or served.
     excluded_folders: str = ""
+    # The box-tightening model (SAM 2.1 tiny, ONNX); the image has it built in.
+    sam_dir: Path = Path("/app/sam")
     # The built web app; served when the folder exists.
     web_dir: Path = Path("/app/web")
     # Host names the app answers to. It has no login, so a page on another site

@@ -32,6 +32,13 @@ class Api:
         response.raise_for_status()
         return True
 
+    def score(self, project_id: int, position: int, boxes: list[Box]) -> None:
+        self._send(
+            "PUT",
+            f"/api/projects/{project_id}/images/{position}/scores",
+            json={"boxes": [box.model_dump() for box in boxes]},
+        )
+
     def claim(self) -> Job | None:
         found = self._send("POST", "/api/jobs/claim", json={}).json()
         return Job.model_validate(found) if found else None

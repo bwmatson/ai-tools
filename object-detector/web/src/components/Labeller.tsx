@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type ImageRecord, type Project } from '../api.ts'
-import { asShown, type Box } from '../boxes.ts'
+import { active, useJobs } from '../jobs.ts'
+import { Progress } from './Progress.tsx'
+import { REVIEW_BELOW, asShown, sameAs, type Box } from '../boxes.ts'
 import { Canvas, type Controls, type Selected } from './Canvas.tsx'
 
-const button = 'rounded border border-stone-300 bg-white px-3 py-1 hover:bg-stone-50 disabled:opacity-40'
+const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
+const icon = 'rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700'
 const colours = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d'] as const
 
 export function Labeller({ projectId, position }: { projectId: number; position: number }) {
@@ -13,12 +16,29 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   const [done, setDone] = useState(false)
   const [selected, setSelected] = useState<Selected>()
   const [current, setCurrent] = useState(0)
-  const [drawing, setDrawing] = useState(true)
+  // While Space is held, dragging moves the photo instead of drawing.
+  const [panning, setPanning] = useState(false)
+  // The same, switched on until switched off.
+  const [hand, setHand] = useState(false)
+  const [enhanced, setEnhanced] = useState(false)
   const [status, setStatus] = useState('')
-  const [suggested, setSuggested] = useState(0)
-  // Remounts the canvas when the boxes are replaced from outside it.
-  const [redrawn, setRedrawn] = useState(0)
+  // Tighten each box as it is drawn; remembered.
+  const [auto, setAuto] = useState(() => localStorage.getItem('auto-tighten') === 'true')
   const controls = useRef<Controls>(undefined)
+  // The photo's boxes as the server has them, for their scores.
+  const [known, setKnown] = useState<Box[]>([])
+  const { jobs, worker, refresh } = useJobs(projectId)
+  const job = jobs.find(active) ?? jobs[0]
+  const suggesting = jobs.some((j) => j.kind === 'suggest' && active(j))
+  // Bumped to read the photo again when a run has put suggestions on it.
+  const [reload, setReload] = useState(0)
+  const wasSuggesting = useRef(false)
+  useEffect(() => {
+    if (wasSuggesting.current && !suggesting) setReload((n) => n + 1)
+    wasSuggesting.current = suggesting
+  }, [suggesting])
+  // The listed box whose class is being changed.
+  const [editing, setEditing] = useState<number>()
   // What the server has for this image, and the change not yet sent to it.
   const saved = useRef('[]')
   const pending = useRef<{ position: number; boxes: Box[]; done: boolean }>(undefined)
@@ -49,7 +69,6 @@ export function Labeller({ projectId, position }: { projectId: number; position:
     (next: Box[], nextDone: boolean) => {
       saved.current = JSON.stringify(next)
       setBoxes(next)
-      setSuggested(0)
       setDone(nextDone)
       setStatus('Saving…')
       pending.current = { position, boxes: next, done: nextDone }
@@ -61,7 +80,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
 
   const boxesChanged = useCallback(
     (next: Box[]) => {
-      if (JSON.stringify(next) !== saved.current) change(next, next.length > 0)
+      if (JSON.stringify(next) !== saved.current) change(next, next.length > 0 && !next.some((b) => b.suggested))
     },
     [change],
   )
@@ -74,6 +93,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
     let live = true
     setImage(undefined)
     setSelected(undefined)
+    setEditing(undefined)
     setStatus('')
     flush()
       .then(() => api.image(projectId, position))
@@ -82,7 +102,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
         const shown = asShown(found.boxes, found)
         saved.current = JSON.stringify(shown)
         setBoxes(shown)
-        setSuggested(found.boxes.filter((b) => b.suggested).length)
+        setKnown(found.boxes)
         setDone(found.done)
         setImage({ ...found, boxes: shown })
       })
@@ -91,7 +111,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       live = false
       void flush()
     }
-  }, [projectId, position, flush])
+  }, [projectId, position, flush, reload])
 
   const go = useCallback(
     (to: number) => {
@@ -120,19 +140,43 @@ export function Labeller({ projectId, position }: { projectId: number; position:
     if (selected) controls.current?.remove(selected.id)
   }, [selected])
 
+  const tighten = useCallback(
+    (id: string) => {
+      const drawn = controls.current?.boxOf(id)
+      if (!drawn) return
+      setStatus('Tightening…')
+      api.tighten(projectId, position, drawn).then(
+        (found) => {
+          // Not if it has been moved, removed or left behind in the meantime.
+          const now = controls.current?.boxOf(id)
+          if (JSON.stringify(now) !== JSON.stringify(drawn)) return
+          const { x, y, width, height } = found
+          controls.current?.replace(id, { ...drawn, x, y, width, height })
+        },
+        (e: Error) => setStatus(`Not tightened: ${e.message}`),
+      )
+    },
+    [projectId, position],
+  )
+
   useEffect(() => {
     const actions: Record<string, () => void> = {
       Delete: erase,
       Backspace: erase,
+      Escape: () => controls.current?.deselect(),
       ArrowRight: () => go(position + 1),
       d: () => go(position + 1),
       ArrowLeft: () => go(position - 1),
       a: () => go(position - 1),
-      h: () => setDrawing((was) => !was),
+      ' ': () => setPanning(true),
+      t: () => selected && tighten(selected.id),
+      m: () => setHand((on) => !on),
+      e: () => setEnhanced((on) => !on),
     }
     for (let i = 0; i < 9; i++) actions[String(i + 1)] = () => pick(i)
     const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.target instanceof HTMLSelectElement) return
+      if ((e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') || e.ctrlKey || e.metaKey || e.altKey) return
       const action = actions[e.key]
       if (!action) return
       // Before the viewer, which pans and zooms on some of these keys.
@@ -140,15 +184,62 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       e.preventDefault()
       action()
     }
+    // Also when the window loses focus with Space still down.
+    const released = (e: Event) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== ' ') return
+        // A focused button would be pressed.
+        e.preventDefault()
+      }
+      setPanning(false)
+    }
     addEventListener('keydown', key, true)
-    return () => removeEventListener('keydown', key, true)
-  }, [pick, erase, go, position])
+    addEventListener('keyup', released, true)
+    addEventListener('blur', released)
+    return () => {
+      removeEventListener('keydown', key, true)
+      removeEventListener('keyup', released, true)
+      removeEventListener('blur', released)
+    }
+  }, [pick, erase, go, position, selected, tighten])
 
   const colour = useCallback(
     (name: string | undefined) =>
       colours[Math.max(project?.classes.indexOf(name ?? '') ?? 0, 0) % colours.length],
     [project],
   )
+
+  // Do something to the box listed at `index`.
+  const suggested = boxes.filter((b) => b.suggested).length
+
+  const confirm = (box: Box) =>
+    flush()
+      .then(() => api.reviewed(projectId, position, box))
+      .then((found) => {
+        setKnown(found.boxes)
+        return api.project(projectId).then(setProject)
+      })
+      .catch(fail)
+
+  const nextUnsure = () =>
+    flush()
+      .then(() => api.nextUnsure(projectId, position))
+      .then(({ position: next }) => (next === null ? setStatus('Nothing left to review') : go(next)))
+      .catch(fail)
+
+  const withBox = (index: number, action: (controls: Controls, id: string) => void) => {
+    const id = controls.current?.idAt(index)
+    if (controls.current && id) action(controls.current, id)
+  }
+
+  // From the panel. With ✋ on, the view goes to the box as well.
+  const show = (index: number) =>
+    withBox(index, (c, id) => {
+      c.select(id)
+      if (hand) c.centre(id)
+    })
+
+  const suggest = () => api.addJob('suggest', { project_id: projectId }).then(refresh, fail)
 
   async function addClass() {
     const name = prompt('New class name')?.trim()
@@ -163,106 +254,246 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           Projects
         </a>
         <strong>{project?.name}</strong>
-        <span className="text-stone-500">
+        <span className="text-stone-500 dark:text-stone-400">
           {position + 1} / {project?.images} · {project?.done} labelled
         </span>
-        <a className="underline" href={`#/project/${projectId}/model`}>
-          Model
+        <a className="underline" href={`#/models?project=${projectId}`}>
+          Models
         </a>
-        <span className="truncate text-stone-500">{image?.path}</span>
+        <button className={button} disabled={suggesting} onClick={suggest}>
+          {suggesting ? 'Suggesting…' : 'Suggest boxes'}
+        </button>
+        {job && (
+          <a
+            className={`rounded px-2 text-sm ${!worker && active(job) ? 'bg-amber-100 dark:bg-amber-950' : 'bg-stone-200 dark:bg-stone-800'}`}
+            href={`#/jobs/${job.id}`}
+          >
+            {job.kind}: {job.status}
+            {job.status === 'running' && job.message && `, ${job.message}`}
+            {job.status === 'running' && job.progress != null && ` (${Math.round(job.progress * 100)}%)`}
+            {!worker && active(job) && ' (nothing to run it)'}
+          </a>
+        )}
+        <span className="truncate text-stone-500 dark:text-stone-400">{image?.path}</span>
         <span className="ml-auto" role="status">
           {status}
         </span>
       </header>
-      <div className="flex flex-wrap items-center gap-2">
-        {project?.classes.map((name, i) => (
-          <button
-            key={name}
-            className={`${button} ${i === current ? 'ring-2 ring-stone-800' : ''}`}
-            style={{ borderLeft: `6px solid ${colour(name)}` }}
-            onClick={() => pick(i)}
-          >
-            {i < 9 && <kbd className="mr-1 text-stone-500">{i + 1}</kbd>}
-            {name}
+      {/* Classes and controls share a line when both fit; if not, the controls
+          move to their own, together. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {project?.classes.map((name, i) => (
+            <button
+              key={name}
+              className={`${button} relative pt-2 ${i === current ? 'ring-2 ring-stone-800 dark:ring-stone-100' : ''}`}
+              style={{ borderLeft: `6px solid ${colour(name)}` }}
+              onClick={() => pick(i)}
+            >
+              {i < 9 && <kbd className="mr-1 text-stone-500 dark:text-stone-400">{i + 1}</kbd>}
+              {name}
+              <Progress boxes={project.class_boxes[name] ?? 0} className="absolute inset-x-1 top-0.5 h-1" />
+            </button>
+          ))}
+          <button className={button} onClick={addClass}>
+            + class
           </button>
-        ))}
-        <button className={button} onClick={addClass}>
-          + class
-        </button>
-        <span className="ml-auto" />
-        <button className={button} onClick={() => setDrawing(!drawing)}>
-          <kbd className="mr-1 text-stone-500">h</kbd>
-          {drawing ? 'Drawing' : 'Moving the image'}
-        </button>
-        <button className={button} disabled={!selected} onClick={erase}>
-          Delete box
-        </button>
-        <button
-          className={button}
-          disabled={!image || boxes.length > 0 || done}
-          onClick={() => change([], true)}
-        >
-          No objects here
-        </button>
-        <button className={button} disabled={position === 0} onClick={() => go(position - 1)}>
-          ← Previous
-        </button>
-        <button
-          className={button}
-          disabled={!project || position >= project.images - 1}
-          onClick={() => go(position + 1)}
-        >
-          Next →
-        </button>
-        <button className={button} onClick={nextUnlabelled}>
-          Next unlabelled
-        </button>
-      </div>
-      {suggested > 0 && (
-        <div className="flex items-center gap-2 rounded bg-amber-100 px-3 py-1">
-          {suggested} suggested {suggested === 1 ? 'box' : 'boxes'}. Fix or delete any that are
-          wrong, then accept.
-          <button className={`${button} ml-auto`} onClick={() => change(boxes, true)}>
-            Accept
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className={button}
+            disabled={!selected}
+            onClick={() => selected && tighten(selected.id)}
+          >
+            <kbd className="mr-1 text-stone-500 dark:text-stone-400">t</kbd>
+            Tighten box
+          </button>
+          <label className="flex items-center gap-1">
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => {
+                localStorage.setItem('auto-tighten', String(e.target.checked))
+                setAuto(e.target.checked)
+                // Or the arrow keys and Space go to the checkbox.
+                e.target.blur()
+              }}
+            />
+            Tighten as I draw
+          </label>
+          <button className={button} disabled={!selected} onClick={erase}>
+            Delete box
           </button>
           <button
             className={button}
-            onClick={() => {
-              change([], false)
-              setImage((was) => was && { ...was, boxes: [] })
-              setRedrawn((n) => n + 1)
-            }}
+            disabled={!image || boxes.length > 0 || done}
+            onClick={() => change([], true)}
           >
-            Discard
+            No objects here
+          </button>
+          <button className={button} disabled={position === 0} onClick={() => go(position - 1)}>
+            ← Previous
+          </button>
+          <button
+            className={button}
+            disabled={!project || position >= project.images - 1}
+            onClick={() => go(position + 1)}
+          >
+            Next →
+          </button>
+          <button className={button} onClick={nextUnlabelled}>
+            Next unlabelled
+          </button>
+          {!!project?.to_review && (
+            <button className={button} onClick={nextUnsure}>
+              Review unsure ({project.to_review})
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="text-sm text-stone-500 dark:text-stone-400">
+        {selected
+          ? 'Box selected: drag its edges or corners to fit it, t tightens it, a class relabels it. Esc to draw more.'
+          : 'Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).'}
+      </p>
+      {suggested > 0 && (
+        <div className="flex items-center gap-2 rounded bg-amber-100 px-3 py-1 dark:bg-amber-950">
+          {suggested} suggested {suggested === 1 ? 'box' : 'boxes'}, dashed. Accept the right ones
+          with ✓ and fix or delete the rest; the photo isn't labelled until none are left.
+          <button
+            className={`${button} ml-auto`}
+            onClick={() => controls.current?.accept(controls.current.suggestions())}
+          >
+            Accept all
+          </button>
+          <button
+            className={button}
+            onClick={() => controls.current?.suggestions().forEach((id) => controls.current?.remove(id))}
+          >
+            Discard all
           </button>
         </div>
       )}
       <div className="flex min-h-0 grow gap-2">
-        <div className="min-w-0 grow bg-stone-800">
+        <div className="min-w-0 grow bg-stone-800 dark:bg-black">
           {project && image && image.position === position && (
             <Canvas
-              key={`${position}-${redrawn}`}
+              key={position}
               image={image}
               url={api.imageUrl(projectId, image.position)}
-              drawing={drawing}
+              drawing={!panning && !hand}
+              hand={hand}
+              onHand={() => setHand((on) => !on)}
+              enhanced={enhanced}
+              onEnhance={() => setEnhanced((on) => !on)}
+              classes={project.classes}
+              known={known}
               currentClass={project.classes[current]}
               colour={colour}
               onChange={boxesChanged}
               onSelect={setSelected}
+                  onDrawn={(id) => auto && tighten(id)}
               controls={(c) => (controls.current = c)}
             />
           )}
         </div>
-        <ul className="w-44 space-y-1 overflow-auto">
-          {boxes.map((box, i) => (
-            <li key={i} style={{ borderLeft: `6px solid ${colour(box.class_name)}` }} className="bg-white px-2">
-              {box.class_name}{' '}
-              <span className="text-xs text-stone-500">
-                {box.width}×{box.height}
-              </span>
+        <ul className="w-64 space-y-1 overflow-auto">
+          {boxes.map((box, i) => {
+            const about = sameAs(box, known)
+            const score = about?.score
+            const unsure =
+              !box.suggested && score != null && score < REVIEW_BELOW && !about?.reviewed
+            return (
+            <li
+              key={i}
+              style={{
+                borderLeft: `6px ${box.suggested ? 'dashed' : 'solid'} ${colour(box.class_name)}`,
+              }}
+              className={`flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ${selected?.index === i ? 'ring-2 ring-inset ring-stone-800 dark:ring-stone-100' : ''}`}
+            >
+              {editing === i ? (
+                <select
+                  autoFocus
+                  aria-label="Class of this box"
+                  className="min-w-0 grow rounded border border-stone-300 bg-white dark:border-stone-600 dark:bg-stone-800"
+                  value={box.class_name}
+                  onChange={(e) => {
+                    const name = e.target.value
+                    withBox(i, (c, id) => c.setClass(id, name))
+                    setEditing(undefined)
+                  }}
+                  onBlur={() => setEditing(undefined)}
+                  onKeyDown={(e) => e.key === 'Escape' && setEditing(undefined)}
+                >
+                  {project?.classes.map((name) => <option key={name}>{name}</option>)}
+                </select>
+              ) : (
+                <button
+                  className="min-w-0 grow truncate py-1 text-left"
+                  aria-pressed={selected?.index === i}
+                  onClick={() => show(i)}
+                >
+                  {box.class_name}
+                  {box.suggested && '?'}{' '}
+                  <span className="text-xs text-stone-500 dark:text-stone-400">
+                    {box.width}×{box.height}
+                  </span>
+                  {score != null && (
+                    <span
+                      className={`ml-1 text-xs ${unsure ? 'font-semibold text-red-700 dark:text-red-400' : 'text-stone-500 dark:text-stone-400'}`}
+                      title="The model's confidence in this box"
+                    >
+                      {Math.round(score * 100)}%
+                    </span>
+                  )}
+                </button>
+              )}
+              {box.suggested && (
+                <button
+                  className={icon}
+                  title="Accept suggestion"
+                  aria-label={`Accept box ${i + 1}`}
+                  onClick={() => withBox(i, (c, id) => c.accept([id]))}
+                >
+                  ✓
+                </button>
+              )}
+              {unsure && (
+                <button
+                  className={icon}
+                  title="Looks right"
+                  aria-label={`Box ${i + 1} looks right`}
+                  onClick={() => confirm(box)}
+                >
+                  ✓
+                </button>
+              )}
+              <button
+                className={icon}
+                title="Change class"
+                aria-label={`Change the class of box ${i + 1}`}
+                onClick={() => {
+                  show(i)
+                  setEditing(i)
+                }}
+              >
+                ✎
+              </button>
+              <button
+                className={icon}
+                title="Delete box"
+                aria-label={`Delete box ${i + 1}`}
+                onClick={() => {
+                  setEditing(undefined)
+                  withBox(i, (c, id) => c.remove(id))
+                }}
+              >
+                🗑
+              </button>
             </li>
-          ))}
-          {done && boxes.length === 0 && <li className="text-stone-500">No objects</li>}
+            )
+          })}
+          {done && boxes.length === 0 && <li className="text-stone-500 dark:text-stone-400">No objects</li>}
         </ul>
       </div>
     </div>

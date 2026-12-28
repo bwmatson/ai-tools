@@ -1,16 +1,21 @@
 """What each kind of job does. Run in its own process so GPU memory is freed after."""
 
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
 from pydantic import BaseModel
 
 from src import folders
 from src.ml import dataset
 from src.ml.api import Api
-from src.ml.guard import Guard
+from src.ml.gpu import Gpu
+from src.ml.merge import Candidate, confidence
 from src.ml.settings import MlSettings
 from src.models import (
     JOB_PARAMS,
     Box,
-    ImageRecord,
     Job,
     JobKind,
     JobUpdate,
@@ -25,44 +30,63 @@ from src.models import (
 class Context(BaseModel, arbitrary_types_allowed=True):
     settings: MlSettings
     api: Api
-    guard: Guard
+    gpu: Gpu
     job: Job
 
     @property
     def root(self) -> folders.Root:
         return folders.Root(path=self.settings.images_root, excluded=self.settings.excluded)
 
-    def say(self, message: str) -> None:
+    def say(self, message: str, progress: float | None = None) -> None:
         print(message, flush=True)
-        self.api.update_job(self.job.id, JobUpdate(message=message))
+        self.api.update_job(self.job.id, JobUpdate(message=message, progress=progress))
 
 
 def similar(context: Context, params: SimilarParams) -> dict:
     from src.ml.similar import Cache, dinov2, rank
 
-    context.guard.acquire(context.settings.infer_free_mib)
+    context.gpu.acquire(context.settings.infer_free_mib)
     context.say("comparing images")
-    cache = Cache(context.settings.data_dir / "embeddings.sqlite")
-    ranked = rank(context.root, params.folder, params.examples, params.limit, cache, dinov2())
+    cache = Cache(context.root)
+
+    def looked(done: int, of: int) -> None:
+        context.say(f"compared {done} of {of} images", done / of)
+
+    ranked = rank(
+        context.root, params.folder, params.examples, params.limit, cache, dinov2(), looked
+    )
     return {"folder": params.folder, "images": ranked}
 
 
-def _crops(context: Context, images: list[ImageRecord], classes: list[str]) -> dict:
-    """A few boxed examples of each class, cut out of the labelled photos."""
-    from src.ml.examples import EXAMPLES_PER_CLASS, open_upright
+# Low enough that a doubtful box still gets its real confidence.
+SCORE_FLOOR = 0.05
+EPOCH_POLL_SECONDS = 10
+# Photos tried before a whole folder is searched.
+PILOT = 10
 
-    crops: dict[str, list] = {name: [] for name in classes}
-    for image in images:
-        if not image.done:
-            continue
-        picture = None
-        for box in sorted(image.boxes, key=lambda b: -b.width * b.height):
-            if len(crops.get(box.class_name, [None] * 99)) >= EXAMPLES_PER_CLASS:
-                continue
-            picture = picture or open_upright(folders.image_path(context.root, image.path))
-            area = (box.x, box.y, box.x + box.width, box.y + box.height)
-            crops[box.class_name].append(picture.crop(tuple(round(v) for v in area)))
-    return crops
+
+class NothingFoundError(RuntimeError):
+    """The pilot photos got no box, so the rest weren't searched."""
+
+
+def pilot_first(images: list) -> list:
+    """The same photos, led by PILOT of them spread from start to end."""
+    if len(images) <= PILOT:
+        return images
+    lead = [int(i * len(images) / PILOT) for i in range(PILOT)]
+    rest = sorted(set(range(len(images))) - set(lead))
+    return [images[i] for i in lead + rest]
+
+
+def _candidate(box: Box, score: float) -> Candidate:
+    return Candidate(
+        class_name=box.class_name,
+        score=score,
+        x1=box.x,
+        y1=box.y,
+        x2=box.x + box.width,
+        y2=box.y + box.height,
+    )
 
 
 def suggest(context: Context, params: SuggestParams) -> dict:
@@ -72,11 +96,13 @@ def suggest(context: Context, params: SuggestParams) -> dict:
     images = context.api.images(params.project_id)
     # Only photos nobody has touched.
     waiting = [i for i in images if not i.done and all(b.suggested for b in i.boxes)]
-    if not waiting:
-        return {"images": 0, "boxes": 0, "model": "none needed"}
     registry = Registry(context.settings.tracking_uri)
     champion = registry.champion(params.project_id)
-    context.guard.acquire(context.settings.infer_free_mib)
+    # With a champion, people's own boxes get its confidence too.
+    check = [i for i in images if i.done and i.boxes] if champion else []
+    if not waiting and not check:
+        return {"images": 0, "boxes": 0, "model": "none needed"}
+    context.gpu.acquire(context.settings.infer_free_mib)
 
     if champion:
         from src.ml.detector import Detector
@@ -86,28 +112,91 @@ def suggest(context: Context, params: SuggestParams) -> dict:
         used = f"champion (version {champion.version})"
 
         def find(path) -> list[Box]:
-            return [box for box, _ in detector.find(path, params.threshold)]
+            found = detector.find(path, params.threshold)
+            return [box.model_copy(update={"score": score}) for box, score in found]
 
     else:
-        from src.ml.examples import ExampleFinder
+        from src.ml.by_name import NameFinder
 
-        finder = ExampleFinder(project.classes, _crops(context, images, project.classes))
-        used, find = "OWLv2", finder.find
+        used, find = "OWLv2, by class name", NameFinder(project.classes).find
 
     total = boxes = 0
-    for count, image in enumerate(waiting[: params.limit], start=1):
+    searching = pilot_first(waiting[: params.limit])
+    # Suggesting and checking are one run as far as progress goes.
+    searched = len(searching)
+    steps = searched + len(check)
+    hit = False
+    gave_up = None
+    for count, image in enumerate(searching, start=1):
+        if count == PILOT + 1 and not hit:
+            gave_up = (
+                f"no box on any of {PILOT} photos spread across the folder, "
+                f"so the other {searched - PILOT} weren't searched; "
+            ) + (
+                "the model may need more labelled photos"
+                if champion
+                else "try class names that describe what you can see"
+            )
+            break
         try:
             found = find(folders.image_path(context.root, image.path))
         except (OSError, folders.OutsideRoot) as error:
             print(f"skipped {image.path}: {error}")
             continue
         found = [b for b in found if b.class_name in project.classes]
+        hit = hit or bool(found)
         if context.api.suggest(params.project_id, image.position, found):
             total += bool(found)
             boxes += len(found)
-        if count % 10 == 0:
-            context.say(f"{count} of {min(len(waiting), params.limit)} images")
-    return {"images": total, "boxes": boxes, "model": used}
+        if count % 5 == 0 or count == searched:
+            context.say(f"{count} of {searched} images", count / steps)
+    if gave_up and not check:
+        raise NothingFoundError(gave_up)
+    for count, image in enumerate(check, start=1):
+        try:
+            found = detector.find(folders.image_path(context.root, image.path), SCORE_FLOOR)
+        except (OSError, folders.OutsideRoot) as error:
+            print(f"skipped {image.path}: {error}")
+            continue
+        predictions = [_candidate(box, score) for box, score in found]
+        scored = [
+            b.model_copy(update={"score": confidence(_candidate(b, 0), predictions)})
+            for b in image.boxes
+        ]
+        context.api.score(params.project_id, image.position, scored)
+        if count % 10 == 0 or count == len(check):
+            done = (searched + count) / steps
+            context.say(f"checked {count} of {len(check)} labelled images", done)
+    result = {"images": total, "boxes": boxes, "model": used, "checked": len(check)}
+    return result | ({"stopped": gave_up} if gave_up else {})
+
+
+@contextmanager
+def _watching(context: Context, output: Path, epochs: int) -> Iterator[None]:
+    """Report each epoch training finishes, from the metrics it writes."""
+    from src.ml import detector
+
+    finished = threading.Event()
+
+    def watch() -> None:
+        seen = 0
+        while not finished.wait(EPOCH_POLL_SECONDS):
+            try:
+                done = len(detector.epoch_metrics(output))
+                if done > seen:
+                    seen = done
+                    # The last few per cent are the scoring afterwards.
+                    context.say(f"epoch {done} of {epochs} done", 0.95 * min(done / epochs, 1))
+            except Exception as error:  # progress must never end a training run
+                print(f"could not report progress: {error}", flush=True)
+
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    try:
+        yield
+    finally:
+        finished.set()
+        watcher.join()
 
 
 def train_and_register(
@@ -121,9 +210,10 @@ def train_and_register(
     registry = Registry(context.settings.tracking_uri)  # fail now, not after training
     output = data / "runs" / str(context.job.id)
     context.say(f"training on snapshot {snapshot.hash}: {dict(snapshot.counts)}")
-    best = detector.train(snapshot.path, output, settings, data)
+    with _watching(context, output, settings.epochs):
+        best = detector.train(snapshot.path, output, settings, data)
 
-    context.say("scoring")
+    context.say("scoring", 0.95)
     model = detector.Detector(best, snapshot.classes, data)
     final: dict[str, float] = {}
     for split in (dataset.Split.VALID, dataset.Split.TEST):
@@ -151,7 +241,7 @@ def take_snapshot(context: Context, project_id: int) -> dataset.Snapshot:
 
 def train(context: Context, params: TrainJob) -> dict:
     snapshot = take_snapshot(context, params.project_id)
-    context.guard.acquire(context.settings.train_free_mib)
+    context.gpu.acquire(context.settings.train_free_mib)
     return train_and_register(context, params.project_id, params.settings, snapshot)
 
 
@@ -179,5 +269,5 @@ HANDLERS = {
 
 def run(context: Context) -> dict:
     params = JOB_PARAMS[context.job.kind].model_validate(context.job.params)
-    with context.guard.exclusive():
+    with context.gpu.exclusive():
         return HANDLERS[context.job.kind](context, params)

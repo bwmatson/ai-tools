@@ -73,6 +73,7 @@ fi
 docker compose up -d
 
 # object-detector's job worker (GPU work runs on the host, not in a container).
-if ! scripts/object-detector-ml.sh start; then
-  echo "$(date -u +%FT%TZ) ALERT object-detector's worker did not start" >&2
+# A timer starts it only while a job is due.
+if ! scripts/object-detector-ml.sh install-timer; then
+  echo "$(date -u +%FT%TZ) ALERT object-detector's worker timer was not installed" >&2
 fi

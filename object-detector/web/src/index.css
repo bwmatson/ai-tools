@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* The theme is a class on <html>, not the system's setting: see theme.ts. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 html,
 body,
 #root {
@@ -13,7 +16,35 @@ body {
   background: #f3f3f0;
 }
 
+/* Scrollbars, checkboxes and dropdown lists follow too. */
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  color: #ececea;
+  background: #171614;
+}
+
 /* Boxes are stored upright (COCO bbox), so Annotorious's rotate handle is off. */
 .a9s-rotation-handle-group {
   display: none;
+}
+
+/* A model's box that nobody has accepted yet. */
+.suggestion {
+  pointer-events: none;
+  border: 3px dashed;
+}
+
+.suggestion::before {
+  content: attr(data-label);
+  position: absolute;
+  bottom: 100%;
+  left: -3px;
+  padding: 0 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: #fff;
+  background: rgb(0 0 0 / 70%);
 }

@@ -24,18 +24,26 @@ from src.models import (
     Box,
     Classes,
     DatasetFormat,
+    Due,
     ImageRecord,
     Job,
+    JobStatus,
     JobUpdate,
     NewJob,
     NewProject,
     Project,
     SimilarParams,
     Suggestions,
+    Worker,
+    same_box,
 )
 from src.settings import Settings
+from src.tighten import Tightener
 
 SCAN_KEPT_SECONDS = 300
+# An idle worker asks for work every few seconds, and the timer that starts one
+# looks for due jobs every minute.
+WORKER_QUIET_SECONDS = 150
 
 
 def _clamp(box: Box, width: int, height: int) -> Box:
@@ -50,10 +58,22 @@ def _clamp(box: Box, width: int, height: int) -> Box:
     )
 
 
+def _remembered(box: Box, before: list[Box]) -> Box:
+    """The box with the score and review it had, if it hasn't changed."""
+    old = next((b for b in before if same_box(box, b)), None)
+    # Accepting a suggestion is a person looking at it.
+    accepted = bool(old and old.suggested and not box.suggested)
+    return box.model_copy(
+        update={"score": old and old.score, "reviewed": accepted or bool(old and old.reviewed)}
+    )
+
+
 def create_app(settings: Settings, database: Database) -> FastAPI:
     app = FastAPI(title="object-detector")
     excluded = [name.strip().strip("/") for name in settings.excluded_folders.split(",")]
     root = folders.Root(path=settings.images_root, excluded=tuple(filter(None, excluded)))
+
+    tightener = Tightener(settings.sam_dir)
 
     @app.middleware("http")
     async def json_writes_only(request: Request, call_next):
@@ -131,20 +151,35 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     def browse(path: str = "") -> folders.Listing:
         return folders.listing(root, path)
 
+    async def boxed(folder: str) -> list[tuple[str, str]]:
+        async with database.transaction() as db:
+            return await db.images.boxed(folder.strip("/"))
+
+    async def labelled(path: str) -> folders.LabelScan:
+        """What the folder's photos are labelled with: by the files beside them,
+        and by the boxes drawn on them in any project."""
+        found = await asyncio.to_thread(lambda: scan(chosen(path)))
+        return folders.with_boxes(found, await boxed(path))
+
     @app.get("/api/folders/labels")
-    def labels(
+    async def labels(
         path: str = "", source: Annotated[list[str] | None, Query()] = None
     ) -> folders.LabelSummary:
-        return folders.summarise(scan(chosen(path)), source or [])
+        return folders.summarise(await labelled(path), source or [])
+
+    @app.get("/api/folders/classes")
+    async def folder_classes(path: str) -> list[tuple[str, int]]:
+        """The folder's labels, with how many photos carry each."""
+        return folders.summarise(await labelled(path), []).labels
 
     @app.get("/api/folders/images")
-    def folder_images(
+    async def folder_images(
         path: str, label: Annotated[list[str] | None, Query()] = None, limit: int = 200
     ) -> list[str]:
         """Images to pick examples from: one folder's, or every one carrying a label."""
         if label:
-            return folders.select(scan(chosen(path)), label, [])[:limit]
-        return folders.images_in(root, chosen(path))[:limit]
+            return folders.select(await labelled(path), label, [])[:limit]
+        return (await asyncio.to_thread(lambda: folders.images_in(root, chosen(path))))[:limit]
 
     @app.get("/api/thumbnail")
     def thumbnail(path: str) -> Response:
@@ -173,14 +208,15 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
                 folders.image_path(root, p).relative_to(base).as_posix()
                 for p in dict.fromkeys(new.paths)
             ]
-        if new.filter:
-            chosen(new.folder)
-            return folders.select(scan(new.folder), new.filter.labels, new.filter.sources)
         return folders.images_under(root, chosen(new.folder))
 
     @app.post("/api/projects", status_code=201)
     async def create(new: NewProject) -> Project:
-        paths = await asyncio.to_thread(paths_for, new)
+        if new.filter and new.paths is None:
+            found = await labelled(new.folder)
+            paths = folders.select(found, new.filter.labels, new.filter.sources)
+        else:
+            paths = await asyncio.to_thread(paths_for, new)
         if not paths:
             raise HTTPException(422, "no images match")
         async with database.transaction() as db:
@@ -244,6 +280,49 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             await db.images.save(record.id, boxes, False)
             return record.model_copy(update={"boxes": boxes})
 
+    @app.post("/api/projects/{project_id}/images/{position}/tighten")
+    async def tighten(project_id: int, position: int, box: Box) -> Box:
+        """The box fitted to what is in it. Nothing is saved."""
+        if not tightener.available:
+            raise HTTPException(503, "the tightening model is not installed")
+        async with database.transaction() as db:
+            record = await measured(db, project_id, position)
+        source = folders.image_path(root, record.path)
+
+        def run() -> Box:
+            with Image.open(source) as opened:
+                upright = ImageOps.exif_transpose(opened).convert("RGB")
+            return tightener.tighten(upright, _clamp(box, record.width, record.height))
+
+        found = await asyncio.to_thread(run)
+        return _clamp(found, record.width, record.height)
+
+    @app.put("/api/projects/{project_id}/images/{position}/scores")
+    async def score(project_id: int, position: int, scored: Suggestions) -> ImageRecord:
+        """A model's confidence in the boxes already there. Changes nothing else."""
+        async with database.transaction() as db:
+            record = await measured(db, project_id, position)
+            boxes = []
+            for box in record.boxes:
+                found = next((b for b in scored.boxes if same_box(box, b)), None)
+                if found and not box.reviewed:
+                    box = box.model_copy(update={"score": found.score})
+                boxes.append(box)
+            await db.images.save(record.id, boxes, record.done)
+            return record.model_copy(update={"boxes": boxes})
+
+    @app.post("/api/projects/{project_id}/images/{position}/reviewed")
+    async def reviewed(project_id: int, position: int, box: Box) -> ImageRecord:
+        """A person has looked at this box and it stands."""
+        async with database.transaction() as db:
+            record = await measured(db, project_id, position)
+            boxes = [
+                b.model_copy(update={"reviewed": True}) if same_box(b, box) else b
+                for b in record.boxes
+            ]
+            await db.images.save(record.id, boxes, record.done)
+            return record.model_copy(update={"boxes": boxes})
+
     @app.put("/api/projects/{project_id}/images/{position}")
     async def save(project_id: int, position: int, annotations: Annotations) -> ImageRecord:
         async with database.transaction() as db:
@@ -252,13 +331,19 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             unknown = {b.class_name for b in annotations.boxes} - names
             if unknown:
                 raise HTTPException(422, f"unknown class: {', '.join(sorted(unknown))}")
-            # What a person saves is theirs, whoever first drew it.
-            boxes = [
-                _clamp(b, record.width, record.height).model_copy(update={"suggested": False})
-                for b in annotations.boxes
-            ]
-            await db.images.save(record.id, boxes, annotations.done)
-            return record.model_copy(update={"boxes": boxes, "done": annotations.done})
+            # A suggestion stays one until the person accepts it, and a photo
+            # with any left isn't labelled: it is not trained on or exported.
+            boxes = [_clamp(b, record.width, record.height) for b in annotations.boxes]
+            boxes = [_remembered(b, record.boxes) for b in boxes]
+            done = annotations.done and not any(b.suggested for b in boxes)
+            await db.images.save(record.id, boxes, done)
+            return record.model_copy(update={"boxes": boxes, "done": done})
+
+    @app.get("/api/projects/{project_id}/next-unsure")
+    async def next_unsure(project_id: int, after: int = -1) -> dict:
+        async with database.transaction() as db:
+            await project(db, project_id)
+            return {"position": await db.images.next_unsure(project_id, after)}
 
     @app.get("/api/projects/{project_id}/next-unlabelled")
     async def next_unlabelled(project_id: int, after: int = -1) -> dict[str, int | None]:
@@ -320,8 +405,20 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         async with database.transaction() as db:
             return await db.jobs.newest()
 
+    worker_seen: float | None = None
+
+    @app.get("/api/worker")
+    async def worker() -> Worker:
+        async with database.transaction() as db:
+            # A busy worker doesn't ask for work: its job says it is there.
+            busy = any(j.status == JobStatus.RUNNING for j in await db.jobs.newest())
+        asked = worker_seen is not None and time.monotonic() - worker_seen < WORKER_QUIET_SECONDS
+        return Worker(running=busy or asked)
+
     @app.post("/api/jobs/claim")
     async def claim(_: dict) -> Job | None:
+        nonlocal worker_seen
+        worker_seen = time.monotonic()
         async with database.transaction() as db:
             return await db.jobs.claim()
 
@@ -330,6 +427,14 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         if not found:
             raise HTTPException(404, "no such job")
         return found
+
+    @app.get("/api/jobs/due")
+    async def due() -> Due:
+        """What the worker's timer asks before starting one."""
+        nonlocal worker_seen
+        worker_seen = time.monotonic()
+        async with database.transaction() as db:
+            return Due(due=await db.jobs.due())
 
     @app.get("/api/jobs/{job_id}")
     async def job(job_id: int) -> Job:
