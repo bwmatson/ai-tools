@@ -1,5 +1,5 @@
 """Ranking a folder's photos by whether any part of them looks like what was boxed
-on the examples: OWLv2 proposes the parts, DINOv2 compares them."""
+on the examples: one model proposes the parts, another compares them."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -10,17 +10,20 @@ from pydantic import BaseModel, ConfigDict
 
 from src import folders
 from src.ml.similar import BATCH, Cache, open_upright, stamp_of
+from src.ml.vision.interfaces import Corners, ImageEmbedder, RegionProposer
 
-PROPOSER = "google/owlv2-base-patch16-ensemble"
-CACHE_AS = "owlv2-dinov2-regions"
 PROPOSALS = 50
 OVERLAP = 0.7
 MARGIN = 0.05
 
-# x1, y1, x2, y2 in the pixels of the upright photo.
-Corners = tuple[float, float, float, float]
 Propose = Callable[[Image.Image], list[Corners]]
 EmbedImages = Callable[[list[Image.Image]], list[list[float]]]
+
+
+def cache_key(proposer: RegionProposer, embedder: ImageEmbedder) -> str:
+    """A folder's parts are kept under both models' names: another of either
+    proposes or describes them differently."""
+    return f"{proposer.key}-{embedder.key}-regions"
 
 
 class Regions(BaseModel, arbitrary_types_allowed=True):
@@ -49,40 +52,6 @@ def _overlap(a: Corners, b: Corners) -> float:
     shared = width * height
     union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - shared
     return shared / union if union > 0 else 0.0
-
-
-def owlv2_proposals() -> Propose:
-    """The boxes OWLv2 thinks most likely to hold an object, of whatever kind."""
-    import torch
-    from transformers import Owlv2ForObjectDetection, Owlv2Processor
-
-    processor = Owlv2Processor.from_pretrained(PROPOSER)
-    model = Owlv2ForObjectDetection.from_pretrained(PROPOSER).to("cuda").eval()
-
-    def propose(image: Image.Image) -> list[Corners]:
-        pixels = processor(images=image, return_tensors="pt").to("cuda")["pixel_values"]
-        with torch.no_grad():
-            feature_map = model.image_embedder(pixel_values=pixels)[0]
-            features = feature_map.flatten(1, 2)
-            scores = model.objectness_predictor(features)[0]
-            found = model.box_predictor(features, feature_map)[0]
-        # Twice as many as are kept: many of the best overlap.
-        best = scores.topk(min(PROPOSALS * 4, len(scores))).indices
-        # OWLv2 pads pictures to a square before resizing.
-        width, height = image.size
-        side = max(width, height)
-        boxes = [
-            (
-                max((cx - w / 2) * side, 0),
-                max((cy - h / 2) * side, 0),
-                min((cx + w / 2) * side, width),
-                min((cy + h / 2) * side, height),
-            )
-            for cx, cy, w, h in found[best].tolist()
-        ]
-        return distinct(boxes)
-
-    return propose
 
 
 def crop(image: Image.Image, box: Corners) -> Image.Image:
@@ -122,7 +91,7 @@ def regions_of(
         image = open_upright(path)
     except (OSError, folders.OutsideRoot):
         return None
-    boxes = propose(image) or [(0, 0, image.width, image.height)]
+    boxes = distinct(propose(image)) or [(0, 0, image.width, image.height)]
     found = Regions(
         boxes=np.asarray(boxes, dtype=np.float32),
         vectors=embed_crops(image, boxes, embed).astype(np.float16),

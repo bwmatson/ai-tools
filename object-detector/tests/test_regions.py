@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 from src import folders
-from src.ml.regions import CACHE_AS, distinct, mixed, rank_regions
+from src.ml.regions import distinct, mixed, rank_regions
 from src.ml.similar import Cache
 
 
@@ -33,7 +33,7 @@ def test_a_photo_is_found_by_a_part_of_it(tmp_path: Path) -> None:
             "pets",
             {"pets/example.png": [(10, 10, 50, 50)]},
             10,
-            Cache(root, CACHE_AS),
+            Cache(root, "parts"),
             propose,
             lambda images: [colour(i) for i in images],
         )
@@ -42,7 +42,7 @@ def test_a_photo_is_found_by_a_part_of_it(tmp_path: Path) -> None:
     assert [m["path"] for m in found] == ["pets/has.png", "pets/not.png"]
     assert found[0]["box"] == [70, 70, 20, 20]
     assert search() == found and len(proposed) == 2  # the second search was kept
-    assert (tmp_path / f"pets/.embeddings/{CACHE_AS}/has.png.npz").is_file()
+    assert (tmp_path / "pets/.embeddings/parts/has.png.npz").is_file()
 
 
 def test_near_copies_of_a_box_are_dropped_and_two_rankings_weigh_equally() -> None:

@@ -105,7 +105,8 @@ class Detector:
             boxes.append((box, float(found.confidence[index])))
         return boxes
 
-    def evaluate(self, split: Path) -> Score:
+    def evaluate(self, split: Path, thresholds: dict[str, float] | None = None) -> Score:
+        """How it does on a snapshot's split; see `score` for `thresholds`."""
         annotations = json.loads((split / ANNOTATIONS).read_text())
         category = {c["name"]: c["id"] for c in annotations["categories"]}
         predictions = [
@@ -117,5 +118,7 @@ class Detector:
             )
             for image in annotations["images"]
             for box, confidence in self.find(split / image["file_name"], 0.001)
+            # An older model may know a class the project has since dropped.
+            if box.class_name in category
         ]
-        return score(split / ANNOTATIONS, predictions)
+        return score(split / ANNOTATIONS, predictions, thresholds)

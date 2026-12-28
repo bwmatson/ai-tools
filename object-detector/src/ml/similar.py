@@ -1,4 +1,4 @@
-"""Ranking a folder's photos by how much they look like some examples (DINOv2)."""
+"""Ranking a folder's photos by how much they look like some examples (DINO)."""
 
 import logging
 from collections.abc import Callable
@@ -10,7 +10,6 @@ from PIL import Image, ImageOps
 
 from src import folders
 
-MODEL = "facebook/dinov2-base"
 BATCH = 32
 logger = logging.getLogger(__name__)
 
@@ -22,34 +21,18 @@ def open_upright(path: Path) -> Image.Image:
         return ImageOps.exif_transpose(image).convert("RGB")
 
 
-def dinov2() -> Embed:
-    embed = dinov2_images()
+def by_path(embed: Callable[[list[Image.Image]], list[list[float]]]) -> Embed:
     return lambda paths: embed([open_upright(p) for p in paths])
-
-
-def dinov2_images() -> Callable[[list[Image.Image]], list[list[float]]]:
-    import torch
-    from transformers import AutoImageProcessor, AutoModel
-
-    processor = AutoImageProcessor.from_pretrained(MODEL)
-    model = AutoModel.from_pretrained(MODEL).to("cuda").eval()
-
-    def embed(images: list[Image.Image]) -> list[list[float]]:
-        inputs = processor(images=images, return_tensors="pt").to("cuda")
-        with torch.no_grad():
-            vectors = model(**inputs).last_hidden_state[:, 0]
-        return torch.nn.functional.normalize(vectors, dim=-1).cpu().tolist()
-
-    return embed
 
 
 class Cache:
     """One vector per photo, kept in the dataset beside it, in
-    `.embeddings/<model>/<photo name>.npz`; recomputed when the photo changes."""
+    `.embeddings/<model>/<photo name>.npz`; recomputed when the photo changes.
+    `model` is the `key` of what computes them, so two models' are never mixed."""
 
-    def __init__(self, root: folders.Root, model: str = MODEL) -> None:
+    def __init__(self, root: folders.Root, model: str) -> None:
         self.base = root.path.resolve()
-        self.model = model.split("/")[-1]
+        self.model = model
 
     def file(self, key: str) -> Path:
         photo = self.base / key

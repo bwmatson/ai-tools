@@ -108,11 +108,11 @@ a slider drops word matches under it. Results can be sorted, and **Best** caps
 how many are kept, examples included.
 
 Also on the home page, **Find similar**: pick a few example photos and the
-worker ranks the folder by likeness (DINOv2), for you to choose from. The
+worker ranks the folder by likeness (DINO), for you to choose from. The
 examples can be narrowed by class, completed as you type: the labels in the
 files beside the photos, and the classes boxed on them in any project.
 An example with boxes drawn on it (of the classes named, or any) is searched for
-part by part: OWLv2 proposes 50 regions in every photo, DINOv2 compares each with
+part by part: OWLv2 proposes 50 regions in every photo, DINO compares each with
 your boxed crops, scoring a photo by its closest one. Every example is also
 compared as a whole photo, and the two scores, each put in terms of its own
 spread, weigh equally. Each photo's embedding is
@@ -143,6 +143,37 @@ scripts/object-detector-litellm-key.sh         # once, only to tune with local o
 Snapshots are read-only COCO folders under `data/snapshots/`, named by the hash
 of their content; a photo keeps its train/valid/test split, and photos that look
 the same share one. `data/` is on this machine only and not backed up.
+
+**Pretrained models.** Each job has an interface, an enum naming the models that can
+do it, and a setting that picks one (in `.env`). To add a model: a name in the enum
+(`src/models.py`), a class for it in `src/ml/vision/`, and a line in that package's
+table.
+
+| Job | Setting | Models (the first is the default) |
+|---|---|---|
+| Boxes for a class name | `OBJECT_DETECTOR_FINDER` | `owlv2`, `sam3` |
+| Likeness of pictures | `OBJECT_DETECTOR_EMBEDDER` | `dinov2`, `dinov3` |
+| Photos for words | `OBJECT_DETECTOR_MATCHER` | `siglip2` |
+| Parts of a photo | `OBJECT_DETECTOR_PROPOSER` | `owlv2` |
+
+`sam3` and `dinov3` need a Hugging Face account that has accepted their licenses
+([SAM 3](https://huggingface.co/facebook/sam3),
+[DINOv3](https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m)), signed in
+here with `hf auth login`. Another embedder computes a folder's vectors again the
+first time it is searched.
+
+**Measure** before changing a default. This compares models on a project's own
+labels, and changes nothing in it:
+
+```bash
+UV_PROJECT_ENVIRONMENT=$PWD/.venv-od-ml uv run --frozen --package object-detector --extra ml \
+  object-detector-ml benchmark --project 10 --photos 160 \
+  --finder owlv2 --finder sam3 --embedder dinov2 --embedder dinov3
+```
+
+Finders get their thresholds from half the photos and are scored on the other half.
+Photos with a box that came from a suggestion are left out, since they favour the
+model that made it.
 
 **The GPU.** A job holds a lease from shared-infra's
 [gpu-broker](https://github.com/bwmatson/shared-infra) while it runs
@@ -208,3 +239,5 @@ the API to 7730. The unit tests run the repositories and migrations on SQLite;
 `OBJECT_DETECTOR_TEST_URL` (`postgresql+psycopg://…`, never the live database)
 runs the Postgres test (`pytest -m integration`). The `ml` tests that need the
 extra: `uv run --package object-detector --extra ml --with pytest pytest object-detector`.
+
+Ideas for later, and what would make each worth doing: [docs/follow-on.md](docs/follow-on.md).

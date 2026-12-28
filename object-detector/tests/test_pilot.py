@@ -17,7 +17,7 @@ def test_a_search_that_boxes_nothing_in_the_pilot_stops(monkeypatch, tmp_path) -
     searched = []
 
     class Finder:
-        def __init__(self, classes: list[str]) -> None: ...
+        def __init__(self, classes: list[str], finder: str) -> None: ...
 
         def find(self, path):
             searched.append(path)
@@ -38,7 +38,9 @@ def test_a_search_that_boxes_nothing_in_the_pilot_stops(monkeypatch, tmp_path) -
         ),
         root=None,
         gpu=SimpleNamespace(acquire=lambda _: None),
-        settings=SimpleNamespace(tracking_uri="", data_dir=tmp_path, infer_free_mib=0),
+        settings=SimpleNamespace(
+            tracking_uri="", data_dir=tmp_path, infer_free_mib=0, finder="owlv2"
+        ),
         say=lambda *_: None,
     )
 

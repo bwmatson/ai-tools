@@ -5,6 +5,8 @@ from pathlib import Path
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from src.models import Embedder, Finder, Matcher, Proposer
+
 PACKAGE = Path(__file__).resolve().parents[2]  # object-detector/
 # Always blocked, whatever .env says.
 BUILTIN_EXCLUDED = ("wsl", "wslg")
@@ -29,6 +31,12 @@ class MlSettings(BaseSettings):
     )
     gateway_key: SecretStr = Field(SecretStr(""), validation_alias="OBJECT_DETECTOR_LITELLM_KEY")
     claude_model: str = Field("", validation_alias="OBJECT_DETECTOR_CLAUDE_MODEL")
+
+    # Which pretrained model does each job (src/ml/vision).
+    finder: Finder = Field(Finder.OWLV2, validation_alias="OBJECT_DETECTOR_FINDER")
+    embedder: Embedder = Field(Embedder.DINOV2, validation_alias="OBJECT_DETECTOR_EMBEDDER")
+    matcher: Matcher = Field(Matcher.SIGLIP2, validation_alias="OBJECT_DETECTOR_MATCHER")
+    proposer: Proposer = Field(Proposer.OWLV2, validation_alias="OBJECT_DETECTOR_PROPOSER")
 
     # shared-infra's gpu-broker, which grants the GPU's memory.
     broker_url: str = Field("http://127.0.0.1:7040", validation_alias="GPU_BROKER_URL")

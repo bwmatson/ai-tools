@@ -4,33 +4,35 @@ import pytest
 from PIL import Image
 from pydantic import ValidationError
 from src import folders
-from src.ml.by_text import MODEL, rank_text
+from src.ml.by_text import rank_text
 from src.ml.regions import side_by_side
-from src.ml.similar import Cache
+from src.ml.vision.interfaces import TextMatcher
 from src.models import SimilarParams
 
 
 def test_photos_are_ranked_by_how_close_they_are_to_the_words(tmp_path: Path) -> None:
     (tmp_path / "pets").mkdir()
-    for name in ("cat.png", "dog.png"):
-        Image.new("RGB", (8, 8)).save(tmp_path / "pets" / name)
+    for name, colour in (("cat.png", "red"), ("dog.png", "blue")):
+        Image.new("RGB", (8, 8), colour).save(tmp_path / "pets" / name)
     root = folders.Root(path=tmp_path, excluded=())
-    meaning = {"cat.png": [1.0, 0.0], "dog.png": [0.0, 1.0]}
 
-    found = rank_text(
-        root,
-        "pets",
-        "a puppy",
-        10,
-        Cache(root, MODEL),
-        lambda paths: [meaning[p.name] for p in paths],
-        lambda text: [0.2, 0.9],
-        lambda likeness: likeness / 2,
-    )
+    class Colours(TextMatcher):
+        MODEL = "maker/colours"
+
+        def embed(self, images):
+            return [[1.0, 0.0] if i.getpixel((0, 0))[0] else [0.0, 1.0] for i in images]
+
+        def embed_text(self, text):
+            return [0.2, 0.9]
+
+        def probability(self, likeness):
+            return likeness / 2
+
+    found = rank_text(root, "pets", "a puppy", 10, Colours())
 
     assert [m["path"] for m in found] == ["pets/dog.png", "pets/cat.png"]
     assert [m["probability"] for m in found] == [0.45, 0.1]
-    assert (tmp_path / "pets/.embeddings/siglip2-base-patch16-224/cat.png.npz").is_file()
+    assert (tmp_path / "pets/.embeddings/colours/cat.png.npz").is_file()
 
 
 def test_a_search_needs_examples_words_or_both() -> None:
