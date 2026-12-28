@@ -67,6 +67,8 @@ class BoxRow(Base):
     width: Mapped[float] = mapped_column(Double)
     height: Mapped[float] = mapped_column(Double)
     suggested: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    score: Mapped[float | None] = mapped_column(Double)
+    reviewed: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
 
 class JobRow(Base):
@@ -78,4 +80,7 @@ class JobRow(Base):
     status: Mapped[str] = mapped_column(Text, server_default=text("'queued'"))
     message: Mapped[str] = mapped_column(Text, server_default=text("''"))
     result: Mapped[dict | None] = mapped_column(Document)
+    progress: Mapped[float | None] = mapped_column(Double)
+    history: Mapped[list] = mapped_column(Document, server_default=text("'[]'"))
+    not_before: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

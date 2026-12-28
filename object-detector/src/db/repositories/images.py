@@ -4,7 +4,7 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.tables import BoxRow, ImageRow
-from src.models import Box, ImageRecord
+from src.models import REVIEW_BELOW, Box, ImageRecord
 
 BOX_FIELDS = tuple(Box.model_fields)
 
@@ -49,6 +49,20 @@ class ImageRepository:
         boxes = await self._boxes(BoxRow.image_id.in_(select(ImageRow.id).where(*wanted)))
         return [_record(row, boxes.get(row.id, [])) for row in rows]
 
+    async def boxed(self, folder: str) -> list[tuple[str, str]]:
+        """(path, class) for every photo under `folder` with a box of that class that
+        a person accepted, in any project."""
+        query = (
+            select(ImageRow.path, BoxRow.class_name)
+            .join(BoxRow, BoxRow.image_id == ImageRow.id)
+            .where(~BoxRow.suggested)
+            .distinct()
+            .order_by(ImageRow.path)
+        )
+        if folder:
+            query = query.where(ImageRow.path.startswith(f"{folder}/", autoescape=True))
+        return [(path, name) for path, name in await self._session.execute(query)]
+
     async def set_size(self, image_id: int, width: int, height: int) -> None:
         change = update(ImageRow).where(ImageRow.id == image_id)
         await self._session.execute(change.values(width=width, height=height))
@@ -62,6 +76,18 @@ class ImageRepository:
         if boxes:
             rows = [{"image_id": image_id, **box.model_dump()} for box in boxes]
             await self._session.execute(insert(BoxRow), rows)
+
+    async def next_unsure(self, project_id: int, after: int) -> int | None:
+        """The first photo after `after`, wrapping round, with a box to review."""
+        unsure = select(BoxRow.image_id).where(
+            BoxRow.score < REVIEW_BELOW, ~BoxRow.reviewed, ~BoxRow.suggested
+        )
+        return await self._session.scalar(
+            select(ImageRow.position)
+            .where(ImageRow.project_id == project_id, ImageRow.id.in_(unsure))
+            .order_by(ImageRow.position <= after, ImageRow.position)
+            .limit(1)
+        )
 
     async def next_unlabelled(self, project_id: int, after: int) -> int | None:
         """The first position not done after `after`, wrapping round; None if all are."""

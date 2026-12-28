@@ -30,9 +30,11 @@ class MlSettings(BaseSettings):
     gateway_key: SecretStr = Field(SecretStr(""), validation_alias="OBJECT_DETECTOR_LITELLM_KEY")
     claude_model: str = Field("", validation_alias="OBJECT_DETECTOR_CLAUDE_MODEL")
 
-    # The GPU guard.
-    llm_container: str = Field("shared-infra-llm-local-1", validation_alias="LOCAL_LLM_CONTAINER")
-    quiet_seconds: int = Field(300, validation_alias="OBJECT_DETECTOR_QUIET_SECONDS")
+    # shared-infra's gpu-broker, which grants the GPU's memory.
+    broker_url: str = Field("http://127.0.0.1:7040", validation_alias="GPU_BROKER_URL")
+    broker_key: SecretStr = Field(SecretStr(""), validation_alias="GPU_BROKER_API_KEY")
+    # How long a job that found the GPU busy waits before trying again.
+    retry_seconds: int = Field(300, ge=1, validation_alias="OBJECT_DETECTOR_RETRY_SECONDS")
     train_free_mib: int = Field(10000, validation_alias="OBJECT_DETECTOR_TRAIN_FREE_MIB")
     infer_free_mib: int = Field(3500, validation_alias="OBJECT_DETECTOR_INFER_FREE_MIB")
 

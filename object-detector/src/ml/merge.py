@@ -35,6 +35,18 @@ def same_thing(a: Candidate, b: Candidate) -> bool:
     return overlap > MAX_OVERLAP or shared / min(a.area, b.area) > MAX_INSIDE
 
 
+def confidence(wanted: Candidate, predictions: list[Candidate]) -> float:
+    """How sure the model is of `wanted`: its surest prediction of that class
+    mostly over the same place, or nothing."""
+    scores = [0.0]
+    for found in predictions:
+        shared = wanted.shared(found)
+        if found.class_name == wanted.class_name and shared:
+            if shared / (wanted.area + found.area - shared) >= 0.5:
+                scores.append(found.score)
+    return max(scores)
+
+
 def best(candidates: list[Candidate], limit: int) -> list[Candidate]:
     """The highest scoring first, each thing once, whatever class claimed it."""
     kept: list[Candidate] = []

@@ -1,0 +1,176 @@
+import { useEffect, useState } from 'react'
+import { api, type Job, type JobKind, type Project } from '../api.ts'
+import { useJobs } from '../jobs.ts'
+import { GOOD, MINIMUM, readiness } from '../readiness.ts'
+import { withProject } from '../route.ts'
+import { Progress } from './Progress.tsx'
+import { Explained, Fixed } from './Hyperparameters.tsx'
+import { JobRow } from './JobRow.tsx'
+
+const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
+const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-2 py-1'
+
+const summary = (job: Job) => {
+  const result = job.result ?? {}
+  const shown = ['model', 'images', 'boxes', 'version', 'champion', 'dataset', 'valid_map50_95', 'test_map50_95']
+  return shown
+    .filter((key) => ['string', 'number'].includes(typeof result[key]))
+    .map((key) => `${key}: ${typeof result[key] === 'number' ? Number((result[key] as number).toFixed(3)) : result[key]}`)
+    .join(' · ')
+}
+
+// Suggest boxes, train, tune and pick the champion; the worker on this machine does the work.
+export function ProjectModel({ projectId }: { projectId: number }) {
+  const [project, setProject] = useState<Project>()
+  const { jobs, worker, refresh } = useJobs(projectId)
+  const [error, setError] = useState('')
+  const [epochs, setEpochs] = useState(30)
+  const [variant, setVariant] = useState('medium')
+  const [backend, setBackend] = useState('claude')
+  const [steps, setSteps] = useState(4)
+
+  useEffect(() => {
+    api.project(projectId).then(setProject, (e: Error) => setError(e.message))
+  }, [projectId])
+
+  const start = (kind: JobKind, params: object) => {
+    setError('')
+    api.addJob(kind, { project_id: projectId, ...params }).then(refresh, (e: Error) => setError(e.message))
+  }
+
+  return (
+    <div className="space-y-6">
+      <p>
+        <a className="underline" href={`#/project/${projectId}/0`}>
+          Label {project?.name}
+        </a>
+        <span className="text-stone-500 dark:text-stone-400">
+          {' '}
+          {project?.done} of {project?.images} labelled
+        </span>
+      </p>
+      {error && <p className="rounded bg-red-100 dark:bg-red-950 p-2 text-red-800 dark:text-red-200">{error}</p>}
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">
+          Jobs{' '}
+          <a className="text-sm font-normal underline" href={withProject('#/jobs', projectId)}>
+            all jobs
+          </a>
+        </h2>
+        {!worker && (
+          <p role="alert" className="rounded bg-amber-100 p-2 dark:bg-amber-950">
+            Nothing is watching for jobs, so queued ones wait. Set up the timer on this
+            machine: <code>scripts/object-detector-ml.sh install-timer</code>
+          </p>
+        )}
+        {jobs.length === 0 && <p className="text-stone-500 dark:text-stone-400">None yet.</p>}
+        <ul className="max-h-64 space-y-1 overflow-auto">
+          {jobs.map((job) => (
+            <JobRow key={job.id} job={job}>
+              <span className="text-sm">{summary(job)}</span>
+              {typeof job.result?.version === 'string' && (
+                <button
+                  className={`${button} ml-auto`}
+                  onClick={() => start('promote', { version: job.result?.version })}
+                >
+                  Make champion
+                </button>
+              )}
+            </JobRow>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Labelled boxes</h2>
+        <p className="text-stone-500 dark:text-stone-400">
+          Aim for at least {MINIMUM} boxes of each class (the mark), {GOOD} for good results. A
+          guide, not a limit. Only boxes on labelled photos count.
+        </p>
+        <ul className="space-y-2">
+          {project?.classes.map((name) => {
+            const count = project.class_boxes[name] ?? 0
+            return (
+              <li key={name} className="grid grid-cols-[6rem_1fr_19rem] items-center gap-3">
+                <span className="truncate">{name}</span>
+                <Progress boxes={count} className="h-3" />
+                <span className="text-sm">
+                  {count} · {readiness(count).text}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Suggest boxes</h2>
+        <p className="text-stone-500 dark:text-stone-400">
+          On unlabelled photos, with the champion model, or before there is one by searching for each
+          class by its name.
+        </p>
+        <button className={button} onClick={() => start('suggest', {})}>
+          Suggest boxes
+        </button>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Train</h2>
+        <p className="text-stone-500 dark:text-stone-400">
+          Stops the local LLM for the run if the GPU is needed, and only after 5 quiet minutes.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label>
+            Size{' '}
+            <select className={`${input} w-28`} value={variant} onChange={(e) => setVariant(e.target.value)}>
+              <option>nano</option>
+              <option>small</option>
+              <option>medium</option>
+            </select>
+          </label>
+          <label>
+            Epochs{' '}
+            <input className={`${input} w-24`} type="number" min={1} max={300} value={epochs} onChange={(e) => setEpochs(Number(e.target.value))} />
+          </label>
+          <button className={button} onClick={() => start('train', { settings: { variant, epochs } })}>
+            Train
+          </button>
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">Tune with AIDE</h2>
+        <p className="text-stone-500 dark:text-stone-400">
+          A model tries training settings, then the best ones are trained and registered.
+        </p>
+        <details>
+          <summary className="cursor-pointer underline">What it can change</summary>
+          <Explained />
+        </details>
+        <details>
+          <summary className="cursor-pointer underline">What stays fixed, training or tuning</summary>
+          <Fixed />
+        </details>
+        <div className="flex flex-wrap items-center gap-2">
+          <label>
+            Ask{' '}
+            <select className={`${input} w-28`} value={backend} onChange={(e) => setBackend(e.target.value)}>
+              <option value="claude">claude -p</option>
+              <option value="local">local LLM</option>
+              <option value="modal">Modal</option>
+            </select>
+          </label>
+          <label>
+            Trials{' '}
+            <input className={`${input} w-24`} type="number" min={1} max={30} value={steps} onChange={(e) => setSteps(Number(e.target.value))} />
+          </label>
+          <button className={button} onClick={() => start('tune', { backend, steps })}>
+            Tune
+          </button>
+        </div>
+      </section>
+
+    </div>
+  )
+}

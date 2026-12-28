@@ -1,19 +1,25 @@
 """Ranking a folder's photos by how much they look like some examples (DINOv2)."""
 
-import sqlite3
-from array import array
+import logging
 from collections.abc import Callable
 from pathlib import Path
+from zipfile import BadZipFile
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageOps
 
 from src import folders
-from src.ml.examples import open_upright
 
 MODEL = "facebook/dinov2-base"
 BATCH = 32
+logger = logging.getLogger(__name__)
 
 Embed = Callable[[list[Path]], list[list[float]]]
+
+
+def open_upright(path: Path) -> Image.Image:
+    with Image.open(path) as image:
+        return ImageOps.exif_transpose(image).convert("RGB")
 
 
 def dinov2() -> Embed:
@@ -38,30 +44,44 @@ def dinov2_images() -> Callable[[list[Image.Image]], list[list[float]]]:
 
 
 class Cache:
-    """One vector per file, recomputed when the file changes."""
+    """One vector per photo, kept in the dataset beside it, in
+    `.embeddings/<model>/<photo name>.npz`; recomputed when the photo changes."""
 
-    def __init__(self, path: Path) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(path)
-        self.db.execute(
-            "create table if not exists vectors (key text primary key, stamp text, data blob)"
-        )
+    def __init__(self, root: folders.Root, model: str = MODEL) -> None:
+        self.base = root.path.resolve()
+        self.model = model.split("/")[-1]
+
+    def file(self, key: str) -> Path:
+        photo = self.base / key
+        return photo.parent / ".embeddings" / self.model / f"{photo.name}.npz"
 
     def get(self, key: str, stamp: str) -> list[float] | None:
-        row = self.db.execute(
-            "select data from vectors where key = ? and stamp = ?", (key, stamp)
-        ).fetchone()
-        return array("f", row[0]).tolist() if row else None
+        try:
+            with np.load(self.file(key)) as kept:
+                return kept["vector"].tolist() if str(kept["stamp"]) == stamp else None
+        except (OSError, ValueError, KeyError, BadZipFile):
+            return None
 
     def put(self, key: str, stamp: str, vector: list[float]) -> None:
-        self.db.execute(
-            "insert or replace into vectors values (?, ?, ?)",
-            (key, stamp, array("f", vector).tobytes()),
-        )
-        self.db.commit()
+        """A folder that can't be written to only means computing it again."""
+        path = self.file(key)
+        partial = path.with_suffix(".partial")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with partial.open("wb") as out:
+                np.savez(out, vector=np.asarray(vector, dtype=np.float32), stamp=stamp)
+            partial.replace(path)
+        except OSError as error:
+            logger.warning("not keeping the embedding of %s: %s", key, error)
 
 
-def vectors(root: folders.Root, paths: list[str], cache: Cache, embed: Embed) -> dict:
+def vectors(
+    root: folders.Root,
+    paths: list[str],
+    cache: Cache,
+    embed: Embed,
+    looked: Callable[[int, int], None] | None = None,
+) -> dict:
     found: dict[str, list[float]] = {}
     missing: list[tuple[str, str, Path]] = []
     for relative in paths:
@@ -89,12 +109,19 @@ def vectors(root: folders.Root, paths: list[str], cache: Cache, embed: Embed) ->
         for (relative, stamp, _), vector in zip(batch, results, strict=True):
             cache.put(relative, stamp, vector)
             found[relative] = vector
-        print(f"looked at {min(start + BATCH, len(missing))} of {len(missing)} new images")
+        if looked:
+            looked(min(start + BATCH, len(missing)), len(missing))
     return found
 
 
 def rank(
-    root: folders.Root, folder: str, examples: list[str], limit: int, cache: Cache, embed: Embed
+    root: folders.Root,
+    folder: str,
+    examples: list[str],
+    limit: int,
+    cache: Cache,
+    embed: Embed,
+    looked: Callable[[int, int], None] | None = None,
 ) -> list[dict]:
     """The folder's images, most like any example first. Examples are left out."""
     wanted = vectors(root, examples, cache, embed)
@@ -103,6 +130,6 @@ def rank(
     candidates = [p for p in folders.images_under(root, folder) if p not in set(examples)]
     scored = [
         (max(sum(a * b for a, b in zip(vector, w, strict=True)) for w in wanted.values()), path)
-        for path, vector in vectors(root, candidates, cache, embed).items()
+        for path, vector in vectors(root, candidates, cache, embed, looked).items()
     ]
     return [{"path": p, "score": round(s, 4)} for s, p in sorted(scored, reverse=True)[:limit]]

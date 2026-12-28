@@ -16,6 +16,10 @@ class Box(BaseModel):
     height: float = Field(gt=0)
     # Proposed by a model and not yet accepted by a person.
     suggested: bool = False
+    # How sure the model is of this box, when one has looked at it.
+    score: float | None = Field(default=None, ge=0, le=1)
+    # A person has looked at it despite a low score.
+    reviewed: bool = False
 
 
 def _clean_classes(classes: list[str]) -> list[str]:
@@ -58,6 +62,10 @@ class Project(BaseModel):
     classes: list[str]
     images: int
     done: int
+    # Boxes of each class on labelled photos: what a training run learns from.
+    class_boxes: dict[str, int] = {}
+    # Boxes the model is unsure of that no person has looked at since.
+    to_review: int = 0
 
 
 class ImageRecord(BaseModel):
@@ -171,10 +179,47 @@ class NewJob(BaseModel):
     params: dict
 
 
+# The most of a job's history that is kept.
+HISTORY_KEPT = 500
+
+
+class JobEvent(BaseModel):
+    at: datetime
+    message: str
+    progress: float | None = None
+
+
 class JobUpdate(BaseModel):
     status: JobStatus | None = None
     message: str | None = None
     result: dict | None = None
+    # With a status of queued: not to be run again before this long.
+    retry_after_seconds: int | None = Field(default=None, ge=1)
+    # How much of the job is done, when it can tell.
+    progress: float | None = Field(default=None, ge=0, le=1)
+
+
+class Due(BaseModel):
+    """How many queued jobs may run now."""
+
+    due: int
+
+
+# A box scored below this is worth a second look.
+REVIEW_BELOW = 0.5
+
+
+def same_box(a: Box, b: Box) -> bool:
+    """The same class in the same place, give or take the web app's rounding."""
+    return a.class_name == b.class_name and all(
+        abs(getattr(a, side) - getattr(b, side)) <= 1.5 for side in ("x", "y", "width", "height")
+    )
+
+
+class Worker(BaseModel):
+    """Whether anything is there to run queued jobs."""
+
+    running: bool
 
 
 class Job(BaseModel):
@@ -185,3 +230,8 @@ class Job(BaseModel):
     message: str = ""
     result: dict | None = None
     created_at: datetime
+    # A job put back to wait for the GPU.
+    not_before: datetime | None = None
+    progress: float | None = None
+    # Left out of the list of jobs.
+    history: list[JobEvent] = []

@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { api, type LabelSummary, type Listing, type Project } from '../api.ts'
 import { Similar } from './Similar.tsx'
 
-const button = 'rounded border border-stone-300 bg-white px-3 py-1 hover:bg-stone-50 disabled:opacity-40'
-const primary = 'rounded bg-stone-800 px-3 py-1 text-white disabled:opacity-40'
-const input = 'rounded border border-stone-300 bg-white px-2 py-1'
+const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
+const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
+const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-2 py-1'
 
 const toggle = (list: string[], item: string) =>
   list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
@@ -83,24 +83,24 @@ export function Home() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 p-6">
-      {error && <p className="rounded bg-red-100 p-2 text-red-800">{error}</p>}
+      {error && <p className="rounded bg-red-100 dark:bg-red-950 p-2 text-red-800 dark:text-red-200">{error}</p>}
 
       <section>
         <h2 className="mb-2 text-lg font-semibold">Projects</h2>
-        {projects.length === 0 && <p className="text-stone-500">None yet.</p>}
+        {projects.length === 0 && <p className="text-stone-500 dark:text-stone-400">None yet.</p>}
         <ul className="space-y-1">
           {projects.map((p) => (
             <li key={p.id} className="flex items-center gap-3">
               <a className="font-medium underline" href={`#/project/${p.id}/0`}>
                 {p.name}
               </a>
-              <span className="text-stone-500">
+              <span className="text-stone-500 dark:text-stone-400">
                 {p.done} of {p.images} labelled
               </span>
-              <a className="ml-auto underline" href={`#/project/${p.id}/model`}>
-                Model
+              <a className="ml-auto underline" href={`#/models?project=${p.id}`}>
+                Models
               </a>
-              <span className="text-stone-500">Export</span>
+              <span className="text-stone-500 dark:text-stone-400">Export</span>
               <a className="underline" href={api.datasetUrl(p.id, 'coco')}>
                 COCO
               </a>
@@ -139,7 +139,7 @@ export function Home() {
               </span>
             ))}
             {listing && path && (
-              <span className="text-stone-500"> ({listing.images} images here)</span>
+              <span className="text-stone-500 dark:text-stone-400"> ({listing.images} images here)</span>
             )}
           </p>
           <div className="flex max-h-40 flex-wrap gap-2 overflow-auto">
@@ -179,7 +179,7 @@ export function Home() {
         {mode === 'labels' && busy && !summary && <p>Reading label files…</p>}
         {mode === 'labels' && summary && (
           <div className="space-y-2">
-            <p className="text-stone-500">
+            <p className="text-stone-500 dark:text-stone-400">
               {summary.with_labels} of {summary.images} images have labels
               {summary.unreadable > 0 && `; ${summary.unreadable} label files could not be read`}.
             </p>
@@ -196,7 +196,7 @@ export function Home() {
                     {source || '(none)'}
                   </label>
                 ))}
-                <span className="text-stone-500">none ticked means all</span>
+                <span className="text-stone-500 dark:text-stone-400">none ticked means all</span>
               </div>
             )}
             <input

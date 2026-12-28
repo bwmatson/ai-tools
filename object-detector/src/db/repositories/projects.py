@@ -4,7 +4,7 @@ from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.tables import BoxRow, ImageRow, ProjectRow
-from src.models import Project
+from src.models import REVIEW_BELOW, Project
 
 COUNTED = (
     select(
@@ -27,12 +27,42 @@ class ProjectRepository:
     async def all(self) -> list[Project]:
         newest = COUNTED.order_by(ProjectRow.created_at.desc(), ProjectRow.id.desc())
         rows = await self._session.execute(newest)
-        return [Project.model_validate(row._asdict()) for row in rows]
+        projects = [Project.model_validate(row._asdict()) for row in rows]
+        return await self._with_boxes(projects)
 
     async def get(self, project_id: int) -> Project | None:
         rows = await self._session.execute(COUNTED.where(ProjectRow.id == project_id))
         row = rows.first()
-        return Project.model_validate(row._asdict()) if row else None
+        if not row:
+            return None
+        return (await self._with_boxes([Project.model_validate(row._asdict())]))[0]
+
+    async def _with_boxes(self, projects: list[Project]) -> list[Project]:
+        counts = (
+            select(ImageRow.project_id, BoxRow.class_name, func.count())
+            .join(BoxRow, BoxRow.image_id == ImageRow.id)
+            .where(ImageRow.done, ImageRow.project_id.in_([p.id for p in projects]))
+            .group_by(ImageRow.project_id, BoxRow.class_name)
+        )
+        found: dict[int, dict[str, int]] = {p.id: {} for p in projects}
+        for project_id, class_name, number in await self._session.execute(counts):
+            found[project_id][class_name] = number
+        unsure = (
+            select(ImageRow.project_id, func.count())
+            .join(BoxRow, BoxRow.image_id == ImageRow.id)
+            .where(
+                BoxRow.score < REVIEW_BELOW,
+                ~BoxRow.suggested,
+                ~BoxRow.reviewed,
+                ImageRow.project_id.in_(found.keys()),
+            )
+            .group_by(ImageRow.project_id)
+        )
+        to_review = dict((await self._session.execute(unsure)).all())
+        return [
+            p.model_copy(update={"class_boxes": found[p.id], "to_review": to_review.get(p.id, 0)})
+            for p in projects
+        ]
 
     async def create(self, name: str, folder: str, classes: list[str], paths: list[str]) -> Project:
         row = ProjectRow(name=name, folder=folder, classes=classes)

@@ -10,7 +10,7 @@ from src.ml.tune import backends, sandbox
 from src.models import Backend, TrainParams, TuneParams
 
 PROVIDER = "object-detector"
-# The quiet wait before retaking the GPU between rounds of a local run.
+# How long the LLM must have been idle before retaking the GPU between rounds of a local run.
 BETWEEN_ROUNDS_QUIET = 30
 
 TASK = """Find the training settings that give an RF-DETR object detector the highest
@@ -30,6 +30,14 @@ Do not load data, write a model, install anything or write a submission file.
 The metric is computed outside your script; higher is better."""
 
 
+def summary(trial: sandbox.Trial) -> str:
+    """One line for the job's page, while the run is still going."""
+    if trial.score is None or trial.settings is None:
+        return f"failed: {trial.error}"[:500]
+    used = ", ".join(f"{name} {value}" for name, value in trial.settings.model_dump().items())
+    return f"scored {trial.score:.3f} with {used}"
+
+
 def _agent(context: Context, params: TuneParams, task: str, work):
     import aide.backend
     from aide.agent import Agent
@@ -37,7 +45,7 @@ def _agent(context: Context, params: TuneParams, task: str, work):
 
     def query(system_message, user_message, func_spec=None, **_):
         if params.backend == Backend.LOCAL:
-            context.guard.release()  # the model writing the scripts is on this GPU
+            context.gpu.wait_for_llm()  # the model writing the scripts is on this GPU
         prompt = "\n\n".join(filter(None, [system_message, user_message]))
         started = time.monotonic()
         schema = func_spec.json_schema if func_spec else None
@@ -87,8 +95,12 @@ def search(context: Context, params: TuneParams, snapshot: dataset.Snapshot) -> 
 
     def execute(code: str, reset_session: bool = True) -> ExecutionResult:
         quiet = BETWEEN_ROUNDS_QUIET if trials else None
-        context.guard.acquire(context.settings.train_free_mib, quiet)
-        context.say(f"trial {len(trials) + 1} of {params.steps} is training")
+        context.gpu.acquire(context.settings.train_free_mib, quiet_seconds=quiet)
+        # The final training run counts as one step more than the trials.
+        context.say(
+            f"trial {len(trials) + 1} of {params.steps} is training",
+            len(trials) / (params.steps + 1),
+        )
         trial = sandbox.run(
             code,
             snapshot,
@@ -98,6 +110,7 @@ def search(context: Context, params: TuneParams, snapshot: dataset.Snapshot) -> 
             f"{os.getuid()}:{os.getgid()}",
         )
         trials.append(trial)
+        context.say(f"trial {len(trials)} {summary(trial)}")
         verdict = (
             f"\nValidation mAP50-95 (computed by the harness): {trial.score:.4f}"
             if trial.score is not None
@@ -138,6 +151,6 @@ def tune(context: Context, params: TuneParams) -> dict:
     best = max(scored, key=lambda t: t["score"])
     settings = TrainParams.model_validate(best["settings"])
     context.say(f"best trial scored {best['score']:.4f}; training with its settings")
-    context.guard.acquire(context.settings.train_free_mib, BETWEEN_ROUNDS_QUIET)
+    context.gpu.acquire(context.settings.train_free_mib, quiet_seconds=BETWEEN_ROUNDS_QUIET)
     result = train_and_register(context, params.project_id, settings, snapshot)
     return {**result, "trials": trials, "settings": best["settings"]}

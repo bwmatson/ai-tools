@@ -11,6 +11,8 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.0.52",
     "alembic>=1.20.1",
     "pillow>=11",
+    "numpy>=2",
+    "onnxruntime>=1.20",
 ]
 
 # What the worker on this machine needs (src/ml): training, inference and tuning.

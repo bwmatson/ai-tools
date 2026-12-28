@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { asShown, hit, toAnnotation, toBoxes } from './boxes.ts'
+import { describe, expect, it, test } from 'vitest'
+import { asShown, hit, toAnnotation, toBoxes, accepted, withClass } from './boxes.ts'
 
 const image = { width: 100, height: 50 }
 const box = { class_name: 'cat', x: 10, y: 10, width: 20, height: 10 }
@@ -32,9 +32,19 @@ describe('boxes', () => {
   })
 })
 
-it("reads a model's box as the canvas would report it, without its mark", () => {
+it("reads a model's box as the canvas would report it, mark included", () => {
   const found = { class_name: 'cat', x: 10.4, y: 5.6, width: 20.2, height: 10, suggested: true }
   expect(asShown([found], { width: 100, height: 100 })).toEqual([
-    { class_name: 'cat', x: 10, y: 6, width: 21, height: 10 },
+    { class_name: 'cat', x: 10, y: 6, width: 21, height: 10, suggested: true },
   ])
+})
+
+test('a suggestion stays one through changes until accepted', () => {
+  const found = { class_name: 'cat', x: 1, y: 2, width: 30, height: 20, suggested: true }
+  const size = { width: 100, height: 100 }
+
+  const relabelled = withClass(toAnnotation(found, 'a'), 'dog')
+
+  expect(toBoxes([relabelled], size, '')).toEqual([{ ...found, class_name: 'dog' }])
+  expect(toBoxes([accepted(relabelled)], size, '')[0].suggested).toBeUndefined()
 })
