@@ -22,6 +22,7 @@ from src.models import (
     Job,
     JobKind,
     JobUpdate,
+    PrioritiseParams,
     Project,
     PromoteParams,
     SimilarParams,
@@ -154,7 +155,11 @@ def to_search(images: list[ImageRecord], by: str) -> list[ImageRecord]:
         for i in images
         if not i.done and all(b.suggested for b in i.boxes) and i.suggested_by != by
     ]
-    return sorted(waiting, key=lambda i: bool(i.suggested_by or i.boxes))
+    # Within those, the order a person labels in, where one has been worked out.
+    return sorted(
+        waiting,
+        key=lambda i: (bool(i.suggested_by or i.boxes), i.priority is None, i.priority or 0),
+    )
 
 
 def _source(
@@ -424,7 +429,60 @@ def tune(context: Context, params: BaseModel) -> dict:
     return run_tune(context, params)
 
 
+def prioritise(context: Context, params: PrioritiseParams) -> dict:
+    """Order the unlabelled photos by how much labelling each would teach a model."""
+    from src.ml.priority import doubt, order
+    from src.ml.registry import Registry
+    from src.ml.similar import Cache, by_path, vectors
+
+    project = context.api.project(params.project_id)
+    images = context.api.images(params.project_id)
+    waiting = {i.path: i for i in images if not i.done}
+    if not waiting:
+        return {"ordered": 0, "by": "every photo is labelled"}
+    registry = Registry(context.settings.tracking_uri)
+    champion = registry.champion(params.project_id)
+    context.gpu.acquire(context.settings.infer_free_mib)
+
+    embedder = vision.embedder(context.settings.embedder)
+    # Two halves of the work when there is a champion to ask as well.
+    share = 0.5 if champion else 1.0
+
+    def looked(done: int, of: int) -> None:
+        context.say(f"looked at {done} of {of} images", share * done / of)
+
+    paths = [i.path for i in images]
+    cache = Cache(context.root, embedder.key)
+    seen = vectors(context.root, paths, cache, by_path(embedder.embed), looked)
+    doubts = None
+    if champion:
+        source = _source(context, project, SuggestParams(project_id=project.id), registry, champion)
+        doubts = {}
+        for count, path in enumerate(waiting, start=1):
+            try:
+                found = source.detector.find(folders.image_path(context.root, path), SCORE_FLOOR)
+                doubts[path] = doubt(found, source.usual)
+            except (OSError, folders.OutsideRoot) as error:
+                print(f"skipped {path}: {error}")
+            if count % 10 == 0 or count == len(waiting):
+                done = share + (1 - share) * count / len(waiting)
+                context.say(f"asked the champion about {count} of {len(waiting)} images", done)
+    ordered = order(
+        {path: seen[path] for path in waiting if path in seen},
+        [vector for path, vector in seen.items() if path not in waiting],
+        doubts,
+    )
+    # One that couldn't be read comes last.
+    ordered += [path for path in waiting if path not in seen]
+    context.api.prioritise(params.project_id, [waiting[path].position for path in ordered])
+    by = "how different they are from the labelled ones"
+    if champion:
+        by = f"how unsure the champion (version {champion.version}) is, then {by}"
+    return {"ordered": len(ordered), "by": by}
+
+
 HANDLERS = {
+    JobKind.PRIORITISE: prioritise,
     JobKind.SIMILAR: similar,
     JobKind.SUGGEST: suggest,
     JobKind.TRAIN: train,

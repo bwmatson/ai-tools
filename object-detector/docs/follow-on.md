@@ -3,6 +3,29 @@
 Ideas left out of the auto-labelling work of December 2026, and what would make
 each worth doing. Measure first: `object-detector-ml benchmark` (README, *Measure*).
 
+## First: finish comparing the models
+
+SAM 3 and DINOv3 are built in but have not been run with their real weights: this
+machine wasn't signed in to Hugging Face. Accept both licenses, `hf auth login`, and
+run the benchmark (README, *Measure*). Switch a default only if the new model does
+better there and fits on the GPU beside whatever else needs it.
+
+What there is to beat, on 160 of project 10's aquarium photos (December 2026):
+
+| | Result |
+|---|---|
+| OWLv2, one threshold (0.35) | F1 0.587, mAP50 0.51, 0.13 s a photo, 0.9 GB |
+| OWLv2, a threshold for each class | F1 0.594 |
+| DINOv2 | 82% of an object's 10 nearest neighbours are of its class |
+
+Overlap rules and thresholds moved F1 by about 0.01, so a better model or better
+descriptions are where the gain is. For scale, RF-DETR nano trained for 10 epochs on
+142 of these photos reached mAP50 0.85, though on only 14 test photos: train early,
+and let the champion suggest the rest.
+
+Also unmeasured: whether **Choose what to label next** gets to a good model with
+fewer labels than folder order does.
+
 ## Accept confident boxes automatically
 
 Boxes above a high confidence would be accepted without a person looking.
@@ -38,7 +61,7 @@ the model that didn't learn from it.
 
 Open up RF-DETR's augmentation, early stopping and resolution to people and tuning.
 
-- **Why it waits:** no model has been trained on a real project yet, so there is
-  nothing to improve on, and each new setting makes tuning's search larger.
+- **Why it waits:** only short test runs have been made on real photos, so there is
+  no settled model to improve on, and each new setting makes tuning's search larger.
 - **Worth doing when:** the per-class table shows training scores well above test
   scores (add augmentation), or small objects doing worst (raise the resolution).

@@ -13,7 +13,7 @@ import { JobProgress } from './JobProgress.tsx'
 
 const heading = 'text-lg font-semibold'
 const muted = 'text-stone-500 dark:text-stone-400'
-const KINDS = ['suggest', 'train', 'tune', 'promote', 'similar']
+const KINDS = ['suggest', 'train', 'tune', 'promote', 'prioritise', 'similar']
 
 // Asks again every few seconds.
 function usePolled<T>(load: () => Promise<T>, key: string) {

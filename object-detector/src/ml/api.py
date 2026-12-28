@@ -46,6 +46,10 @@ class Api:
             json={"findings": [finding.model_dump(mode="json") for finding in findings]},
         )
 
+    def prioritise(self, project_id: int, positions: list[int]) -> None:
+        url = f"/api/projects/{project_id}/priorities"
+        self._send("PUT", url, json={"positions": positions})
+
     def claim(self) -> Job | None:
         found = self._send("POST", "/api/jobs/claim", json={}).json()
         return Job.model_validate(found) if found else None

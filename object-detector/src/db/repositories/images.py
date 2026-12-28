@@ -23,6 +23,7 @@ def _record(row: ImageRow, boxes: list[Box], findings: list[Finding]) -> ImageRe
         boxes=boxes,
         suggested_by=row.suggested_by,
         findings=findings,
+        priority=row.priority,
     )
 
 
@@ -165,10 +166,40 @@ class ImageRepository:
         )
 
     async def next_unlabelled(self, project_id: int, after: int) -> int | None:
-        """The first position not done after `after`, wrapping round; None if all are."""
+        """The next photo not done after `after`, wrapping round; None if all are. By
+        priority where photos have one, else by position."""
+        reached = await self._session.scalar(
+            select(ImageRow.priority).where(
+                ImageRow.project_id == project_id, ImageRow.position == after
+            )
+        )
+        ranked = [] if reached is None else [ImageRow.priority <= reached]
         return await self._session.scalar(
             select(ImageRow.position)
             .where(ImageRow.project_id == project_id, ~ImageRow.done)
-            .order_by(ImageRow.position <= after, ImageRow.position)
+            .order_by(
+                ImageRow.priority.is_(None),
+                *ranked,
+                ImageRow.priority,
+                ImageRow.position <= after,
+                ImageRow.position,
+            )
             .limit(1)
         )
+
+    async def set_priorities(self, project_id: int, positions: list[int]) -> None:
+        """Replace the project's order. Positions it doesn't have are ignored."""
+        rows = await self._session.execute(
+            select(ImageRow.position, ImageRow.id).where(ImageRow.project_id == project_id)
+        )
+        ids = dict(rows.tuples().all())
+        await self._session.execute(
+            update(ImageRow).where(ImageRow.project_id == project_id).values(priority=None)
+        )
+        changes = [
+            {"id": ids[position], "priority": rank}
+            for rank, position in enumerate(dict.fromkeys(positions))
+            if position in ids
+        ]
+        if changes:
+            await self._session.execute(update(ImageRow), changes)
