@@ -42,8 +42,8 @@ busy, say) goes back in the queue and tries again after
 `OBJECT_DETECTOR_RETRY_SECONDS` (300).
 
 Every suggestion shows the confidence of the model that made it. Before there
-is a champion that is OWLv2's match to the class name, which runs low: compare
-suggestions with each other, not with a champion's. Once there is a champion,
+is a champion that is SAM 3's match to the class name, on a scale of its own:
+compare suggestions with each other, not with a champion's. Once there is a champion,
 **Suggest boxes** also gives every box its
 confidence: a suggestion's own, and for yours how sure the model is of that
 class in that place (0% if it sees nothing there). Under 50% is unsure:
@@ -176,15 +176,18 @@ table.
 
 | Job | Setting | Models (the first is the default) |
 |---|---|---|
-| Boxes for a class name | `OBJECT_DETECTOR_FINDER` | `owlv2`, `sam3` |
-| Likeness of pictures | `OBJECT_DETECTOR_EMBEDDER` | `dinov2`, `dinov3` |
+| Boxes for a class name | `OBJECT_DETECTOR_FINDER` | `sam3`, `owlv2` |
+| Likeness of pictures | `OBJECT_DETECTOR_EMBEDDER` | `dinov3`, `dinov2` |
 | Photos for words | `OBJECT_DETECTOR_MATCHER` | `siglip2` |
 | Parts of a photo | `OBJECT_DETECTOR_PROPOSER` | `owlv2` |
 
-`sam3` and `dinov3` need a Hugging Face account that has accepted their licenses
+`sam3` and `dinov3`, the defaults, need a Hugging Face account that has accepted
+their licenses
 ([SAM 3](https://huggingface.co/facebook/sam3),
 [DINOv3](https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m)), signed in
-here with `hf auth login`. Another embedder computes a folder's vectors again the
+here with `.venv-od-ml/bin/hf auth login` (from the repo root). Without one, set
+`owlv2` and `dinov2`. How they compared is in
+[docs/follow-on.md](docs/follow-on.md). Another embedder computes a folder's vectors again the
 first time it is searched.
 
 **Measure** before changing a default. This compares models on a project's own

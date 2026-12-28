@@ -3,22 +3,35 @@
 Ideas left out of the auto-labelling work of December 2026, and what would make
 each worth doing. Measure first: `object-detector-ml benchmark` (README, *Measure*).
 
-## First: finish comparing the models
+## The models, compared
 
-SAM 3 and DINOv3 are built in but have not been run with their real weights: this
-machine wasn't signed in to Hugging Face. Accept both licenses, `hf auth login`, and
-run the benchmark (README, *Measure*). Switch a default only if the new model does
-better there and fits on the GPU beside whatever else needs it.
+On 160 of project 10's aquarium photos (December 2026). Thresholds were chosen on
+half of them and scored on the other half; F1 is over every box.
 
-What there is to beat, on 160 of project 10's aquarium photos (December 2026):
+| Boxes for a class name | OWLv2 | SAM 3 |
+|---|---|---|
+| F1, best single threshold | 0.596 (0.42) | 0.660 (0.69) |
+| F1, a threshold for each class | 0.594 | 0.664 |
+| mAP50 | 0.508 | 0.568 |
+| Seconds a photo | 0.15 | 0.38 |
+| GPU memory | 0.9 GB | 2.3 GB |
 
-| | Result |
-|---|---|
-| OWLv2, one threshold (0.35) | F1 0.587, mAP50 0.51, 0.13 s a photo, 0.9 GB |
-| OWLv2, a threshold for each class | F1 0.594 |
-| DINOv2 | 82% of an object's 10 nearest neighbours are of its class |
+SAM 3 is the default. It gained most on jellyfish (F1 0.54 to 0.73) and lost on
+sharks (0.49 to 0.31: it finds 20% of them, OWLv2 37%). Try a fuller description of a
+class it misses, or set `OBJECT_DETECTOR_FINDER=owlv2`.
 
-Overlap rules and thresholds moved F1 by about 0.01, so a better model or better
+| Likeness of pictures | DINOv2 | DINOv3 |
+|---|---|---|
+| An object's 10 nearest that are of its class | 82.1% | 82.1% |
+| Classes shared by photos that look alike | 0.723 | 0.718 |
+| GPU memory | 1.2 GB | 1.1 GB |
+
+These are level; DINOv3 is the default as the newer model, not for a measured gain.
+
+One dataset, and some classes had under 20 boxes to score: measure again on photos
+of another kind before relying on this for them.
+
+Overlap rules moved F1 by about 0.01, so a better model or better
 descriptions are where the gain is. For scale, RF-DETR nano trained for 10 epochs on
 142 of these photos reached mAP50 0.85, though on only 14 test photos: train early,
 and let the champion suggest the rest.

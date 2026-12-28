@@ -11,8 +11,9 @@ from src.ml.vision.interfaces import BoxFinder, within
 
 class Sam3Finder(BoxFinder):
     MODEL = "facebook/sam3"
-    # What its makers' examples use; not measured here yet.
-    THRESHOLD = 0.5
+    # The best single one on labelled aquarium photos (docs/follow-on.md): its makers'
+    # examples use 0.5, which let more wrong boxes through.
+    THRESHOLD = 0.69
 
     def __init__(self, words: dict[str, str]) -> None:
         self.processor, self.model = self.load()

@@ -10,6 +10,11 @@ COPY object-detector/web/ object-detector/web/
 RUN npm run build --workspace=object-detector-web
 
 FROM python:3.12-slim
+# git: uv fetches the `shared` package, a pinned git dependency (root
+# pyproject.toml's `[tool.uv.sources]`).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 ENV UV_PYTHON_DOWNLOADS=never UV_PYTHON=/usr/local/bin/python3
 WORKDIR /app
