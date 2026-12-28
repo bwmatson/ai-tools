@@ -5,7 +5,7 @@ from src.models import Box, Finding, FindingKind
 
 # How sure the model must be, whatever threshold suggestions use: a finding asks a
 # person to look again at a photo they had finished.
-SURE = 0.5
+SURE = 0.6
 # This much overlap makes two boxes one thing; this little makes them two. Between
 # them the thing is boxed, only loosely, which is not a missing label.
 SAME = 0.5

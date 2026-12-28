@@ -50,7 +50,7 @@ class in that place (0% if it sees nothing there). Under 50% is unsure:
 **Review** steps through those photos, and ✓ says a box is right.
 Changing a box drops its score until the next run.
 
-It also looks for mistakes in the labels: something the champion is sure of (50%,
+It also looks for mistakes in the labels: something the champion is sure of (60%,
 and its own threshold) that has no box, or is boxed as another class. **Review**
 stops at these too. They are dotted on the photo and listed under its boxes: ✓ adds
 the box or changes its class, ✕ says the labels are right, and it isn't raised

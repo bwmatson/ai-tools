@@ -23,7 +23,7 @@ def test_what_has_no_box_and_what_has_the_wrong_one() -> None:
 
 def test_a_doubtful_model_says_nothing() -> None:
     # The dog is under its own threshold, the cat over its own but not sure.
-    assert found([], (box("dog", 0), 0.65), (box("cat", 40), 0.45)) == []
+    assert found([], (box("dog", 0), 0.65), (box("cat", 40), 0.55)) == []
 
 
 def test_a_loose_box_is_not_a_missing_one() -> None:
