@@ -12,6 +12,8 @@ from src.ml.settings import MlSettings
 from src.models import JobStatus, JobUpdate
 
 IDLE_SECONDS = 3
+# What a stopped job gets to give its GPU lease back, before it is killed.
+STOP_SECONDS = 30
 
 
 def make_gpu(settings: MlSettings) -> Gpu:
@@ -46,6 +48,33 @@ def _stop(*_: object) -> None:
     raise KeyboardInterrupt
 
 
+def stop(child: subprocess.Popen) -> None:
+    # Lets it give its lease back. Not SIGINT: a worker started in the background
+    # hands its children that one ignored.
+    child.send_signal(signal.SIGTERM)
+    try:
+        child.wait(timeout=STOP_SECONDS)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        child.wait()
+
+
+def wait_for(child: subprocess.Popen, api: Api, job_id: int) -> int:
+    """The job process's exit code; it is stopped if the job has been."""
+    while True:
+        try:
+            return child.wait(timeout=IDLE_SECONDS)
+        except subprocess.TimeoutExpired:
+            try:
+                cancelled = api.job(job_id).status == JobStatus.CANCELLED
+            except Exception:  # the app may be restarting
+                continue
+            if cancelled:
+                print(f"job {job_id}: stopping", flush=True)
+                stop(child)
+                return child.returncode
+
+
 def worker(settings: MlSettings, until_idle: bool = False) -> None:
     """Run queued jobs; with `until_idle`, leave when none is due."""
     api = Api(settings.api_url)
@@ -78,10 +107,9 @@ def worker(settings: MlSettings, until_idle: bool = False) -> None:
                 stderr=subprocess.STDOUT,
             )
             try:
-                code = child.wait()
+                code = wait_for(child, api, job.id)
             except KeyboardInterrupt:
-                child.send_signal(signal.SIGINT)  # lets it give its lease back
-                child.wait()
+                stop(child)
                 raise
         if code and api.job(job.id).status == JobStatus.RUNNING:
             message = f"the job's process ended with {code}; see data/jobs/{job.id}.log"

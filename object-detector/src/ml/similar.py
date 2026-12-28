@@ -55,24 +55,38 @@ class Cache:
         photo = self.base / key
         return photo.parent / ".embeddings" / self.model / f"{photo.name}.npz"
 
-    def get(self, key: str, stamp: str) -> list[float] | None:
+    def load(self, key: str, stamp: str) -> dict[str, np.ndarray] | None:
         try:
             with np.load(self.file(key)) as kept:
-                return kept["vector"].tolist() if str(kept["stamp"]) == stamp else None
+                if str(kept["stamp"]) != stamp:
+                    return None
+                return {name: kept[name] for name in kept.files if name != "stamp"}
         except (OSError, ValueError, KeyError, BadZipFile):
             return None
 
-    def put(self, key: str, stamp: str, vector: list[float]) -> None:
+    def save(self, key: str, stamp: str, **arrays: np.ndarray) -> None:
         """A folder that can't be written to only means computing it again."""
         path = self.file(key)
         partial = path.with_suffix(".partial")
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             with partial.open("wb") as out:
-                np.savez(out, vector=np.asarray(vector, dtype=np.float32), stamp=stamp)
+                np.savez(out, stamp=stamp, **arrays)
             partial.replace(path)
         except OSError as error:
             logger.warning("not keeping the embedding of %s: %s", key, error)
+
+    def get(self, key: str, stamp: str) -> list[float] | None:
+        kept = self.load(key, stamp)
+        return kept["vector"].tolist() if kept and "vector" in kept else None
+
+    def put(self, key: str, stamp: str, vector: list[float]) -> None:
+        self.save(key, stamp, vector=np.asarray(vector, dtype=np.float32))
+
+
+def stamp_of(path: Path) -> str:
+    stat = path.stat()
+    return f"{stat.st_mtime_ns}:{stat.st_size}"
 
 
 def vectors(
@@ -87,10 +101,9 @@ def vectors(
     for relative in paths:
         try:
             path = folders.image_path(root, relative)
-            stat = path.stat()
+            stamp = stamp_of(path)
         except (OSError, folders.OutsideRoot):
             continue
-        stamp = f"{stat.st_mtime_ns}:{stat.st_size}"
         if (vector := cache.get(relative, stamp)) is None:
             missing.append((relative, stamp, path))
         else:
@@ -122,12 +135,13 @@ def rank(
     cache: Cache,
     embed: Embed,
     looked: Callable[[int, int], None] | None = None,
+    skip: tuple[str, ...] = (),
 ) -> list[dict]:
     """The folder's images, most like any example first. Examples are left out."""
     wanted = vectors(root, examples, cache, embed)
     if not wanted:
         raise ValueError("none of the examples could be read")
-    candidates = [p for p in folders.images_under(root, folder) if p not in set(examples)]
+    candidates = [p for p in folders.images_under(root, folder) if p not in {*examples, *skip}]
     scored = [
         (max(sum(a * b for a, b in zip(vector, w, strict=True)) for w in wanted.values()), path)
         for path, vector in vectors(root, candidates, cache, embed, looked).items()

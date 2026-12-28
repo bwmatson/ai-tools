@@ -1,7 +1,8 @@
 """What each kind of job does. Run in its own process so GPU memory is freed after."""
 
+import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -42,20 +43,81 @@ class Context(BaseModel, arbitrary_types_allowed=True):
         self.api.update_job(self.job.id, JobUpdate(message=message, progress=progress))
 
 
+# Every candidate's score is needed to combine rankings, not only the best.
+EVERY = sys.maxsize
+
+
+def _progress(context: Context, what: str) -> Callable[[int, int], None]:
+    return lambda done, of: context.say(f"{what}: {done} of {of} images", done / of)
+
+
+def by_words(context: Context, params: SimilarParams, limit: int) -> list[dict]:
+    from src.ml.by_text import MODEL, rank_text, siglip2
+    from src.ml.similar import Cache
+
+    images, words, odds = siglip2()
+    cache = Cache(context.root, MODEL)
+    looked = _progress(context, f'looked for "{params.text}"')
+    return rank_text(
+        context.root, params.folder, params.text, limit, cache, images, words, odds, looked
+    )
+
+
+def by_examples(context: Context, params: SimilarParams, limit: int) -> list[dict]:
+    """Photos are compared whole with every example. Where examples have boxes, the
+    parts of each photo are compared with those too, and the two weigh equally."""
+    from src.ml.regions import CACHE_AS, mixed, owlv2_proposals, rank_regions
+    from src.ml.similar import Cache, dinov2_images, open_upright, rank
+
+    boxed = {p: b for p, b in params.example_boxes.items() if p in params.examples and b}
+    images = dinov2_images()
+    by_region = []
+    if boxed:
+        by_region = rank_regions(
+            context.root,
+            params.folder,
+            boxed,
+            EVERY,
+            Cache(context.root, CACHE_AS),
+            owlv2_proposals(),
+            images,
+            _progress(context, "compared regions"),
+            skip=tuple(params.examples),
+        )
+    by_photo = rank(
+        context.root,
+        params.folder,
+        params.examples,
+        EVERY,
+        Cache(context.root),
+        lambda paths: images([open_upright(p) for p in paths]),
+        _progress(context, "compared whole photos"),
+    )
+    return mixed(by_region, by_photo, limit)
+
+
 def similar(context: Context, params: SimilarParams) -> dict:
-    from src.ml.similar import Cache, dinov2, rank
+    from src.ml.regions import side_by_side
 
     context.gpu.acquire(context.settings.infer_free_mib)
-    context.say("comparing images")
-    cache = Cache(context.root)
-
-    def looked(done: int, of: int) -> None:
-        context.say(f"compared {done} of {of} images", done / of)
-
-    ranked = rank(
-        context.root, params.folder, params.examples, params.limit, cache, dinov2(), looked
-    )
-    return {"folder": params.folder, "images": ranked}
+    # Listing a large folder takes minutes and says nothing else.
+    context.say(f"listing the images under {params.folder}")
+    count = len(folders.images_under(context.root, params.folder))
+    context.say(f"comparing {count} images")
+    worded = bool(params.text.strip())
+    if worded and params.examples:
+        found = side_by_side(by_examples(context, params, EVERY), by_words(context, params, EVERY))
+    elif worded:
+        found = by_words(context, params, params.limit)
+    else:
+        found = by_examples(context, params, params.limit)
+    return {
+        "folder": params.folder,
+        "images": found,
+        "text": params.text.strip(),
+        "examples": params.examples,
+        "boxed_examples": sum(bool(params.example_boxes.get(p)) for p in params.examples),
+    }
 
 
 # Low enough that a doubtful box still gets its real confidence.

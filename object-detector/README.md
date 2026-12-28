@@ -97,10 +97,25 @@ remembers the choice.
    `GET /api/projects/{id}/export` gives the COCO annotations alone, with paths
    under the images folder.
 
+A waiting or running job has a **Stop** button. A running one's process is
+interrupted, so it gives the GPU back.
+
+**Find similar** searches by a label or description, by example photos, or both.
+With both, choose whether a photo must match either or both; it matches one by
+being among that ranking's first **Best**. Words are matched by meaning with
+SigLIP 2, so photos need no labels; its probability is shown on each result, and
+a slider drops word matches under it. Results can be sorted, and **Best** caps
+how many are kept, examples included.
+
 Also on the home page, **Find similar**: pick a few example photos and the
 worker ranks the folder by likeness (DINOv2), for you to choose from. The
 examples can be narrowed by class, completed as you type: the labels in the
-files beside the photos, and the classes boxed on them in any project. Each photo's embedding is
+files beside the photos, and the classes boxed on them in any project.
+An example with boxes drawn on it (of the classes named, or any) is searched for
+part by part: OWLv2 proposes 50 regions in every photo, DINOv2 compares each with
+your boxed crops, scoring a photo by its closest one. Every example is also
+compared as a whole photo, and the two scores, each put in terms of its own
+spread, weigh equally. Each photo's embedding is
 kept in the dataset, in `.embeddings/<model>/<photo name>.npz` beside it.
 
 ## Model

@@ -42,7 +42,7 @@ export interface Job {
   id: number
   kind: JobKind
   params: { project_id?: number } & Record<string, unknown>
-  status: 'queued' | 'running' | 'done' | 'failed'
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
   message: string
   result: Record<string, unknown> | null
   created_at: string
@@ -110,5 +110,6 @@ export const api = {
   thumbnail: (path: string) => `/api/thumbnail?path=${encodeURIComponent(path)}`,
   jobs: () => request<Job[]>('/api/jobs'),
   job: (id: number) => request<Job>(`/api/jobs/${id}`),
+  cancel: (id: number) => request<Job>(`/api/jobs/${id}/cancel`, 'POST', {}),
   addJob: (kind: JobKind, params: object) => request<Job>('/api/jobs', 'POST', { kind, params }),
 }

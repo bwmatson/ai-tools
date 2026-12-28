@@ -6,6 +6,7 @@ import { Explained, Fixed, Trials } from './Hyperparameters.tsx'
 import { withFilters, withProject } from '../route.ts'
 import { ProjectFilter } from './ProjectFilter.tsx'
 import { JobRow, waitingUntil } from './JobRow.tsx'
+import { StopButton } from './StopButton.tsx'
 import { JobProgress } from './JobProgress.tsx'
 
 const heading = 'text-lg font-semibold'
@@ -143,6 +144,7 @@ export function JobDetail({ jobId }: { jobId: number }) {
             <h2 className={heading}>
               {job.kind}: {job.status}
             </h2>
+            <StopButton job={job} />
             {projectId != null && (
               <p>
                 <a className="underline" href={withProject('#/models', projectId as number)}>
