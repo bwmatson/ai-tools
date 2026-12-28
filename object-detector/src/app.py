@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from pydantic import ValidationError
+from shared.db import retry_db_call
 from starlette.background import BackgroundTask
 
 from src import coco, exporting, folders
@@ -196,6 +197,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         return Response(buffer.getvalue(), media_type="image/jpeg")
 
     @app.get("/api/projects")
+    @retry_db_call()
     async def projects() -> list[Project]:
         async with database.transaction() as db:
             return await db.projects.all()
@@ -223,6 +225,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return await db.projects.create(new.name, new.folder, new.classes, paths)
 
     @app.get("/api/projects/{project_id}")
+    @retry_db_call()
     async def read(project_id: int) -> Project:
         async with database.transaction() as db:
             return await project(db, project_id)
@@ -234,6 +237,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             await db.projects.delete(project_id)
 
     @app.put("/api/projects/{project_id}/classes")
+    @retry_db_call()
     async def classes(project_id: int, new: Classes) -> Project:
         async with database.transaction() as db:
             await project(db, project_id)
@@ -244,11 +248,13 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return await project(db, project_id)
 
     @app.get("/api/projects/{project_id}/images/{position}")
+    @retry_db_call()
     async def read_image(project_id: int, position: int) -> ImageRecord:
         async with database.transaction() as db:
             return await measured(db, project_id, position)
 
     @app.get("/api/projects/{project_id}/images/{position}/file")
+    @retry_db_call()
     async def image_file(project_id: int, position: int) -> FileResponse:
         async with database.transaction() as db:
             record = await image(db, project_id, position)
@@ -258,6 +264,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         return FileResponse(path)
 
     @app.get("/api/projects/{project_id}/images")
+    @retry_db_call()
     async def all_images(project_id: int) -> list[ImageRecord]:
         """Every image with its boxes, for the worker."""
         async with database.transaction() as db:
@@ -265,6 +272,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return await db.images.of_project(project_id)
 
     @app.put("/api/projects/{project_id}/images/{position}/suggestions")
+    @retry_db_call()
     async def suggest(project_id: int, position: int, suggestions: Suggestions) -> ImageRecord:
         """A model's boxes. Never replaces anything a person did."""
         async with database.transaction() as db:
@@ -298,6 +306,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         return _clamp(found, record.width, record.height)
 
     @app.put("/api/projects/{project_id}/images/{position}/scores")
+    @retry_db_call()
     async def score(project_id: int, position: int, scored: Suggestions) -> ImageRecord:
         """A model's confidence in the boxes already there. Changes nothing else."""
         async with database.transaction() as db:
@@ -312,6 +321,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return record.model_copy(update={"boxes": boxes})
 
     @app.post("/api/projects/{project_id}/images/{position}/reviewed")
+    @retry_db_call()
     async def reviewed(project_id: int, position: int, box: Box) -> ImageRecord:
         """A person has looked at this box and it stands."""
         async with database.transaction() as db:
@@ -324,6 +334,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return record.model_copy(update={"boxes": boxes})
 
     @app.put("/api/projects/{project_id}/images/{position}")
+    @retry_db_call()
     async def save(project_id: int, position: int, annotations: Annotations) -> ImageRecord:
         async with database.transaction() as db:
             names = set((await project(db, project_id)).classes)
@@ -340,18 +351,21 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return record.model_copy(update={"boxes": boxes, "done": done})
 
     @app.get("/api/projects/{project_id}/next-unsure")
+    @retry_db_call()
     async def next_unsure(project_id: int, after: int = -1) -> dict:
         async with database.transaction() as db:
             await project(db, project_id)
             return {"position": await db.images.next_unsure(project_id, after)}
 
     @app.get("/api/projects/{project_id}/next-unlabelled")
+    @retry_db_call()
     async def next_unlabelled(project_id: int, after: int = -1) -> dict[str, int | None]:
         async with database.transaction() as db:
             await project(db, project_id)
             return {"position": await db.images.next_unlabelled(project_id, after)}
 
     @app.get("/api/projects/{project_id}/export")
+    @retry_db_call()
     async def export(project_id: int) -> JSONResponse:
         async with database.transaction() as db:
             classes_ = (await project(db, project_id)).classes
@@ -364,6 +378,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         )
 
     @app.get("/api/projects/{project_id}/dataset")
+    @retry_db_call()
     async def dataset(project_id: int, format: DatasetFormat) -> FileResponse:
         async with database.transaction() as db:
             classes_ = (await project(db, project_id)).classes
@@ -401,6 +416,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return await db.jobs.create(new.kind, params.model_dump(mode="json"))
 
     @app.get("/api/jobs")
+    @retry_db_call()
     async def jobs() -> list[Job]:
         async with database.transaction() as db:
             return await db.jobs.newest()
@@ -408,6 +424,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     worker_seen: float | None = None
 
     @app.get("/api/worker")
+    @retry_db_call()
     async def worker() -> Worker:
         async with database.transaction() as db:
             # A busy worker doesn't ask for work: its job says it is there.
@@ -429,6 +446,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         return found
 
     @app.get("/api/jobs/due")
+    @retry_db_call()
     async def due() -> Due:
         """What the worker's timer asks before starting one."""
         nonlocal worker_seen
@@ -437,11 +455,13 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return Due(due=await db.jobs.due())
 
     @app.get("/api/jobs/{job_id}")
+    @retry_db_call()
     async def job(job_id: int) -> Job:
         async with database.transaction() as db:
             return await found_job(db, job_id)
 
     @app.put("/api/jobs/{job_id}")
+    @retry_db_call()
     async def change_job(job_id: int, update: JobUpdate) -> Job:
         async with database.transaction() as db:
             await found_job(db, job_id)

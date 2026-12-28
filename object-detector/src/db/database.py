@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from shared.db import make_postgres_engine
 from sqlalchemy import URL, event
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
@@ -32,7 +33,7 @@ def make_engine(url: URL | str) -> AsyncEngine:
         )
         return engine
     # The server is another machine: drop connections that died meanwhile.
-    return create_async_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 10})
+    return make_postgres_engine(url)
 
 
 class Repositories:
