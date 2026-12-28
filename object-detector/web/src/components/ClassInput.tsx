@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { complete, suggestions } from '../typeahead.ts'
 
 // A comma separated list of classes, offering the known ones as you type.
 export function ClassInput({
+  label,
   value,
   known,
   placeholder,
   onChange,
   onEnter,
 }: {
+  label: string
   value: string
   known: [string, number][]
   placeholder: string
@@ -18,6 +20,7 @@ export function ClassInput({
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState(0)
   const offered = open ? suggestions(value, known) : []
+  const list = useId()
   const take = (name: string) => {
     onChange(complete(value, name))
     setAt(0)
@@ -28,8 +31,8 @@ export function ClassInput({
       <input
         role="combobox"
         aria-expanded={offered.length > 0}
-        aria-controls="class-suggestions"
-        aria-label="Classes"
+        aria-controls={list}
+        aria-label={label}
         autoComplete="off"
         className="w-full rounded border border-stone-300 bg-white px-2 py-1 dark:border-stone-600 dark:bg-stone-800"
         placeholder={placeholder}
@@ -60,7 +63,7 @@ export function ClassInput({
       />
       {offered.length > 0 && (
         <ul
-          id="class-suggestions"
+          id={list}
           role="listbox"
           className="absolute z-10 mt-1 w-full rounded border border-stone-300 bg-white shadow dark:border-stone-600 dark:bg-stone-800"
         >

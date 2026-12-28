@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Job } from '../api.ts'
 import { JobProgress } from './JobProgress.tsx'
+import { StopButton } from './StopButton.tsx'
 
 export const waitingUntil = (job: Job) =>
   job.status === 'queued' && job.not_before
@@ -39,6 +40,7 @@ export function JobRow({
           {waitingUntil(job) && ` (${waitingUntil(job)})`}
         </span>
         {children}
+        <StopButton job={job} />
       </div>
       <JobProgress job={job} />
     </li>

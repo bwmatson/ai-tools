@@ -413,6 +413,9 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         async with database.transaction() as db:
             if project_id := getattr(params, "project_id", None):
                 await project(db, project_id)
+            if isinstance(params, SimilarParams):
+                boxes = await db.images.boxes_on(params.examples, params.classes)
+                params = params.model_copy(update={"example_boxes": boxes})
             return await db.jobs.create(new.kind, params.model_dump(mode="json"))
 
     @app.get("/api/jobs")
@@ -457,6 +460,15 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     @app.get("/api/jobs/{job_id}")
     @retry_db_call()
     async def job(job_id: int) -> Job:
+        async with database.transaction() as db:
+            return await found_job(db, job_id)
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    async def cancel_job(job_id: int, _: dict) -> Job:
+        async with database.transaction() as db:
+            await found_job(db, job_id)
+            if not await db.jobs.cancel(job_id):
+                raise HTTPException(409, "that job has already finished")
         async with database.transaction() as db:
             return await found_job(db, job_id)
 

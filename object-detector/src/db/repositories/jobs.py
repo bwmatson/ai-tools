@@ -68,7 +68,23 @@ class JobRepository:
     async def due(self) -> int:
         return await self._session.scalar(select(func.count(JobRow.id)).where(*_due()))
 
+    async def cancel(self, job_id: int) -> bool:
+        """Stop a job that has not finished. False when it already had."""
+        row = await self._session.get(JobRow, job_id, with_for_update=True)
+        if not row or row.status not in (JobStatus.QUEUED, JobStatus.RUNNING):
+            return False
+        row.status = JobStatus.CANCELLED.value
+        row.message = "stopped by you"
+        row.not_before = None
+        row.history = _with_event(row.history, row.message, row.progress)
+        await self._session.flush()
+        return True
+
     async def update(self, job_id: int, changes: JobUpdate) -> None:
+        current = await self._session.get(JobRow, job_id, with_for_update=True)
+        # Whatever a stopped job still has to say comes too late.
+        if current and current.status == JobStatus.CANCELLED:
+            return
         values = changes.model_dump(exclude_none=True, mode="json")
         if wait := values.pop("retry_after_seconds", None):
             values["not_before"] = datetime.now(UTC) + timedelta(seconds=wait)

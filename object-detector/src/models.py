@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class Box(BaseModel):
@@ -100,6 +100,7 @@ class JobStatus(StrEnum):
     RUNNING = "running"
     DONE = "done"
     FAILED = "failed"
+    CANCELLED = "cancelled"  # a person stopped it
 
 
 class DatasetFormat(StrEnum):
@@ -136,9 +137,23 @@ class TrainParams(BaseModel):
 
 
 class SimilarParams(BaseModel):
+    """What to look for: photos like the examples, photos matching `text`, or
+    both. With both, each result says where it came in each ranking."""
+
     folder: str = Field(min_length=1)
-    examples: list[str] = Field(min_length=1, max_length=50)
+    examples: list[str] = Field(default=[], max_length=50)
+    text: str = Field(default="", max_length=200)
     limit: int = Field(default=200, ge=1, le=2000)
+    # Only boxes of these classes are searched for; all of them when empty.
+    classes: list[str] = []
+    # Filled in by the app from the boxes on the examples: x, y, width, height.
+    example_boxes: dict[str, list[tuple[float, float, float, float]]] = {}
+
+    @model_validator(mode="after")
+    def something_to_search_for(self) -> "SimilarParams":
+        if not self.examples and not self.text.strip():
+            raise ValueError("give examples, text or both")
+        return self
 
 
 class SuggestParams(BaseModel):

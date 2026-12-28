@@ -89,9 +89,14 @@ class Gpu:
         until = self._clock() + wait
         if lease.state == "queued":
             self._say(f"waiting for the GPU: {lease.waiting_for}")
-        while lease.state == "queued" and self._clock() < until:
-            self._sleep(POLL_SECONDS)
-            lease = Lease.model_validate(self._send("GET", f"/v1/leases/{lease.id}"))
+        try:
+            while lease.state == "queued" and self._clock() < until:
+                self._sleep(POLL_SECONDS)
+                lease = Lease.model_validate(self._send("GET", f"/v1/leases/{lease.id}"))
+        except KeyboardInterrupt:
+            # Left in the queue, it would be granted to nobody.
+            self._send("DELETE", f"/v1/leases/{lease.id}")
+            raise
         if lease.state != "granted":
             self._send("DELETE", f"/v1/leases/{lease.id}")
             raise GpuBusyError(lease.waiting_for or f"the lease is {lease.state}")

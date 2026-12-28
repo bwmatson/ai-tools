@@ -63,6 +63,24 @@ class ImageRepository:
             query = query.where(ImageRow.path.startswith(f"{folder}/", autoescape=True))
         return [(path, name) for path, name in await self._session.execute(query)]
 
+    async def boxes_on(
+        self, paths: list[str], classes: list[str]
+    ) -> dict[str, list[tuple[float, float, float, float]]]:
+        """The accepted boxes on these photos, in any project: x, y, width, height."""
+        query = (
+            select(ImageRow.path, BoxRow.x, BoxRow.y, BoxRow.width, BoxRow.height)
+            .join(BoxRow, BoxRow.image_id == ImageRow.id)
+            .where(~BoxRow.suggested, ImageRow.path.in_(paths))
+            .order_by(BoxRow.id)
+        )
+        if classes:
+            query = query.where(BoxRow.class_name.in_(classes))
+        found: dict[str, list[tuple[float, float, float, float]]] = {}
+        for path, *box in await self._session.execute(query):
+            if tuple(box) not in found.setdefault(path, []):
+                found[path].append(tuple(box))
+        return found
+
     async def set_size(self, image_id: int, width: int, height: int) -> None:
         change = update(ImageRow).where(ImageRow.id == image_id)
         await self._session.execute(change.values(width=width, height=height))
