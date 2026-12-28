@@ -3,6 +3,8 @@ import { api, type Job, type Project } from '../api.ts'
 import type { Settings, Trial } from '../hyperparameters.ts'
 import { active } from '../jobs.ts'
 import { Explained, Fixed, Trials } from './Hyperparameters.tsx'
+import type { Evaluated } from '../evaluation.ts'
+import { Evaluation } from './Evaluation.tsx'
 import { withFilters, withProject } from '../route.ts'
 import { ProjectFilter } from './ProjectFilter.tsx'
 import { JobRow, waitingUntil } from './JobRow.tsx'
@@ -119,8 +121,9 @@ export function JobDetail({ jobId }: { jobId: number }) {
   const projectId = job?.params.project_id
   const trains = job?.kind === 'train' || job?.kind === 'tune'
   // Shown as tables of their own.
-  const { trials, settings, trial, ...result } = (job?.result ?? {}) as {
+  const { trials, settings, trial, evaluation, ...result } = (job?.result ?? {}) as {
     trial?: unknown
+    evaluation?: Evaluated
     trials?: Trial[]
     settings?: Settings
   } & Record<string, unknown>
@@ -161,6 +164,7 @@ export function JobDetail({ jobId }: { jobId: number }) {
             <JobProgress job={job} className="h-3" />
           </section>
           {job.result && <Values title="Result" values={result} />}
+          {evaluation?.new && <Evaluation evaluation={evaluation} version={String(result.version)} />}
           {!!trial && projectId != null && (
             <p>
               A trial: its boxes are on the{' '}

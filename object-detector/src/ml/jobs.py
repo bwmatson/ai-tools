@@ -14,7 +14,7 @@ from src.ml.api import Api
 from src.ml.gpu import Gpu
 from src.ml.merge import confidence
 from src.ml.settings import MlSettings
-from src.ml.sources import ByName, Champion, Source, candidate
+from src.ml.sources import CHAMPION_THRESHOLD, ByName, Champion, Source, candidate
 from src.models import (
     JOB_PARAMS,
     ImageRecord,
@@ -307,6 +307,29 @@ def _watching(context: Context, output: Path, epochs: int) -> Iterator[None]:
         watcher.join()
 
 
+def in_use(classes: list[str], thresholds: dict[str, float]) -> dict[str, float]:
+    """The thresholds suggestions are made with, where a model has none for a class."""
+    return {name: thresholds.get(name, CHAMPION_THRESHOLD) for name in classes}
+
+
+def champion_on(context: Context, project_id: int, snapshot: dataset.Snapshot, registry) -> dict:
+    """The champion's scores on this snapshot's test photos, which it can't have been
+    trained on: a photo never changes split. Empty without a champion."""
+    from src.ml import detector
+
+    champion = registry.champion(project_id)
+    if not champion or not snapshot.counts[dataset.Split.TEST]:
+        return {}
+    context.say(f"scoring the champion (version {champion.version}) on the same photos", 0.98)
+    data = context.settings.data_dir
+    fetched = registry.fetch(champion, data / "models")
+    model = detector.Detector(fetched.checkpoint, fetched.classes, data)
+    found = model.evaluate(
+        snapshot.path / dataset.Split.TEST, in_use(snapshot.classes, fetched.thresholds)
+    )
+    return {"version": champion.version, **found.model_dump(mode="json")}
+
+
 def train_and_register(
     context: Context, project_id: int, settings: TrainParams, snapshot: dataset.Snapshot
 ) -> dict:
@@ -323,14 +346,18 @@ def train_and_register(
 
     context.say("scoring", 0.95)
     model = detector.Detector(best, snapshot.classes, data)
+    evaluation: dict = {}
     final: dict[str, float] = {}
     # Chosen on the validation photos, and used on the test ones.
     thresholds: dict[str, float] = {}
     for split in (dataset.Split.VALID, dataset.Split.TEST):
         if snapshot.counts[split]:
-            result = model.evaluate(snapshot.path / split, thresholds)
-            thresholds = thresholds or result.thresholds
+            used = in_use(snapshot.classes, thresholds) if split == dataset.Split.TEST else None
+            result = model.evaluate(snapshot.path / split, used)
+            thresholds = thresholds or (result.thresholds if used is None else {})
             final |= {f"{split}_map50_95": result.map50_95, f"{split}_map50": result.map50}
+            if used is not None:
+                evaluation["new"] = result.model_dump(mode="json")
 
     logged = {**settings.model_dump(mode="json"), "dataset_hash": snapshot.hash}
     version = registry.record(
@@ -342,10 +369,23 @@ def train_and_register(
         best,
         thresholds,
     )
+    # The new model is safe by now, whatever becomes of the comparison.
+    del model
+    try:
+        if champion := champion_on(context, project_id, snapshot, registry):
+            evaluation["champion"] = champion
+    except Exception as error:
+        context.say(f"could not compare it with the champion: {error}")
     # MLflow has the checkpoint now; training leaves several GB behind.
     for checkpoint in [*output.glob("*.pth"), *output.glob("*.ckpt")]:
         checkpoint.unlink()
-    return {"version": version.version, "run_id": version.run_id, "dataset": snapshot.hash, **final}
+    return {
+        "version": version.version,
+        "run_id": version.run_id,
+        "dataset": snapshot.hash,
+        **final,
+        "evaluation": evaluation,
+    }
 
 
 def take_snapshot(context: Context, project_id: int) -> dataset.Snapshot:
