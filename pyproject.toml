@@ -36,7 +36,7 @@ object-detector = { workspace = true }
 # Utilities shared across repositories (auth, logging, OTel): NOT a member of
 # this workspace — a pinned git dependency on the public bwmatson/shared-packages.
 # To pick up a change: bump `rev` to the new commit SHA and run `uv lock`.
-shared = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared", rev = "a71219009896b29e82473b350ab7c5ab670356b7" }
+shared = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared", rev = "bdf6bf14e39c9db20e0757a0561d6db7aff0fb83" }
 
 [tool.uv]
 package = false
