@@ -142,7 +142,11 @@ scripts/object-detector-litellm-key.sh         # once, only to tune with local o
   exported or trained on until accepted.
 - **Train** RF-DETR on a snapshot of the labelled photos (at least 3). Each run
   is logged to MLflow on pi-server and registered as a new version of
-  `object-detector-project-<id>`. **Make champion** moves the alias.
+  `object-detector-project-<id>`. Its job's page compares it, class by class, with
+  the champion on the same test photos, which neither was trained on: the average
+  precision, and how many boxes are right and how many objects are found at the
+  thresholds suggestions use. **Make champion** moves the alias; that is always
+  your decision.
 - **Tune**: [AIDE](https://github.com/WecoAI/aideml) tries training settings,
   asking `claude -p`, the local LLM or Modal (through shared-infra's gateway),
   then the best settings are trained and registered.
