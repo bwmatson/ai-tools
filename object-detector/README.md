@@ -33,7 +33,7 @@ promotes. Both show one project when the address says so
 filters by type (`&kind=tune`).
 
 **Suggest boxes** on the labelling page queues a run, and reads the photo again
-when it ends.
+when it ends. Each run goes on to photos the last one didn't reach.
 
 Jobs run on this machine. A timer (`scripts/object-detector-ml.sh
 install-timer`, run by `scripts/startup.sh`) starts the worker only when a job
@@ -128,9 +128,16 @@ scripts/object-detector-litellm-key.sh         # once, only to tune with local o
 ```
 
 - **Suggest boxes** on untouched photos: with the champion model, or before
-  there is one by searching for each class by name (OWLv2), so name classes
-  as things you could picture. A run that boxes nothing on 10 photos spread
-  across the folder stops there. Suggestions show
+  there is one by searching for each class by its description (its name, unless
+  you write one under **Describe the classes**), so describe what you could
+  picture. **Try on 12 photos** first shows what would be found, without putting
+  it on the photos: move each class's slider to the least confidence worth
+  suggesting, change a description and try again, then **Save and suggest**.
+  Thresholds are kept for each model separately. A champion starts from the ones
+  that did best on its validation photos.
+  A run takes photos nothing has searched yet first, and skips those already
+  searched with the same model, descriptions and thresholds. One that boxes
+  nothing on 10 photos spread across the folder stops there. Suggestions show
   in the labeller to fix and accept; they never replace your work, and are not
   exported or trained on until accepted.
 - **Train** RF-DETR on a snapshot of the labelled photos (at least 3). Each run
@@ -204,6 +211,7 @@ choose photos; they don't create boxes.
 | `GET /api/folders`, `/api/folders/labels` | browse the images folder, count its labels |
 | `GET`, `POST /api/projects`; `GET`, `DELETE /api/projects/{id}`; `PUT .../classes` | projects |
 | `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes |
+| `PUT /api/projects/{id}/hints` | how to look for each class: a description, and thresholds by model |
 | `GET /api/projects/{id}/next-unlabelled` | navigation |
 | `GET /api/projects/{id}/next-unsure` | next photo with a box to review |
 | `PUT /api/projects/{id}/images/{position}/scores`, `POST .../reviewed` | the worker's confidence; a person's ✓ |

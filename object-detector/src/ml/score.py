@@ -51,6 +51,9 @@ class Score(BaseModel):
 
     @property
     def thresholds(self) -> dict[str, float]:
+        """Each class's; none when there are too few boxes to tell."""
+        if sum(found.boxes for found in self.classes.values()) < ENOUGH_BOXES:
+            return {}
         return {name: found.threshold for name, found in self.classes.items()}
 
 

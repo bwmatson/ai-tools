@@ -2,13 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type ImageRecord, type Project } from '../api.ts'
 import { active, useJobs } from '../jobs.ts'
 import { Progress } from './Progress.tsx'
+import { colourOf } from '../colours.ts'
 import { REVIEW_BELOW, asShown, sameAs, type Box } from '../boxes.ts'
 import { Canvas, type Controls, type Selected } from './Canvas.tsx'
 
 const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
 const icon = 'rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700'
-const colours = ['#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d'] as const
-
 export function Labeller({ projectId, position }: { projectId: number; position: number }) {
   const [project, setProject] = useState<Project>()
   const [image, setImage] = useState<ImageRecord>()
@@ -29,7 +28,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   const [known, setKnown] = useState<Box[]>([])
   const { jobs, worker, refresh } = useJobs(projectId)
   const job = jobs.find(active) ?? jobs[0]
-  const suggesting = jobs.some((j) => j.kind === 'suggest' && active(j))
+  const suggesting = jobs.some((j) => j.kind === 'suggest' && !j.params.trial && active(j))
   // Bumped to read the photo again when a run has put suggestions on it.
   const [reload, setReload] = useState(0)
   const wasSuggesting = useRef(false)
@@ -204,8 +203,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   }, [pick, erase, go, position, selected, tighten])
 
   const colour = useCallback(
-    (name: string | undefined) =>
-      colours[Math.max(project?.classes.indexOf(name ?? '') ?? 0, 0) % colours.length],
+    (name: string | undefined) => colourOf(project?.classes ?? [], name),
     [project],
   )
 

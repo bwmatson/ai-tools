@@ -29,16 +29,17 @@ class Candidate(BaseModel):
 
 
 class Rule(BaseModel):
-    """When two boxes are taken to be one thing."""
+    """When two boxes are taken to be one thing. The defaults did best, by a little,
+    on 160 aquarium photos (`object-detector-ml benchmark`)."""
 
     model_config = ConfigDict(frozen=True)
 
     # They overlap by more than this, or one is inside the other by more than that.
-    overlap: float = 0.3
-    inside: float = 0.6
+    overlap: float = 0.5
+    inside: float = 0.8
     # For two boxes of different classes, only an overlap above this counts, so a
     # cup held by a person is kept. None treats them like boxes of one class.
-    across: float | None = None
+    across: float | None = 0.7
 
     def same_thing(self, a: Candidate, b: Candidate) -> bool:
         shared = a.shared(b)

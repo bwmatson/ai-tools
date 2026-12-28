@@ -30,4 +30,4 @@ def test_an_object_of_another_class_inside_one_can_be_kept() -> None:
     hand = box("person", 0.6, 10, 10, 40, 40)  # part of the person, same class
 
     assert best([person, cup, twice, hand], 10, Rule(across=0.7)) == [person, cup]
-    assert best([person, cup], 10, Rule()) == [person]
+    assert best([person, cup], 10, Rule(across=None)) == [person]

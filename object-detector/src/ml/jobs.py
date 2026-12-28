@@ -12,14 +12,16 @@ from src import folders
 from src.ml import dataset, vision
 from src.ml.api import Api
 from src.ml.gpu import Gpu
-from src.ml.merge import Candidate, confidence
+from src.ml.merge import confidence
 from src.ml.settings import MlSettings
+from src.ml.sources import ByName, Champion, Source, candidate
 from src.models import (
     JOB_PARAMS,
-    Box,
+    ImageRecord,
     Job,
     JobKind,
     JobUpdate,
+    Project,
     PromoteParams,
     SimilarParams,
     SuggestParams,
@@ -122,30 +124,86 @@ SCORE_FLOOR = 0.05
 EPOCH_POLL_SECONDS = 10
 # Photos tried before a whole folder is searched.
 PILOT = 10
+# Photos in a trial, and the least confidence it shows boxes at.
+TRIAL = 12
+TRIAL_FLOOR = 0.1
 
 
 class NothingFoundError(RuntimeError):
     """The pilot photos got no box, so the rest weren't searched."""
 
 
+def spread(count: int, of: int) -> list[int]:
+    """`count` places evenly spread over a list this long."""
+    return [int(i * of / count) for i in range(count)] if of > count else list(range(of))
+
+
 def pilot_first(images: list) -> list:
     """The same photos, led by PILOT of them spread from start to end."""
-    if len(images) <= PILOT:
-        return images
-    lead = [int(i * len(images) / PILOT) for i in range(PILOT)]
+    lead = spread(PILOT, len(images))
     rest = sorted(set(range(len(images))) - set(lead))
     return [images[i] for i in lead + rest]
 
 
-def _candidate(box: Box, score: float) -> Candidate:
-    return Candidate(
-        class_name=box.class_name,
-        score=score,
-        x1=box.x,
-        y1=box.y,
-        x2=box.x + box.width,
-        y2=box.y + box.height,
+def to_search(images: list[ImageRecord], by: str) -> list[ImageRecord]:
+    """The photos nobody has touched, never searched ones first, without those
+    already searched in just this way."""
+    waiting = [
+        i
+        for i in images
+        if not i.done and all(b.suggested for b in i.boxes) and i.suggested_by != by
+    ]
+    return sorted(waiting, key=lambda i: bool(i.suggested_by or i.boxes))
+
+
+def _source(
+    context: Context, project: Project, params: SuggestParams, registry, champion
+) -> Source:
+    hints = project.class_hints if params.hints is None else params.hints
+    context.gpu.acquire(context.settings.infer_free_mib)
+    if not champion:
+        return ByName(context.settings.finder, project.classes, hints, params.threshold)
+    from src.ml.detector import Detector
+
+    fetched = registry.fetch(champion, context.settings.data_dir / "models")
+    detector = Detector(fetched.checkpoint, fetched.classes, context.settings.data_dir)
+    return Champion(
+        champion.version, detector, fetched.thresholds, project.classes, hints, params.threshold
     )
+
+
+def trial(context: Context, source: Source, images: list[ImageRecord]) -> dict:
+    """What `source` finds on a few photos, down to a low confidence, for a person
+    to choose the thresholds and words by. Nothing is put on the photos."""
+    # The same photos each time, so two tries can be compared; labelled ones only
+    # when there are no others.
+    images = [i for i in images if not i.done] or images
+    images = [images[i] for i in spread(TRIAL, len(images))]
+    photos = []
+    for count, image in enumerate(images, start=1):
+        try:
+            path = folders.image_path(context.root, image.path)
+            width, height = folders.image_size(path)
+            found = source.candidates(path, TRIAL_FLOOR)
+        except (OSError, folders.OutsideRoot) as error:
+            print(f"skipped {image.path}: {error}")
+            continue
+        boxes = [
+            b.model_dump(include={"class_name", "x", "y", "width", "height", "score"})
+            for b in source.boxes(found)
+        ]
+        photos.append(
+            {"position": image.position, "width": width, "height": height, "boxes": boxes}
+        )
+        context.say(f"tried {count} of {len(images)} images", count / len(images))
+    return {
+        "trial": photos,
+        "model": source.label,
+        "key": source.key,
+        "floor": TRIAL_FLOOR,
+        "thresholds": source.thresholds,
+        "prompts": source.words,
+    }
 
 
 def suggest(context: Context, params: SuggestParams) -> dict:
@@ -153,38 +211,22 @@ def suggest(context: Context, params: SuggestParams) -> dict:
 
     project = context.api.project(params.project_id)
     images = context.api.images(params.project_id)
-    # Only photos nobody has touched.
-    waiting = [i for i in images if not i.done and all(b.suggested for b in i.boxes)]
     registry = Registry(context.settings.tracking_uri)
     champion = registry.champion(params.project_id)
     # With a champion, people's own boxes get its confidence too.
     check = [i for i in images if i.done and i.boxes] if champion else []
-    if not waiting and not check:
+    if not params.trial and not check and not to_search(images, ""):
         return {"images": 0, "boxes": 0, "model": "none needed"}
-    context.gpu.acquire(context.settings.infer_free_mib)
+    source = _source(context, project, params, registry, champion)
+    if params.trial:
+        return trial(context, source, images)
 
-    if champion:
-        from src.ml.detector import Detector
-
-        checkpoint, classes = registry.fetch(champion, context.settings.data_dir / "models")
-        detector = Detector(checkpoint, classes, context.settings.data_dir)
-        used = f"champion (version {champion.version})"
-
-        def find(path) -> list[Box]:
-            found = detector.find(path, params.threshold)
-            return [box.model_copy(update={"score": score}) for box, score in found]
-
-    else:
-        from src.ml.by_name import NameFinder
-
-        finder = context.settings.finder
-        used, find = f"{finder}, by class name", NameFinder(project.classes, finder).find
-
-    total = boxes = 0
+    waiting = to_search(images, source.signature)
     searching = pilot_first(waiting[: params.limit])
     # Suggesting and checking are one run as far as progress goes.
     searched = len(searching)
     steps = searched + len(check)
+    total = boxes = 0
     hit = False
     gave_up = None
     for count, image in enumerate(searching, start=1):
@@ -195,17 +237,16 @@ def suggest(context: Context, params: SuggestParams) -> dict:
             ) + (
                 "the model may need more labelled photos"
                 if champion
-                else "try class names that describe what you can see"
+                else "try describing the classes by what you can see"
             )
             break
         try:
-            found = find(folders.image_path(context.root, image.path))
+            found = source.find(folders.image_path(context.root, image.path))
         except (OSError, folders.OutsideRoot) as error:
             print(f"skipped {image.path}: {error}")
             continue
-        found = [b for b in found if b.class_name in project.classes]
         hit = hit or bool(found)
-        if context.api.suggest(params.project_id, image.position, found):
+        if context.api.suggest(params.project_id, image.position, found, source.signature):
             total += bool(found)
             boxes += len(found)
         if count % 5 == 0 or count == searched:
@@ -214,20 +255,27 @@ def suggest(context: Context, params: SuggestParams) -> dict:
         raise NothingFoundError(gave_up)
     for count, image in enumerate(check, start=1):
         try:
-            found = detector.find(folders.image_path(context.root, image.path), SCORE_FLOOR)
+            found = source.detector.find(folders.image_path(context.root, image.path), SCORE_FLOOR)
         except (OSError, folders.OutsideRoot) as error:
             print(f"skipped {image.path}: {error}")
             continue
-        predictions = [_candidate(box, score) for box, score in found]
+        predictions = [candidate(box, score) for box, score in found]
         scored = [
-            b.model_copy(update={"score": confidence(_candidate(b, 0), predictions)})
+            b.model_copy(update={"score": confidence(candidate(b), predictions)})
             for b in image.boxes
         ]
         context.api.score(params.project_id, image.position, scored)
         if count % 10 == 0 or count == len(check):
             done = (searched + count) / steps
             context.say(f"checked {count} of {len(check)} labelled images", done)
-    result = {"images": total, "boxes": boxes, "model": used, "checked": len(check)}
+    result = {
+        "images": total,
+        "boxes": boxes,
+        "model": source.label,
+        "searched": PILOT if gave_up else searched,
+        "left": len(waiting) - (PILOT if gave_up else searched),
+        "checked": len(check),
+    }
     return result | ({"stopped": gave_up} if gave_up else {})
 
 
@@ -276,14 +324,23 @@ def train_and_register(
     context.say("scoring", 0.95)
     model = detector.Detector(best, snapshot.classes, data)
     final: dict[str, float] = {}
+    # Chosen on the validation photos, and used on the test ones.
+    thresholds: dict[str, float] = {}
     for split in (dataset.Split.VALID, dataset.Split.TEST):
         if snapshot.counts[split]:
-            result = model.evaluate(snapshot.path / split)
+            result = model.evaluate(snapshot.path / split, thresholds)
+            thresholds = thresholds or result.thresholds
             final |= {f"{split}_map50_95": result.map50_95, f"{split}_map50": result.map50}
 
     logged = {**settings.model_dump(mode="json"), "dataset_hash": snapshot.hash}
     version = registry.record(
-        project_id, snapshot.classes, logged, detector.epoch_metrics(output), final, best
+        project_id,
+        snapshot.classes,
+        logged,
+        detector.epoch_metrics(output),
+        final,
+        best,
+        thresholds,
     )
     # MLflow has the checkpoint now; training leaves several GB behind.
     for checkpoint in [*output.glob("*.pth"), *output.glob("*.ckpt")]:

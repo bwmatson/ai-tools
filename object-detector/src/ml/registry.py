@@ -20,6 +20,18 @@ class Version(BaseModel):
     run_id: str
 
 
+class Fetched(BaseModel):
+    """A version's files, on this machine."""
+
+    model_config = ConfigDict(frozen=True)
+
+    checkpoint: Path
+    classes: list[str]
+    # The confidence each class is best used at; empty for versions made before
+    # these were kept, or trained on too few photos to tell.
+    thresholds: dict[str, float] = {}
+
+
 def model_name(project_id: int) -> str:
     return f"object-detector-project-{project_id}"
 
@@ -46,6 +58,7 @@ class Registry:
         epochs: dict[int, dict[str, float]],
         final: dict[str, float],
         checkpoint: Path,
+        thresholds: dict[str, float],
     ) -> Version:
         """Log one training run and register its checkpoint as a new version."""
         name = model_name(project_id)
@@ -56,7 +69,8 @@ class Registry:
                 self.mlflow.log_metrics(safe, step=epoch)
             self.mlflow.log_metrics(final)
             self.mlflow.log_artifact(str(checkpoint), ARTIFACTS)
-            self.mlflow.log_dict({"classes": classes}, f"{ARTIFACTS}/{META}")
+            meta = {"classes": classes, "thresholds": thresholds}
+            self.mlflow.log_dict(meta, f"{ARTIFACTS}/{META}")
         if not self.client.search_registered_models(filter_string=f"name = '{name}'"):
             self.client.create_registered_model(name)
         version = self.client.create_model_version(
@@ -86,14 +100,13 @@ class Registry:
     def promote(self, project_id: int, version: str) -> None:
         self.client.set_registered_model_alias(model_name(project_id), CHAMPION, version)
 
-    def fetch(self, version: Version, into: Path) -> tuple[Path, list[str]]:
-        """The version's checkpoint and classes, downloaded once."""
+    def fetch(self, version: Version, into: Path) -> Fetched:
+        """Downloaded once."""
         folder = into / version.name / version.version / ARTIFACTS
         if not (folder / META).exists():
             folder.parent.mkdir(parents=True, exist_ok=True)
             self.mlflow.artifacts.download_artifacts(
                 run_id=version.run_id, artifact_path=ARTIFACTS, dst_path=str(folder.parent)
             )
-        classes = json.loads((folder / META).read_text())["classes"]
-        checkpoint = next(folder.glob("*.pth"))
-        return checkpoint, classes
+        meta = json.loads((folder / META).read_text())
+        return Fetched(checkpoint=next(folder.glob("*.pth")), **meta)

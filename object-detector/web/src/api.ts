@@ -11,6 +11,15 @@ export interface Project {
   class_boxes: Record<string, number>
   // Boxes the model is unsure of.
   to_review: number
+  class_hints: Record<string, ClassHint>
+  // Unlabelled photos nothing has looked for boxes on.
+  unsearched: number
+}
+
+// How to look for a class: words for it, and the least confidence by model.
+export interface ClassHint {
+  prompt: string
+  thresholds: Record<string, number>
 }
 
 export interface ImageRecord {
@@ -93,6 +102,8 @@ export const api = {
   remove: (id: number) => request<void>(project(id), 'DELETE'),
   setClasses: (id: number, classes: string[]) =>
     request<Project>(`${project(id)}/classes`, 'PUT', { classes }),
+  setHints: (id: number, hints: Record<string, ClassHint>) =>
+    request<Project>(`${project(id)}/hints`, 'PUT', { hints }),
   image: (id: number, position: number) =>
     request<ImageRecord>(`${project(id)}/images/${position}`),
   imageUrl: (id: number, position: number) => `${project(id)}/images/${position}/file`,

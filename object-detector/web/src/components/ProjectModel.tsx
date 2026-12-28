@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react'
 import { api, type Job, type JobKind, type Project } from '../api.ts'
-import { useJobs } from '../jobs.ts'
+import { active, useJobs } from '../jobs.ts'
 import { GOOD, MINIMUM, readiness } from '../readiness.ts'
 import { withProject } from '../route.ts'
 import { Progress } from './Progress.tsx'
 import { Explained, Fixed } from './Hyperparameters.tsx'
 import { JobRow } from './JobRow.tsx'
+import { Suggest } from './Suggest.tsx'
 
 const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
 const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-2 py-1'
 
 const summary = (job: Job) => {
   const result = job.result ?? {}
-  const shown = ['model', 'images', 'boxes', 'version', 'champion', 'dataset', 'valid_map50_95', 'test_map50_95']
+  if (Array.isArray(result.trial)) return `trial: ${result.model}`
+  const shown = ['model', 'images', 'boxes', 'left', 'version', 'champion', 'dataset', 'valid_map50_95', 'test_map50_95']
   return shown
     .filter((key) => ['string', 'number'].includes(typeof result[key]))
     .map((key) => `${key}: ${typeof result[key] === 'number' ? Number((result[key] as number).toFixed(3)) : result[key]}`)
@@ -29,14 +31,18 @@ export function ProjectModel({ projectId }: { projectId: number }) {
   const [backend, setBackend] = useState('claude')
   const [steps, setSteps] = useState(4)
 
+  // Counts change when a job ends.
+  const finished = jobs.filter((j) => !active(j)).length
   useEffect(() => {
     api.project(projectId).then(setProject, (e: Error) => setError(e.message))
-  }, [projectId])
+  }, [projectId, finished])
 
-  const start = (kind: JobKind, params: object) => {
+  const add = (kind: JobKind, params: object) => {
     setError('')
-    api.addJob(kind, { project_id: projectId, ...params }).then(refresh, (e: Error) => setError(e.message))
+    return api.addJob(kind, { project_id: projectId, ...params }).then(refresh)
   }
+  const start = (kind: JobKind, params: object) =>
+    void add(kind, params).catch((e: Error) => setError(e.message))
 
   return (
     <div className="space-y-6">
@@ -104,16 +110,16 @@ export function ProjectModel({ projectId }: { projectId: number }) {
         </ul>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Suggest boxes</h2>
-        <p className="text-stone-500 dark:text-stone-400">
-          On unlabelled photos, with the champion model, or before there is one by searching for each
-          class by its name.
-        </p>
-        <button className={button} onClick={() => start('suggest', {})}>
-          Suggest boxes
-        </button>
-      </section>
+      {project && (
+        <Suggest
+          key={project.id}
+          project={project}
+          jobs={jobs}
+          onProject={setProject}
+          start={(params) => add('suggest', params)}
+          onError={setError}
+        />
+      )}
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Train</h2>

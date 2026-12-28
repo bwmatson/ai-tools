@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from src.ml import jobs
 from src.ml.merge import Candidate, confidence
-from src.models import Box, ImageRecord, SuggestParams
+from src.models import Box, ImageRecord, Project, SuggestParams
 
 BOX = {"class_name": "cat", "x": 1, "y": 2, "width": 30, "height": 20}
 
@@ -55,9 +55,11 @@ def test_suggesting_with_a_champion_also_scores_labelled_photos(monkeypatch, tmp
             return SimpleNamespace(version="1")
 
         def fetch(self, champion, folder):
-            return folder, ["cat"]
+            return SimpleNamespace(checkpoint=folder, classes=["cat"], thresholds={"cat": 0.7})
 
     class Detector:
+        classes = ["cat"]
+
         def __init__(self, *args) -> None: ...
 
         def find(self, path, threshold):
@@ -73,9 +75,9 @@ def test_suggesting_with_a_champion_also_scores_labelled_photos(monkeypatch, tmp
     ]
     sent = {}
     api = SimpleNamespace(
-        project=lambda _: SimpleNamespace(classes=["cat"]),
+        project=lambda _: Project(id=1, name="p", folder="f", classes=["cat"], images=2, done=1),
         images=lambda _: images,
-        suggest=lambda _, position, boxes: sent.update({"suggested": boxes}) or True,
+        suggest=lambda _, position, boxes, by: sent.update({"suggested": boxes}) or True,
         score=lambda _, position, boxes: sent.update({"scored": boxes}),
     )
     context = SimpleNamespace(

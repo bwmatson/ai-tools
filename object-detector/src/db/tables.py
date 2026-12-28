@@ -39,6 +39,7 @@ class ProjectRow(Base):
     name: Mapped[str] = mapped_column(Text)
     folder: Mapped[str] = mapped_column(Text)
     classes: Mapped[list[str]] = mapped_column(TextList)
+    class_hints: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -53,6 +54,7 @@ class ImageRow(Base):
     width: Mapped[int | None]
     height: Mapped[int | None]
     done: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    suggested_by: Mapped[str | None] = mapped_column(Text)
 
 
 class BoxRow(Base):

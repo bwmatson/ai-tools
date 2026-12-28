@@ -2,8 +2,10 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from src.ml import jobs
-from src.models import ImageRecord, SuggestParams
+from src.ml import jobs, sources
+from src.models import Finder, ImageRecord, Project, SuggestParams
+
+PROJECT = Project(id=1, name="p", folder="f", classes=["cat"], images=30, done=0)
 
 
 def test_the_pilot_is_spread_across_the_photos_and_none_are_lost() -> None:
@@ -16,30 +18,31 @@ def test_the_pilot_is_spread_across_the_photos_and_none_are_lost() -> None:
 def test_a_search_that_boxes_nothing_in_the_pilot_stops(monkeypatch, tmp_path) -> None:
     searched = []
 
-    class Finder:
-        def __init__(self, classes: list[str], finder: str) -> None: ...
+    class Finds:
+        THRESHOLD = 0.3
 
-        def find(self, path):
-            searched.append(path)
+        def candidates(self, image, floor):
+            searched.append(image)
             return []
 
     registry = SimpleNamespace(Registry=lambda _: SimpleNamespace(champion=lambda _: None))
     monkeypatch.setitem(sys.modules, "src.ml.registry", registry)
-    monkeypatch.setitem(sys.modules, "src.ml.by_name", SimpleNamespace(NameFinder=Finder))
+    monkeypatch.setattr(sources.vision, "finder", lambda name, words: Finds())
+    monkeypatch.setattr(sources, "open_upright", lambda path: path)
     monkeypatch.setattr(jobs.folders, "image_path", lambda root, path: path)
     images = [
         ImageRecord(id=n, position=n, path=f"{n}.jpg", done=False, boxes=[]) for n in range(30)
     ]
     context = SimpleNamespace(
         api=SimpleNamespace(
-            project=lambda _: SimpleNamespace(classes=["cat"]),
+            project=lambda _: PROJECT,
             images=lambda _: images,
             suggest=lambda *_: True,
         ),
         root=None,
         gpu=SimpleNamespace(acquire=lambda _: None),
         settings=SimpleNamespace(
-            tracking_uri="", data_dir=tmp_path, infer_free_mib=0, finder="owlv2"
+            tracking_uri="", data_dir=tmp_path, infer_free_mib=0, finder=Finder.OWLV2
         ),
         say=lambda *_: None,
     )

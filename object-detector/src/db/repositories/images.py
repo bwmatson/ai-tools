@@ -18,6 +18,7 @@ def _record(row: ImageRow, boxes: list[Box]) -> ImageRecord:
         height=row.height,
         done=row.done,
         boxes=boxes,
+        suggested_by=row.suggested_by,
     )
 
 
@@ -84,6 +85,10 @@ class ImageRepository:
     async def set_size(self, image_id: int, width: int, height: int) -> None:
         change = update(ImageRow).where(ImageRow.id == image_id)
         await self._session.execute(change.values(width=width, height=height))
+
+    async def set_suggested_by(self, image_id: int, by: str) -> None:
+        change = update(ImageRow).where(ImageRow.id == image_id)
+        await self._session.execute(change.values(suggested_by=by))
 
     async def save(self, image_id: int, boxes: list[Box], done: bool) -> None:
         """Replace the photo's boxes."""
