@@ -9,7 +9,7 @@ import time
 from src.ml.api import Api
 from src.ml.gpu import Gpu, GpuBusyError
 from src.ml.settings import MlSettings
-from src.models import JobStatus, JobUpdate
+from src.models import Embedder, Finder, JobStatus, JobUpdate
 
 IDLE_SECONDS = 3
 # What a stopped job gets to give its GPU lease back, before it is killed.
@@ -123,10 +123,25 @@ def main() -> None:
     runner.add_argument("--until-idle", action="store_true", help="leave when nothing is due")
     job = commands.add_parser("job", help="run one claimed job (the worker does this)")
     job.add_argument("id", type=int)
+    benchmark = commands.add_parser(
+        "benchmark", help="compare models on a project's own labels; changes nothing"
+    )
+    benchmark.add_argument("--project", type=int, required=True)
+    benchmark.add_argument("--finder", action="append", type=Finder, choices=list(Finder))
+    benchmark.add_argument("--embedder", action="append", type=Embedder, choices=list(Embedder))
+    benchmark.add_argument("--photos", type=int, default=1000, help="at most this many")
     args = parser.parse_args()
     settings = MlSettings()
     if args.command == "worker":
         worker(settings, args.until_idle)
+    elif args.command == "benchmark":
+        from src.ml.benchmark import run
+
+        if not args.finder and not args.embedder:
+            parser.error("name a --finder or an --embedder to measure")
+        signal.signal(signal.SIGTERM, _stop)
+        finders, embedders = args.finder or [], args.embedder or []
+        run(settings, make_gpu(settings), args.project, finders, embedders, args.photos)
     else:
         signal.signal(signal.SIGTERM, _stop)
         run_job(settings, args.id)

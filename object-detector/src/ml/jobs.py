@@ -9,7 +9,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from src import folders
-from src.ml import dataset
+from src.ml import dataset, vision
 from src.ml.api import Api
 from src.ml.gpu import Gpu
 from src.ml.merge import Candidate, confidence
@@ -52,35 +52,32 @@ def _progress(context: Context, what: str) -> Callable[[int, int], None]:
 
 
 def by_words(context: Context, params: SimilarParams, limit: int) -> list[dict]:
-    from src.ml.by_text import MODEL, rank_text, siglip2
-    from src.ml.similar import Cache
+    from src.ml.by_text import rank_text
 
-    images, words, odds = siglip2()
-    cache = Cache(context.root, MODEL)
+    matcher = vision.matcher(context.settings.matcher)
     looked = _progress(context, f'looked for "{params.text}"')
-    return rank_text(
-        context.root, params.folder, params.text, limit, cache, images, words, odds, looked
-    )
+    return rank_text(context.root, params.folder, params.text, limit, matcher, looked)
 
 
 def by_examples(context: Context, params: SimilarParams, limit: int) -> list[dict]:
     """Photos are compared whole with every example. Where examples have boxes, the
     parts of each photo are compared with those too, and the two weigh equally."""
-    from src.ml.regions import CACHE_AS, mixed, owlv2_proposals, rank_regions
-    from src.ml.similar import Cache, dinov2_images, open_upright, rank
+    from src.ml.regions import cache_key, mixed, rank_regions
+    from src.ml.similar import Cache, by_path, rank
 
     boxed = {p: b for p, b in params.example_boxes.items() if p in params.examples and b}
-    images = dinov2_images()
+    embedder = vision.embedder(context.settings.embedder)
     by_region = []
     if boxed:
+        proposer = vision.proposer(context.settings.proposer)
         by_region = rank_regions(
             context.root,
             params.folder,
             boxed,
             EVERY,
-            Cache(context.root, CACHE_AS),
-            owlv2_proposals(),
-            images,
+            Cache(context.root, cache_key(proposer, embedder)),
+            proposer.propose,
+            embedder.embed,
             _progress(context, "compared regions"),
             skip=tuple(params.examples),
         )
@@ -89,8 +86,8 @@ def by_examples(context: Context, params: SimilarParams, limit: int) -> list[dic
         params.folder,
         params.examples,
         EVERY,
-        Cache(context.root),
-        lambda paths: images([open_upright(p) for p in paths]),
+        Cache(context.root, embedder.key),
+        by_path(embedder.embed),
         _progress(context, "compared whole photos"),
     )
     return mixed(by_region, by_photo, limit)
@@ -180,7 +177,8 @@ def suggest(context: Context, params: SuggestParams) -> dict:
     else:
         from src.ml.by_name import NameFinder
 
-        used, find = "OWLv2, by class name", NameFinder(project.classes).find
+        finder = context.settings.finder
+        used, find = f"{finder}, by class name", NameFinder(project.classes, finder).find
 
     total = boxes = 0
     searching = pilot_first(waiting[: params.limit])

@@ -1,4 +1,4 @@
-from src.ml.merge import Candidate, best
+from src.ml.merge import Candidate, Rule, best
 
 
 def box(class_name: str, score: float, x1: float, y1: float, x2: float, y2: float) -> Candidate:
@@ -21,3 +21,13 @@ def test_the_number_of_boxes_is_limited_and_empty_ones_are_dropped() -> None:
     boxes = [box("a", 1 - i / 10, i * 20, 0, i * 20 + 10, 10) for i in range(5)]
 
     assert best([box("a", 2.0, 0, 0, 0, 0), *boxes], limit=2) == boxes[:2]
+
+
+def test_an_object_of_another_class_inside_one_can_be_kept() -> None:
+    person = box("person", 0.9, 0, 0, 100, 300)
+    cup = box("cup", 0.8, 40, 100, 60, 125)
+    twice = box("human", 0.7, 2, 2, 100, 300)  # the person under another name
+    hand = box("person", 0.6, 10, 10, 40, 40)  # part of the person, same class
+
+    assert best([person, cup, twice, hand], 10, Rule(across=0.7)) == [person, cup]
+    assert best([person, cup], 10, Rule()) == [person]

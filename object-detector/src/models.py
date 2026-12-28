@@ -116,6 +116,32 @@ class Backend(StrEnum):
     MODAL = "modal"
 
 
+class Finder(StrEnum):
+    """What looks for a class by its name, before there is a trained model."""
+
+    OWLV2 = "owlv2"
+    SAM3 = "sam3"
+
+
+class Embedder(StrEnum):
+    """What turns a picture into numbers that say what it looks like."""
+
+    DINOV2 = "dinov2"
+    DINOV3 = "dinov3"
+
+
+class Matcher(StrEnum):
+    """What tells how well words fit a picture."""
+
+    SIGLIP2 = "siglip2"
+
+
+class Proposer(StrEnum):
+    """What finds the parts of a photo that look like things."""
+
+    OWLV2 = "owlv2"
+
+
 class Variant(StrEnum):
     NANO = "nano"
     SMALL = "small"

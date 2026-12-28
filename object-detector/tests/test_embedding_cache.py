@@ -19,7 +19,7 @@ def test_embeddings_are_kept_in_the_dataset_and_redone_when_a_photo_changes(
         return [[1.0, 0.0] if p.name != "c.jpg" else [0.0, 1.0] for p in paths]
 
     def search() -> list[str]:
-        found = rank(root, "pets", ["pets/a.jpg"], 10, Cache(root), embed)
+        found = rank(root, "pets", ["pets/a.jpg"], 10, Cache(root, "dinov2-base"), embed)
         return [match["path"] for match in found]
 
     assert search() == ["pets/b.jpg", "pets/c.jpg"]
