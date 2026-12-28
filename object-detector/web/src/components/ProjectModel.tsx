@@ -14,7 +14,7 @@ const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white da
 const summary = (job: Job) => {
   const result = job.result ?? {}
   if (Array.isArray(result.trial)) return `trial: ${result.model}`
-  const shown = ['model', 'images', 'boxes', 'left', 'findings', 'version', 'champion', 'dataset', 'valid_map50_95', 'test_map50_95']
+  const shown = ['model', 'images', 'boxes', 'left', 'findings', 'ordered', 'version', 'champion', 'dataset', 'valid_map50_95', 'test_map50_95']
   return shown
     .filter((key) => ['string', 'number'].includes(typeof result[key]))
     .map((key) => `${key}: ${typeof result[key] === 'number' ? Number((result[key] as number).toFixed(3)) : result[key]}`)
@@ -120,6 +120,38 @@ export function ProjectModel({ projectId }: { projectId: number }) {
           onError={setError}
         />
       )}
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">What to label next</h2>
+        <p className="text-stone-500 dark:text-stone-400">
+          Puts the unlabelled photos that would teach the model most first: those the champion is least
+          sure of, and least like the ones already labelled. <strong>Next unlabelled</strong> and
+          Suggest boxes then follow that order; near copies come last. Run it again after labelling
+          a batch or training.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className={button}
+            disabled={jobs.some((j) => j.kind === 'prioritise' && active(j))}
+            onClick={() => start('prioritise', {})}
+          >
+            Choose what to label next
+          </button>
+          {!!project?.prioritised && (
+            <>
+              <span className="text-stone-500 dark:text-stone-400">
+                {project.prioritised} photos in order
+              </span>
+              <button
+                className={button}
+                onClick={() => void api.folderOrder(projectId).then(setProject, (e: Error) => setError(e.message))}
+              >
+                Back to folder order
+              </button>
+            </>
+          )}
+        </div>
+      </section>
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Train</h2>

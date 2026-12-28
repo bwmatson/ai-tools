@@ -17,6 +17,7 @@ COUNTED = (
         ProjectRow.class_hints,
         func.count(ImageRow.id).label("images"),
         func.count(ImageRow.id).filter(ImageRow.done).label("done"),
+        func.count(ImageRow.priority).filter(~ImageRow.done).label("prioritised"),
     )
     .outerjoin(ImageRow, ImageRow.project_id == ProjectRow.id)
     .group_by(ProjectRow.id)

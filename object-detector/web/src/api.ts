@@ -14,6 +14,8 @@ export interface Project {
   class_hints: Record<string, ClassHint>
   // Unlabelled photos nothing has looked for boxes on.
   unsearched: number
+  // Unlabelled photos with a place in the order to label them in.
+  prioritised: number
 }
 
 // How to look for a class: words for it, and the least confidence by model.
@@ -58,7 +60,7 @@ export interface LabelSummary {
   labels: [string, number][]
 }
 
-export type JobKind = 'similar' | 'suggest' | 'train' | 'tune' | 'promote'
+export type JobKind = 'similar' | 'suggest' | 'train' | 'tune' | 'promote' | 'prioritise'
 
 export interface Job {
   id: number
@@ -124,6 +126,8 @@ export const api = {
   imageUrl: (id: number, position: number) => `${project(id)}/images/${position}/file`,
   save: (id: number, position: number, boxes: Box[], done: boolean) =>
     request<ImageRecord>(`${project(id)}/images/${position}`, 'PUT', { boxes, done }),
+  folderOrder: (id: number) =>
+    request<Project>(`${project(id)}/priorities`, 'PUT', { positions: [] }),
   nextUnlabelled: (id: number, after: number) =>
     request<{ position: number | null }>(`${project(id)}/next-unlabelled?after=${after}`),
   datasetUrl: (id: number, format: 'coco' | 'yolo') => `${project(id)}/dataset?format=${format}`,

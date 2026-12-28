@@ -35,6 +35,7 @@ from src.models import (
     NewJob,
     NewProject,
     Place,
+    Priorities,
     Project,
     SimilarParams,
     Suggestions,
@@ -404,6 +405,14 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         async with database.transaction() as db:
             await project(db, project_id)
             return {"position": await db.images.next_unlabelled(project_id, after)}
+
+    @app.put("/api/projects/{project_id}/priorities")
+    async def priorities(project_id: int, new: Priorities) -> Project:
+        """The order to label photos in; none at all goes back to the folder's."""
+        async with database.transaction() as db:
+            await project(db, project_id)
+            await db.images.set_priorities(project_id, new.positions)
+            return await project(db, project_id)
 
     @app.get("/api/projects/{project_id}/export")
     @retry_db_call()

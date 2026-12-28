@@ -55,6 +55,12 @@ class Finding(Place):
         return not there or any(b.class_name == self.class_name for b in there)
 
 
+class Priorities(BaseModel):
+    """Photos by position, the first to label first; the others get no place."""
+
+    positions: list[int]
+
+
 class Findings(BaseModel):
     findings: list[Finding]
 
@@ -130,6 +136,8 @@ class Project(BaseModel):
     class_hints: dict[str, ClassHint] = {}
     # Unlabelled photos no model has looked for boxes on.
     unsearched: int = 0
+    # Unlabelled photos with a place in the order to label them in.
+    prioritised: int = 0
 
 
 class ImageRecord(BaseModel):
@@ -142,6 +150,8 @@ class ImageRecord(BaseModel):
     boxes: list[Box] = []
     # What last looked for boxes to suggest here, and how; also when it found none.
     suggested_by: str | None = None
+    # Its place in the order to label photos in, when one has been worked out.
+    priority: int | None = None
     # Those a person has yet to look at.
     findings: list[Finding] = []
 
@@ -163,6 +173,7 @@ class JobKind(StrEnum):
     TRAIN = "train"
     TUNE = "tune"
     PROMOTE = "promote"
+    PRIORITISE = "prioritise"
 
 
 class JobStatus(StrEnum):
@@ -281,12 +292,17 @@ class PromoteParams(BaseModel):
     version: str = Field(min_length=1)
 
 
+class PrioritiseParams(BaseModel):
+    project_id: int
+
+
 JOB_PARAMS: dict[JobKind, type[BaseModel]] = {
     JobKind.SIMILAR: SimilarParams,
     JobKind.SUGGEST: SuggestParams,
     JobKind.TRAIN: TrainJob,
     JobKind.TUNE: TuneParams,
     JobKind.PROMOTE: PromoteParams,
+    JobKind.PRIORITISE: PrioritiseParams,
 }
 
 

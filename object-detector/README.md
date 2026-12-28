@@ -147,6 +147,13 @@ scripts/object-detector-litellm-key.sh         # once, only to tune with local o
   nothing on 10 photos spread across the folder stops there. Suggestions show
   in the labeller to fix and accept; they never replace your work, and are not
   exported or trained on until accepted.
+- **Choose what to label next** puts the unlabelled photos in the order that should
+  teach the model most: the ones the champion is least sure of first, and within
+  those, the ones least like any labelled photo (DINO), so near copies come last.
+  Before there is a champion only the likeness counts. **Next unlabelled** and
+  **Suggest boxes** follow it; `←`/`→` keep the folder's order, and **Back to folder
+  order** drops it. The photos are chosen for being hard, so scores on test photos
+  labelled this way run lower than on typical ones.
 - **Train** RF-DETR on a snapshot of the labelled photos (at least 3). Each run
   is logged to MLflow on pi-server and registered as a new version of
   `object-detector-project-<id>`. Its job's page compares it, class by class, with
@@ -224,7 +231,8 @@ choose photos; they don't create boxes.
 | `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes |
 | `PUT /api/projects/{id}/hints` | how to look for each class: a description, and thresholds by model |
 | `GET /api/projects/{id}/next-unlabelled` | navigation |
-| `GET /api/projects/{id}/next-unsure` | next photo with a box to review |
+| `GET /api/projects/{id}/next-unsure` | next photo with a box or a finding to review |
+| `PUT /api/projects/{id}/priorities` | the order to label photos in, by position |
 | `PUT /api/projects/{id}/images/{position}/findings`, `POST .../findings/{id}/dismissed` | what the champion is sure of that isn't labelled; a person's ✕ |
 | `PUT /api/projects/{id}/images/{position}/scores`, `POST .../reviewed` | the worker's confidence; a person's ✓ |
 | `GET /api/jobs/due` | how many jobs may run now |

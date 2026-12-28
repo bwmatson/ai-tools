@@ -20,8 +20,8 @@ class Siglip2(TextMatcher):
     def __init__(self) -> None:
         self.processor = AutoProcessor.from_pretrained(self.MODEL)
         self.model = AutoModel.from_pretrained(self.MODEL).to("cuda").eval()
-        self.scale = float(self.model.logit_scale.exp())
-        self.bias = float(self.model.logit_bias)
+        self.scale = math.exp(self.model.logit_scale.item())
+        self.bias = self.model.logit_bias.item()
 
     def _unit(self, output) -> list[Vector]:
         # Newer transformers wrap the pooled vectors in an output object.

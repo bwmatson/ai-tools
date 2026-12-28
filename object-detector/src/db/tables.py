@@ -55,6 +55,7 @@ class ImageRow(Base):
     height: Mapped[int | None]
     done: Mapped[bool] = mapped_column(Boolean, server_default=false())
     suggested_by: Mapped[str | None] = mapped_column(Text)
+    priority: Mapped[int | None]
 
 
 class BoxRow(Base):
