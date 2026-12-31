@@ -6,7 +6,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
-from PIL import Image, ImageOps
 
 from src import folders
 from src.routes import labelled
@@ -55,11 +54,10 @@ async def folder_images(
 @router.get("/api/thumbnail")
 def thumbnail(state: State, path: str) -> Response:
     try:
-        with Image.open(folders.image_path(state.root, path)) as image:
-            image = ImageOps.exif_transpose(image).convert("RGB")
-            image.thumbnail((240, 240))
-            buffer = io.BytesIO()
-            image.save(buffer, "JPEG", quality=80)
+        image = folders.open_upright(folders.image_path(state.root, path))
+        image.thumbnail((240, 240))
+        buffer = io.BytesIO()
+        image.save(buffer, "JPEG", quality=80)
     except FileNotFoundError:
         raise
     except OSError as error:

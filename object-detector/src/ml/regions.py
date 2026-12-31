@@ -9,7 +9,8 @@ from PIL import Image
 from pydantic import BaseModel, ConfigDict
 
 from src import folders
-from src.ml.similar import BATCH, Cache, open_upright, stamp_of
+from src.folders import open_upright
+from src.ml.similar import BATCH, Cache, stamp_of
 from src.ml.vision.interfaces import Corners, ImageEmbedder, RegionProposer
 
 PROPOSALS = 50

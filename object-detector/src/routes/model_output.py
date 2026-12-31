@@ -4,7 +4,6 @@ person's answer to them."""
 import asyncio
 
 from fastapi import APIRouter, HTTPException
-from PIL import Image, ImageOps
 from shared.db import retry_db_call
 
 from src import folders
@@ -47,8 +46,7 @@ async def tighten(state: State, project_id: int, position: int, box: Box) -> Box
     source = folders.image_path(state.root, record.path)
 
     def run() -> Box:
-        with Image.open(source) as opened:
-            upright = ImageOps.exif_transpose(opened).convert("RGB")
+        upright = folders.open_upright(source)
         return state.tightener.tighten(upright, lookups.clamp(box, record.width, record.height))
 
     found = await asyncio.to_thread(run)

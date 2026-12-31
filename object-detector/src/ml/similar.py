@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image
 
 from src import folders
 
@@ -16,13 +16,8 @@ logger = logging.getLogger(__name__)
 Embed = Callable[[list[Path]], list[list[float]]]
 
 
-def open_upright(path: Path) -> Image.Image:
-    with Image.open(path) as image:
-        return ImageOps.exif_transpose(image).convert("RGB")
-
-
 def by_path(embed: Callable[[list[Image.Image]], list[list[float]]]) -> Embed:
-    return lambda paths: embed([open_upright(p) for p in paths])
+    return lambda paths: embed([folders.open_upright(p) for p in paths])
 
 
 class Cache:

@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict
 
 from src import sidecars
@@ -268,6 +268,12 @@ def image_size(path: Path) -> tuple[int, int]:
         width, height = image.size
         rotated = image.getexif().get(EXIF_ORIENTATION, 1) >= 5
     return (height, width) if rotated else (width, height)
+
+
+def open_upright(path: Path) -> Image.Image:
+    """The picture as the labeller shows it (EXIF rotation applied), in RGB."""
+    with Image.open(path) as image:
+        return ImageOps.exif_transpose(image).convert("RGB")
 
 
 def images_in(root: Root, relative: str) -> list[str]:

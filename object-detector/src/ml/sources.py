@@ -7,11 +7,11 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 from src.clues import Looked
+from src.folders import open_upright
 from src.ml import vision
 from src.ml.by_name import boxes_of
 from src.ml.detector import Detector
 from src.ml.merge import RULE, Candidate
-from src.ml.similar import open_upright
 from src.models import Box, ClassHint, Finder
 
 # For a champion registered without thresholds of its own.
