@@ -14,10 +14,10 @@ test('each class is shown from its own threshold up', () => {
 })
 
 test("saving one model's thresholds keeps the others'", () => {
-  const hints = { cat: { prompt: 'old', thresholds: { owlv2: 0.3, 'champion-2': 0.7 } } }
+  const hints = { cat: { prompt: 'old', thresholds: { owlv2: 0.3, 'champion-2': 0.7 }, aliases: ['kitty'] } }
 
   expect(withChoices(hints, ['cat', 'dog'], { cat: 'a tabby' }, 'owlv2', { cat: 0.45 })).toEqual({
-    cat: { prompt: 'a tabby', thresholds: { owlv2: 0.45, 'champion-2': 0.7 } },
-    dog: { prompt: '', thresholds: {} },
+    cat: { prompt: 'a tabby', thresholds: { owlv2: 0.45, 'champion-2': 0.7 }, aliases: ['kitty'] },
+    dog: { prompt: '', thresholds: {}, aliases: [] },
   })
 })

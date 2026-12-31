@@ -65,6 +65,7 @@ class ImageRow(Base):
     # The format of the files that have its boxes, and how many there are of each
     # class, when the database doesn't have them.
     kept_in: Mapped[str | None] = mapped_column(Text)
+    absent: Mapped[list] = mapped_column(Document, server_default=text("'[]'"))
     class_counts: Mapped[dict | None] = mapped_column(Document)
     suggested_by: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[int | None]

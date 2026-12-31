@@ -84,6 +84,11 @@ async def round_trip(url: str) -> None:
         async with database.transaction() as db:
             back = await db.images.get(project.id, 0)
             assert (back.kept_in, back.boxes) == (None, [mine])
+            await db.images.set_clues(back.id, {"dog": ["added here"]}, ["cat"])
+            assert await db.images.absent(project.id) == {"f/a.jpg": ["cat"]}
+            await db.images.refresh(project.id, {"f/a.jpg": {"cat": [""]}})
+            [(_, _, labels), *_] = await db.images.labelled(project.id)
+            assert labels == {"cat": [""], "dog": ["added here"]}
         async with database.transaction() as db:
             job = await db.jobs.create(JobKind.TRAIN, {"project_id": project.id})
         async with database.transaction() as db:

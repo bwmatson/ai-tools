@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, type Around, type Finding, type ImageRecord, type NewMode, type Project } from '../api.ts'
+import { api, type Around, type Clue, type Finding, type ImageRecord, type NewMode, type Project } from '../api.ts'
 import { active, useJobs } from '../jobs.ts'
 import { Progress } from './Progress.tsx'
 import { Modes } from './Modes.tsx'
 import { whereabouts } from '../modes.ts'
+import { ADDED_HERE, unsettled } from '../clues.ts'
+import { Clues } from './Clues.tsx'
 import { fileStatus, isDraft, setOpenDraft, whyNot } from '../drafts.ts'
 import { colourOf } from '../colours.ts'
 import { REVIEW_BELOW, asShown, indexOver, sameAs, type Box } from '../boxes.ts'
@@ -56,6 +58,15 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   const pending = useRef<{ position: number; boxes: Box[]; done: boolean }>(undefined)
   const timer = useRef<number>(undefined)
   const [filing, setFiling] = useState<Filing>()
+  // What the photo's own labels say, and the classes said not to be there.
+  const [clues, setClues] = useState<Clue[]>([])
+  const [absent, setAbsent] = useState<string[]>([])
+  const heard = useCallback((from: ImageRecord) => {
+    setClues(from.clues)
+    setAbsent(from.absent)
+  }, [])
+  // Confirm was pressed with labels that have no box: pressing it again goes on.
+  const [warned, setWarned] = useState(false)
   // Whether the last save went through.
   const kept = useRef(true)
   // Saves go one after another, so an older one can't land on a newer one.
@@ -81,6 +92,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           // A correction settles the findings it answers.
           setFindings(now.findings)
           setFiling(now)
+          heard(now)
         })
         .then(() => api.project(projectId))
         .then((p) => {
@@ -93,13 +105,14 @@ export function Labeller({ projectId, position }: { projectId: number; position:
         })
     }
     return saving.current
-  }, [projectId])
+  }, [projectId, heard])
 
   const change = useCallback(
     (next: Box[], nextDone: boolean) => {
       saved.current = JSON.stringify(next)
       setBoxes(next)
       setDone(nextDone)
+      setWarned(false)
       setStatus('Saving…')
       pending.current = { position, boxes: next, done: nextDone }
       clearTimeout(timer.current)
@@ -135,6 +148,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
     setSelected(undefined)
     setEditing(undefined)
     setStatus('')
+    setWarned(false)
     flush()
       .then(() => api.image(projectId, position))
       .then((found) => {
@@ -146,6 +160,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
         setFindings(found.findings)
         setDone(found.done)
         setFiling(found)
+        heard(found)
         setImage({ ...found, boxes: shown })
       })
       .catch((e: Error) => live && fail(e))
@@ -153,7 +168,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       live = false
       void flush()
     }
-  }, [projectId, position, flush, reload])
+  }, [projectId, position, flush, reload, heard])
 
   const go = useCallback(
     (to: number | null | undefined) => {
@@ -177,6 +192,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   const confirmed = !!filing?.confirmed
   const notYet = loaded ? whyNot(boxes, done, confirmed) : 'Loading'
   const draft = loaded && isDraft(boxes, done, confirmed)
+  const missing = loaded ? unsettled(clues, boxes, absent) : []
 
   // Saves the boxes as confirmed. False if that failed: then they are still a draft.
   const confirmBoxes = useCallback(
@@ -190,22 +206,60 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   )
 
   // Then on to the next photo with something to do.
-  const finish = (now: Box[]) =>
+  const finish = (now: Box[]) => {
+    if (missing.length > 0 && !warned) {
+      setWarned(true)
+      return
+    }
     void confirmBoxes(now).then((ok) => {
-      if (ok) return project?.mode.kind === 'review' ? nextUnsure() : nextUnlabelled()
+      if (!ok) return
+      if (project?.mode.kind === 'review') return nextUnsure()
+      if (project?.mode.kind !== 'missing') return nextUnlabelled()
+      // Some of these are labelled already, and are here for the label.
+      if (around?.next == null) setStatus('That was the last photo of this mode')
+      else go(around.next)
     })
+  }
+
+  // What a person knows beside the boxes. Kept at once: it isn't part of the draft.
+  const added = clues.flatMap((c) =>
+    c.class_name && c.sources.includes(ADDED_HERE) ? [c.class_name] : [],
+  )
+  const say = (nowAbsent: string[], nowAdded: string[]) => {
+    setWarned(false)
+    return flush()
+      .then(() => api.setClues(projectId, position, nowAbsent, nowAdded))
+      .then((now) => {
+        if (shown.current === now.position) heard(now)
+        return api.project(projectId).then(setProject)
+      })
+      .catch(fail)
+  }
+  // After a change to the classes: what the labels say depends on them.
+  const listen = (changed: Promise<Project>) =>
+    changed
+      .then((now) => {
+        setProject(now)
+        return api.image(projectId, position)
+      })
+      .then((now) => shown.current === now.position && heard(now))
+      .catch(fail)
 
   // App asks before leaving a draft; closing the tab can only show the browser's words.
   useEffect(() => {
     if (!draft) return
-    setOpenDraft({ whyNot: notYet, confirm: () => confirmBoxes(boxes) })
+    setOpenDraft({
+      whyNot: notYet,
+      missing: unsettled(clues, boxes, absent),
+      confirm: () => confirmBoxes(boxes),
+    })
     const closing = (e: BeforeUnloadEvent) => e.preventDefault()
     addEventListener('beforeunload', closing)
     return () => {
       setOpenDraft(undefined)
       removeEventListener('beforeunload', closing)
     }
-  }, [draft, notYet, boxes, confirmBoxes])
+  }, [draft, notYet, boxes, clues, absent, confirmBoxes])
 
   // The worker writes the files a moment later.
   const files = project && filing && loaded ? fileStatus(project, filing) : undefined
@@ -271,7 +325,11 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       t: () => selected && tighten(selected.id),
       m: () => setHand((on) => !on),
       e: () => setEnhanced((on) => !on),
-      c: () => (notYet ? setStatus(notYet) : finish(boxes)),
+      // Again after the warning on a photo with nothing on it, as its button would.
+      c: () =>
+        !notYet || (warned && loaded && !done && boxes.length === 0)
+          ? finish(boxes)
+          : setStatus(notYet),
     }
     for (let i = 0; i < 9; i++) actions[String(i + 1)] = () => pick(i)
     const key = (e: KeyboardEvent) => {
@@ -392,10 +450,22 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       .catch(fail)
   }
 
-  async function addClass() {
-    const name = prompt('New class name')?.trim()
+  function addClass(called?: string) {
+    const name = called ?? prompt('New class name')?.trim()
     if (!name || !project) return
-    await api.setClasses(projectId, [...project.classes, name]).then(setProject, fail)
+    void listen(api.setClasses(projectId, [...project.classes, name]))
+  }
+
+  // From now on `label` means this class, on every photo.
+  function alias(label: string, name: string) {
+    if (!project) return
+    const hints = Object.fromEntries(
+      project.classes.map((c) => {
+        const hint = project.class_hints[c] ?? { prompt: '', thresholds: {}, aliases: [] }
+        return [c, c === name ? { ...hint, aliases: [...(hint.aliases ?? []), label] } : hint]
+      }),
+    )
+    void listen(api.setHints(projectId, hints))
   }
 
   return (
@@ -461,7 +531,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
               <Progress boxes={project.class_boxes[name] ?? 0} className="absolute inset-x-1 top-0.5 h-1" />
             </button>
           ))}
-          <button className={button} onClick={addClass}>
+          <button className={button} onClick={() => addClass()}>
             + class
           </button>
         </div>
@@ -504,7 +574,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
             onClick={() => finish(boxes)}
           >
             <kbd className="mr-1 opacity-70">c</kbd>
-            {done ? 'Confirmed' : 'Confirm'}
+            {done ? 'Confirmed' : warned && missing.length > 0 ? 'Confirm anyway' : 'Confirm'}
           </button>
           <button className={button} disabled={around?.previous == null} onClick={() => go(around?.previous)}>
             ← Previous
@@ -548,6 +618,13 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           >
             Discard all
           </button>
+        </div>
+      )}
+      {warned && missing.length > 0 && (
+        <div role="alert" className="rounded bg-amber-100 px-3 py-1 dark:bg-amber-950">
+          The labels say <strong>{missing.join(', ')}</strong>, with no box. Draw it, say it is not
+          there, or press the button (or c) again to confirm without: it stays under{' '}
+          <em>Missing a label</em>.
         </div>
       )}
       <div className="flex min-h-0 grow gap-2">
@@ -599,7 +676,29 @@ export function Labeller({ projectId, position }: { projectId: number; position:
             />
           )}
         </div>
-        <ul className="w-64 space-y-1 overflow-auto">
+        <div className="w-64 space-y-2 overflow-auto">
+        {project && loaded && (
+          <Clues
+            clues={clues}
+            boxes={boxes}
+            absent={absent}
+            classes={project.classes}
+            colour={colour}
+            onDraw={(name) => {
+              controls.current?.deselect()
+              setCurrent(project.classes.indexOf(name))
+            }}
+            onShow={(index) => show(index)}
+            onAbsent={(name, gone) =>
+              void say(gone ? [...absent, name] : absent.filter((n) => n !== name), added)
+            }
+            onAdd={(name) => void say(absent.filter((n) => n !== name), [...added, name])}
+            onForget={(name) => void say(absent, added.filter((n) => n !== name))}
+            onClass={addClass}
+            onAlias={alias}
+          />
+        )}
+        <ul className="space-y-1">
           {boxes.map((box, i) => {
             const about = sameAs(box, known)
             const score = about?.score
@@ -740,6 +839,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           ))}
           {loaded && done && boxes.length === 0 && <li className="text-stone-500 dark:text-stone-400">No objects</li>}
         </ul>
+        </div>
       </div>
     </div>
   )

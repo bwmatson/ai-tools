@@ -133,7 +133,11 @@ def test_hints_are_kept_and_searched_photos_counted(client: TestClient) -> None:
 
     saved = client.put(f"{url}/hints", json={"hints": hints}).json()
 
-    assert saved["class_hints"]["cat"] == {"prompt": "a tabby cat", "thresholds": {"owlv2": 0.3}}
+    assert saved["class_hints"]["cat"] == {
+        "prompt": "a tabby cat",
+        "thresholds": {"owlv2": 0.3},
+        "aliases": [],
+    }
     assert client.put(f"{url}/hints", json={"hints": {"cow": {}}}).status_code == 422
     bad = {"cat": {"thresholds": {"owlv2": 2}}}
     assert client.put(f"{url}/hints", json={"hints": bad}).status_code == 422

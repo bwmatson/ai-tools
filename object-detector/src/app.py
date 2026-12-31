@@ -20,6 +20,7 @@ from starlette.background import BackgroundTask
 
 from src import annotation_files, coco, exporting, folders
 from src.annotation_reader import Found, Reader, same_boxes
+from src.clues import Matcher, added_in, with_added
 from src.db.database import Database, Repositories
 from src.models import (
     JOB_PARAMS,
@@ -27,6 +28,7 @@ from src.models import (
     Around,
     Box,
     Classes,
+    Clues,
     DatasetFormat,
     Due,
     FileItem,
@@ -203,9 +205,10 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         found = await db.images.get(project_id, position)
         if not found:
             raise HTTPException(404, "no such image")
-        if found.kept_in:
-            [found] = await filled(await project(db, project_id), [found])
-        return found
+        one = await project(db, project_id)
+        [found] = await filled(one, [found])
+        clues = Matcher(one.classes, one.class_hints).clues(found.labels)
+        return found.model_copy(update={"clues": clues})
 
     async def labelled_photos(
         db: Repositories, project_id: int
@@ -490,6 +493,41 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         stored = folders.LabelScan(images=kept, unreadable=0)
         return folders.with_boxes(stored, await db.images.boxed_in(project_id))
 
+    async def unsettled(db: Repositories, project_id: int) -> list[int]:
+        """Positions of the photos with a label that has no box yet."""
+        one = await project(db, project_id)
+        matcher = Matcher(one.classes, one.class_hints)
+        boxed: dict[str, set[str]] = {}
+        for path, name in await db.images.boxed_in(project_id):
+            boxed.setdefault(path, set()).add(name)
+        absent = await db.images.absent(project_id)
+        return [
+            position
+            for position, path, labels in await db.images.labelled(project_id)
+            if matcher.unsettled(labels, boxed.get(path, ()), absent.get(path, ()))
+        ]
+
+    @app.get("/api/projects/{project_id}/missing")
+    @retry_db_call()
+    async def missing_labels(project_id: int) -> dict[str, int]:
+        """How many photos have a label without a box."""
+        async with database.transaction() as db:
+            return {"photos": len(await unsettled(db, project_id))}
+
+    @app.put("/api/projects/{project_id}/images/{position}/clues")
+    async def set_clues(project_id: int, position: int, new: Clues) -> ImageRecord:
+        """What a person says is, or isn't, on the photo. Changes no box."""
+        async with database.transaction() as db:
+            record = await image(db, project_id, position)
+            before = {*record.absent, *added_in(record.labels)}
+            names = {*new.absent, *new.added}
+            unknown = names - before - set((await project(db, project_id)).classes)
+            if unknown:
+                raise HTTPException(422, f"unknown class: {', '.join(sorted(unknown))}")
+            labels = with_added(record.labels, new.added)
+            await db.images.set_clues(record.id, labels, sorted(set(new.absent)))
+            return await image(db, project_id, position)
+
     async def enter(db: Repositories, project_id: int, mode: Mode, paths: list[str]) -> int:
         """Work out which photos are in the mode. How many are."""
         if mode.kind == ModeKind.ALL:
@@ -497,6 +535,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             return (await project(db, project_id)).images
         if mode.kind == ModeKind.REVIEW:
             return await db.images.set_mode(project_id, await db.images.unsure(project_id))
+        if mode.kind == ModeKind.MISSING:
+            return await db.images.set_mode(project_id, await unsettled(db, project_id))
         if mode.kind == ModeKind.LABEL:
             paths = folders.select(await project_labels(db, project_id), mode.labels, mode.sources)
         places = {path: at for at, path, _ in await db.images.labelled(project_id)}
@@ -531,7 +571,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         async with database.transaction() as db:
             added = await db.images.refresh(project_id, folders.by_label(found))
             now = await project(db, project_id)
-            if now.mode.kind == ModeKind.LABEL:
+            if now.mode.kind in (ModeKind.LABEL, ModeKind.MISSING):
                 await enter(db, project_id, now.mode, [])
                 now = await project(db, project_id)
             return Refreshed(
@@ -698,6 +738,11 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             draft = not done and (record.confirmed or any(not b.suggested for b in boxes))
             await db.images.changed(record.id, draft, record.confirmed or done)
             not_before.pop(record.id, None)
+            # A box a person has on it says more than "not there" did.
+            there = {b.class_name for b in boxes if not b.suggested}
+            if there & set(record.absent):
+                absent = [name for name in record.absent if name not in there]
+                await db.images.set_clues(record.id, record.labels, absent)
             await db.images.settle(record.id, boxes)
             return await image(db, project_id, position)
 

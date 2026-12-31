@@ -5,6 +5,7 @@ export const MODES: { kind: ModeKind; name: string }[] = [
   { kind: 'label', name: 'By label' },
   { kind: 'similar', name: 'Find similar' },
   { kind: 'review', name: 'To review' },
+  { kind: 'missing', name: 'Missing a label' },
 ]
 
 // Where the open photo is: in the mode's own numbers, unless it is every photo.

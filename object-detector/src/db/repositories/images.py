@@ -3,6 +3,7 @@
 from sqlalchemy import delete, func, insert, null, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.clues import added_in, with_added
 from src.db.tables import BoxRow, FindingRow, ImageRow
 from src.models import REVIEW_BELOW, Around, Box, DatasetFormat, Finding, ImageRecord, ModeKind
 
@@ -35,6 +36,7 @@ def _record(row: ImageRow, boxes: list[Box], findings: list[Finding]) -> ImageRe
         written=row.written,
         write_error=row.write_error,
         kept_in=row.kept_in,
+        absent=row.absent,
         boxes=boxes,
         suggested_by=row.suggested_by,
         findings=findings,
@@ -348,6 +350,18 @@ class ImageRepository:
         )
         return [tuple(row) for row in rows]
 
+    async def set_clues(
+        self, image_id: int, labels: dict[str, list[str]], absent: list[str]
+    ) -> None:
+        change = update(ImageRow).where(ImageRow.id == image_id)
+        await self._session.execute(change.values(labels=labels, absent=absent))
+
+    async def absent(self, project_id: int) -> dict[str, list[str]]:
+        """The classes said not to be there, by path, on the photos that have any."""
+        query = select(ImageRow.path, ImageRow.absent)
+        rows = await self._session.execute(query.where(ImageRow.project_id == project_id))
+        return {path: absent for path, absent in rows if absent}
+
     async def boxed_in(self, project_id: int) -> list[tuple[str, str]]:
         """(path, class) for the project's photos with an accepted box of that class."""
         query = (
@@ -361,21 +375,21 @@ class ImageRepository:
 
     async def refresh(self, project_id: int, photos: dict[str, dict[str, list[str]]]) -> int:
         """Give the photos these labels, and add those the project doesn't have, last.
-        How many were added."""
+        Labels a person added stay. How many photos were added."""
         rows = await self._session.execute(
-            select(ImageRow.path, ImageRow.id, ImageRow.position).where(
+            select(ImageRow.path, ImageRow.id, ImageRow.position, ImageRow.labels).where(
                 ImageRow.project_id == project_id
             )
         )
-        known = {path: (id_, position) for path, id_, position in rows}
+        known = {path: (id_, position, labels) for path, id_, position, labels in rows}
         changes = [
-            {"id": known[path][0], "labels": labels}
+            {"id": known[path][0], "labels": with_added(labels, added_in(known[path][2]))}
             for path, labels in photos.items()
             if path in known
         ]
         if changes:
             await self._session.execute(update(ImageRow), changes)
-        start = max((position for _, position in known.values()), default=-1) + 1
+        start = max((position for _, position, _ in known.values()), default=-1) + 1
         new = [path for path in photos if path not in known]
         rows = [
             {"project_id": project_id, "position": position, "path": path, "labels": photos[path]}
