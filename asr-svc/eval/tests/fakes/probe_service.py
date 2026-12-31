@@ -10,8 +10,8 @@ import json
 import socket
 from collections.abc import Iterator
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
+
+from fakes.loopback import JsonHandler, serving_handler
 
 MODELS = [
     {"id": "nvidia/asr-model", "revision": "a" * 40},
@@ -54,21 +54,11 @@ def _answer(service: ProbeService, path: str, key: str | None) -> tuple[int, byt
     return 200, service.models_body or listing
 
 
-def _handler_for(service: ProbeService) -> type[BaseHTTPRequestHandler]:
-    class Handler(BaseHTTPRequestHandler):
+def _handler_for(service: ProbeService) -> type[JsonHandler]:
+    class Handler(JsonHandler):
         def do_GET(self) -> None:
             service.requested.append(self.path)
-            self._send(*_answer(service, self.path, self.headers.get("X-Api-Key")))
-
-        def _send(self, status: int, payload: bytes) -> None:
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
-
-        def log_message(self, format: str, *args: object) -> None:
-            return None
+            self.send_json(*_answer(service, self.path, self.headers.get("X-Api-Key")))
 
     return Handler
 
@@ -76,16 +66,9 @@ def _handler_for(service: ProbeService) -> type[BaseHTTPRequestHandler]:
 @contextmanager
 def serving(service: ProbeService) -> Iterator[ProbeService]:
     """Serve on a free loopback port until the block ends; the thread is joined."""
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _handler_for(service))
-    service.url = f"http://127.0.0.1:{server.server_address[1]}"
-    thread = Thread(target=server.serve_forever)
-    thread.start()
-    try:
+    with serving_handler(_handler_for(service)) as url:
+        service.url = url
         yield service
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join()
 
 
 def closed_port_url() -> str:

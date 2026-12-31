@@ -7,8 +7,8 @@ import json
 import re
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
+
+from fakes.loopback import JsonHandler, serving_handler
 
 ROUTE = re.compile(
     r"/api/datasets/(?P<id>[^/]+/[^/?]+)/(?P<route>auth-check|revision/(?P<rev>[^/?]+))"
@@ -51,24 +51,12 @@ def _answer(endpoint: FakeHfEndpoint, path: str) -> tuple[int, dict, str | None]
     return 200, {"id": dataset, "sha": revision or "", "private": False}, None
 
 
-def _handler_for(endpoint: FakeHfEndpoint) -> type[BaseHTTPRequestHandler]:
-    class Handler(BaseHTTPRequestHandler):
+def _handler_for(endpoint: FakeHfEndpoint) -> type[JsonHandler]:
+    class Handler(JsonHandler):
         def do_GET(self) -> None:
             endpoint.requested.append(self.path)
-            self._send(*_answer(endpoint, self.path))
-
-        def _send(self, status: int, body: dict, error_code: str | None = None) -> None:
-            payload = json.dumps(body).encode()
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(payload)))
-            if error_code:
-                self.send_header("X-Error-Code", error_code)
-            self.end_headers()
-            self.wfile.write(payload)
-
-        def log_message(self, format: str, *args: object) -> None:
-            return None
+            status, body, error_code = _answer(endpoint, self.path)
+            self.send_json(status, json.dumps(body).encode(), error_code)
 
     return Handler
 
@@ -76,13 +64,6 @@ def _handler_for(endpoint: FakeHfEndpoint) -> type[BaseHTTPRequestHandler]:
 @contextmanager
 def serving(endpoint: FakeHfEndpoint) -> Iterator[FakeHfEndpoint]:
     """Serve on a free loopback port until the block ends; the thread is joined."""
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _handler_for(endpoint))
-    endpoint.url = f"http://127.0.0.1:{server.server_address[1]}"
-    thread = Thread(target=server.serve_forever)
-    thread.start()
-    try:
+    with serving_handler(_handler_for(endpoint)) as url:
+        endpoint.url = url
         yield endpoint
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join()
