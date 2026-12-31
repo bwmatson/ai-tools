@@ -40,6 +40,7 @@ class ProjectRow(Base):
     folder: Mapped[str] = mapped_column(Text)
     classes: Mapped[list[str]] = mapped_column(TextList)
     class_hints: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
+    mode: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -56,6 +57,10 @@ class ImageRow(Base):
     done: Mapped[bool] = mapped_column(Boolean, server_default=false())
     suggested_by: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[int | None]
+    # {label: the sources that give it}, from the files beside the photo.
+    labels: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
+    # Its place in the project's mode; none when it isn't in it.
+    mode_rank: Mapped[int | None]
 
 
 class BoxRow(Base):

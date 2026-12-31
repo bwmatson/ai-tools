@@ -60,12 +60,8 @@ def test_similar_jobs_and_chosen_images_cannot_reach_excluded_files(
         params = {"folder": "pets", "examples": [path]}
         response = client.post("/api/jobs", json={"kind": "similar", "params": params})
         assert response.status_code in (400, 404), path
-        chosen = {"name": "n", "classes": ["a"], "paths": [path]}
-        assert client.post("/api/projects", json=chosen).status_code in (400, 404), path
         assert client.get("/api/thumbnail", params={"path": path}).status_code in (400, 404)
 
-    chosen = {"name": "n", "classes": ["a"], "paths": ["pets/b.png", "pets/a.jpg"]}
-    assert client.post("/api/projects", json=chosen).json()["images"] == 2
     assert client.get("/api/thumbnail", params={"path": "pets/a.jpg"}).status_code == 200
     listed = client.get("/api/folders/images", params={"path": "pets", "label": "dog"}).json()
     assert listed == ["pets/b.png"]

@@ -1,32 +1,24 @@
 import { useEffect, useState } from 'react'
-import { api, type LabelSummary, type Listing, type Project } from '../api.ts'
-import { Similar } from './Similar.tsx'
+import { api, RequestError, type LabelSummary, type Listing, type Project } from '../api.ts'
+import { LabelPicker } from './LabelPicker.tsx'
 
 const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
 const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
 const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-2 py-1'
 
-const toggle = (list: string[], item: string) =>
-  list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
-
 export function Home() {
   const [projects, setProjects] = useState<Project[]>([])
   const [listing, setListing] = useState<Listing>()
   const [path, setPath] = useState('')
-  const [mode, setMode] = useState<'all' | 'labels' | 'similar'>('all')
   const [summary, setSummary] = useState<LabelSummary>()
   const [sources, setSources] = useState<string[]>([])
-  const [labels, setLabels] = useState<string[]>([])
-  const [search, setSearch] = useState('')
   const [reading, setReading] = useState(false)
   const [name, setName] = useState('')
   const [classes, setClasses] = useState('')
   const [busy, setBusy] = useState(false)
-  const [similar, setSimilar] = useState<string[]>([])
-  const [error, setError] = useState('')
+  const [error, setError] = useState<RequestError | Error>()
 
-  const fail = (e: Error) => setError(e.message)
-  const refresh = () => api.projects().then(setProjects, fail)
+  const refresh = () => api.projects().then(setProjects, setError)
 
   useEffect(() => {
     void refresh()
@@ -34,56 +26,56 @@ export function Home() {
 
   useEffect(() => {
     setSummary(undefined)
-    setLabels([])
     setSources([])
     setReading(false)
-    setSimilar([])
-    setError('')
-    api.folders(path).then(setListing, fail)
+    setError(undefined)
+    api.folders(path).then(setListing, setError)
   }, [path])
 
   useEffect(() => {
-    if (mode !== 'labels' || !reading) return
+    if (!reading) return
     let current = true
-    setBusy(true)
-    api
-      .labels(path, sources)
-      .then((found) => current && setSummary(found), fail)
-      .finally(() => current && setBusy(false))
+    api.labels(path, sources).then(
+      (found) => current && setSummary(found),
+      (e: Error) => current && setError(e),
+    )
     return () => {
       current = false
     }
-  }, [mode, path, sources, reading])
+  }, [path, sources, reading])
 
   const classList = classes.split(',').map((c) => c.trim()).filter(Boolean)
 
   async function create() {
     setBusy(true)
-    setError('')
+    setError(undefined)
     try {
-      const made = await api.create({
-        name: name.trim() || path || 'images',
-        folder: path,
-        classes: classList,
-        filter: mode === 'labels' ? { labels, sources } : undefined,
-        paths: mode === 'similar' ? similar : undefined,
-      })
+      const made = await api.create({ name: name.trim() || path, folder: path, classes: classList })
       location.hash = `#/project/${made.id}/0`
     } catch (e) {
-      fail(e as Error)
+      setError(e as Error)
     } finally {
       setBusy(false)
     }
   }
 
   const parts = path ? path.split('/') : []
-  const shown = (summary?.labels ?? []).filter(([label]) =>
-    label.toLowerCase().includes(search.toLowerCase()),
-  )
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 p-6">
-      {error && <p className="rounded bg-red-100 dark:bg-red-950 p-2 text-red-800 dark:text-red-200">{error}</p>}
+      {error && (
+        <p className="rounded bg-red-100 dark:bg-red-950 p-2 text-red-800 dark:text-red-200">
+          {error.message}
+          {error instanceof RequestError && error.project && (
+            <>
+              .{' '}
+              <a className="underline" href={`#/project/${error.project}/0`}>
+                Open that project
+              </a>
+            </>
+          )}
+        </p>
+      )}
 
       <section>
         <h2 className="mb-2 text-lg font-semibold">Projects</h2>
@@ -111,7 +103,7 @@ export function Home() {
                 className={button}
                 onClick={() => {
                   if (confirm(`Delete "${p.name}" and its boxes? Photos are kept.`))
-                    api.remove(p.id).then(refresh, fail)
+                    api.remove(p.id).then(refresh, setError)
                 }}
               >
                 Delete
@@ -155,73 +147,27 @@ export function Home() {
           </div>
         </div>
 
-        <h3 className="font-medium">2. Choose the images</h3>
-        <div className="flex gap-4">
-          <label>
-            <input type="radio" checked={mode === 'all'} onChange={() => setMode('all')} /> Every
-            image, subfolders included
-          </label>
-          <label>
-            <input type="radio" checked={mode === 'labels'} onChange={() => setMode('labels')} />{' '}
-            Pick by label
-          </label>
-          <label>
-            <input type="radio" checked={mode === 'similar'} onChange={() => setMode('similar')} />{' '}
-            Find similar
-          </label>
-        </div>
+        <p className="text-stone-500 dark:text-stone-400">
+          The project gets every photo in it, subfolders included. While labelling you can work through
+          them all, by label, by what a search finds, or those to review.
+        </p>
 
-        {mode === 'labels' && !reading && (
+        <h3 className="font-medium">2. Name the project and its classes</h3>
+        {!reading && (
           <button className={button} disabled={!path} onClick={() => setReading(true)}>
-            Read the labels in this folder
+            Choose classes from the labels in this folder
           </button>
         )}
-        {mode === 'labels' && busy && !summary && <p>Reading label files…</p>}
-        {mode === 'labels' && summary && (
-          <div className="space-y-2">
-            <p className="text-stone-500 dark:text-stone-400">
-              {summary.with_labels} of {summary.images} images have labels
-              {summary.unreadable > 0 && `; ${summary.unreadable} label files could not be read`}.
-            </p>
-            {summary.sources.some(Boolean) && (
-              <div className="flex flex-wrap gap-3">
-                Sources:
-                {summary.sources.map((source) => (
-                  <label key={source}>
-                    <input
-                      type="checkbox"
-                      checked={sources.includes(source)}
-                      onChange={() => setSources(toggle(sources, source))}
-                    />{' '}
-                    {source || '(none)'}
-                  </label>
-                ))}
-                <span className="text-stone-500 dark:text-stone-400">none ticked means all</span>
-              </div>
-            )}
-            <input
-              className={input}
-              placeholder="Search labels"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <div className="flex max-h-60 flex-wrap gap-2 overflow-auto">
-              {shown.map(([label, count]) => (
-                <button
-                  key={label}
-                  className={labels.includes(label) ? primary : button}
-                  onClick={() => setLabels(toggle(labels, label))}
-                >
-                  {label} ({count})
-                </button>
-              ))}
-            </div>
-          </div>
+        {reading && !summary && !error && <p>Reading label files…</p>}
+        {summary && (
+          <LabelPicker
+            summary={summary}
+            sources={sources}
+            onSources={setSources}
+            labels={classList}
+            onLabels={(chosen) => setClasses(chosen.join(', '))}
+          />
         )}
-
-        {mode === 'similar' && <Similar key={path} folder={path} onChosen={setSimilar} />}
-
-        <h3 className="font-medium">3. Name the project and its classes</h3>
         <div className="flex flex-wrap gap-2">
           <input
             className={input}
@@ -237,10 +183,7 @@ export function Home() {
           />
           <button
             className={primary}
-            disabled={
-              busy || !path || classList.length === 0 || (mode === 'labels' && labels.length === 0) ||
-              (mode === 'similar' && similar.length === 0)
-            }
+            disabled={busy || !path || classList.length === 0}
             onClick={create}
           >
             Start labelling

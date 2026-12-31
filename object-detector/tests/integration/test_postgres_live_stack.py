@@ -10,7 +10,7 @@ import os
 import pytest
 from src.db.database import Database, make_engine
 from src.db.migrate import upgrade_head
-from src.models import Box, JobKind, JobStatus, JobUpdate
+from src.models import Box, JobKind, JobStatus, JobUpdate, Mode, ModeKind
 
 pytestmark = pytest.mark.integration
 
@@ -21,7 +21,9 @@ async def round_trip(url: str) -> None:
     await upgrade_head(engine)  # nothing left to do
     database = Database(engine)
     async with database.transaction() as db:
-        project = await db.projects.create("t", "f", ["cat"], ["f/a.jpg", "f/b.jpg"])
+        project = await db.projects.create(
+            "t", "f", ["cat"], {"f/a.jpg": {"cat": [""]}, "f/b.jpg": {}}
+        )
     try:
         async with database.transaction() as db:
             image = await db.images.get(project.id, 0)
@@ -31,8 +33,23 @@ async def round_trip(url: str) -> None:
         async with database.transaction() as db:
             assert (await db.projects.get(project.id)).done == 1
             assert await db.projects.classes_in_use(project.id) == {"cat"}
-            assert await db.images.next_unlabelled(project.id, 1) == 1
+            assert await db.images.next_unlabelled(project.id, 1, ModeKind.ALL) == 1
             assert (await db.images.of_project(project.id, done_only=True))[0].boxes == [box]
+        async with database.transaction() as db:
+            assert (
+                await db.images.refresh(project.id, {"f/a.jpg": {}, "f/c.jpg": {"cat": ["t"]}}) == 1
+            )
+            assert [labels for *_, labels in await db.images.labelled(project.id)] == [
+                {},
+                {},
+                {"cat": ["t"]},
+            ]
+            assert await db.images.set_mode(project.id, [2, 0]) == 2
+            await db.projects.set_mode(project.id, Mode(kind=ModeKind.SIMILAR, words="a cat"))
+            assert await db.images.next_unlabelled(project.id, 2, ModeKind.SIMILAR) == 2
+            assert (await db.images.around(project.id, 0, ModeKind.SIMILAR)).previous == 2
+            now = await db.projects.get(project.id)
+            assert (now.mode.words, now.mode_images, now.mode_done) == ("a cat", 2, 1)
         async with database.transaction() as db:
             job = await db.jobs.create(JobKind.TRAIN, {"project_id": project.id})
         async with database.transaction() as db:

@@ -27,6 +27,8 @@ export function Suggest({
     Object.fromEntries(project.classes.map((name) => [name, saved[name]?.prompt ?? ''])),
   )
   const [limit, setLimit] = useState(100)
+  const [modeOnly, setModeOnly] = useState(false)
+  const mode_only = modeOnly && project.mode.kind !== 'all'
   const trials = jobs.filter((j) => j.kind === 'suggest' && j.params.trial)
   const trying = trials.some(active)
   const running = jobs.some((j) => j.kind === 'suggest' && active(j))
@@ -84,7 +86,7 @@ export function Suggest({
         <button
           className={button}
           disabled={running}
-          onClick={() => run(start({ trial: true, hints: hints() }))}
+          onClick={() => run(start({ trial: true, hints: hints(), mode_only }))}
         >
           {trying ? 'Trying…' : result ? 'Try again' : 'Try on 12 photos'}
         </button>
@@ -100,9 +102,15 @@ export function Suggest({
           />{' '}
           photos
         </label>
-        <button className={button} disabled={running} onClick={() => run(save().then(() => start({ limit })))}>
+        <button className={button} disabled={running} onClick={() => run(save().then(() => start({ limit, mode_only })))}>
           Save and suggest
         </button>
+        {project.mode.kind !== 'all' && (
+          <label>
+            <input type="checkbox" checked={modeOnly} onChange={(e) => setModeOnly(e.target.checked)} />{' '}
+            Only the {project.mode_images} photos of the labeller's mode
+          </label>
+        )}
         <button className={button} onClick={() => run(save())}>
           Save only
         </button>

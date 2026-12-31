@@ -22,6 +22,7 @@ from src.models import (
     Job,
     JobKind,
     JobUpdate,
+    ModeKind,
     PrioritiseParams,
     Project,
     PromoteParams,
@@ -217,6 +218,8 @@ def suggest(context: Context, params: SuggestParams) -> dict:
 
     project = context.api.project(params.project_id)
     images = context.api.images(params.project_id)
+    if params.mode_only and project.mode.kind != ModeKind.ALL:
+        images = [i for i in images if i.mode_rank is not None]
     registry = Registry(context.settings.tracking_uri)
     champion = registry.champion(params.project_id)
     # With a champion, people's own boxes get its confidence too, and it says what
