@@ -123,6 +123,14 @@ def _has(document: dict, numbers: dict[str, int], item: FileItem) -> bool:
     ] and (entries[0].get("width"), entries[0].get("height")) == (item.width, item.height)
 
 
+def _relabel(document: dict, items: list[FileItem]) -> None:
+    """Bring the labels on entries already there up to date, leaving the rest."""
+    given = {item.file_name: item.labels for item in items if item.labels}
+    for entry in document["images"]:
+        if entry["file_name"] in given:
+            entry["labels"] = given[entry["file_name"]]
+
+
 def _numbers(document: dict, names: list[str]) -> dict[str, int]:
     """Each class's category id, adding those the file lacks."""
     numbers = {row["name"]: row["id"] for row in document["categories"]}
@@ -143,14 +151,15 @@ def _add_entries(
         image_id = ids.get(item.file_name)
         if image_id is None:
             image_id, fresh = fresh, fresh + 1
-        document["images"].append(
-            {
-                "id": image_id,
-                "file_name": item.file_name,
-                "width": item.width,
-                "height": item.height,
-            }
-        )
+        entry = {
+            "id": image_id,
+            "file_name": item.file_name,
+            "width": item.width,
+            "height": item.height,
+        }
+        if item.labels:
+            entry["labels"] = item.labels
+        document["images"].append(entry)
         for box in item.boxes:
             document["annotations"].append(
                 {
@@ -174,6 +183,7 @@ def _update_coco(
     before = json.dumps(document)
     numbers = _numbers(document, names)
     ids = {row["file_name"]: row["id"] for row in document["images"]}
+    _relabel(document, put)
     put = [item for item in put if not _has(document, numbers, item)]
     touched = {item.file_name for item in [*put, *drop]}
     gone = {ids[name] for name in touched if name in ids}

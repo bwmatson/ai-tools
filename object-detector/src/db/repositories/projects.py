@@ -6,7 +6,15 @@ from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.tables import BoxRow, FindingRow, ImageRow, ProjectRow
-from src.models import REVIEW_BELOW, ClassHint, Mode, ModeKind, Project, Saving
+from src.models import (
+    REVIEW_BELOW,
+    CategoryUse,
+    ClassHint,
+    Mode,
+    ModeKind,
+    Project,
+    Saving,
+)
 
 COUNTED = (
     select(
@@ -15,6 +23,7 @@ COUNTED = (
         ProjectRow.folder,
         ProjectRow.classes,
         ProjectRow.class_hints,
+        ProjectRow.categories,
         ProjectRow.mode,
         ProjectRow.saving,
         func.count(ImageRow.id).filter(ImageRow.draft).label("drafts"),
@@ -121,10 +130,17 @@ class ProjectRepository:
         classes: list[str],
         photos: dict[str, dict[str, list[str]]],
         saving: Saving | None = None,
+        categories: dict[str, CategoryUse] | None = None,
     ) -> Project:
         """`photos` are paths, in order, each with its labels (`folders.by_label`)."""
         kept = (saving or Saving()).model_dump(mode="json")
-        row = ProjectRow(name=name, folder=folder, classes=classes, saving=kept)
+        row = ProjectRow(
+            name=name,
+            folder=folder,
+            classes=classes,
+            saving=kept,
+            categories=categories or {},
+        )
         self._session.add(row)
         await self._session.flush()
         images = [
@@ -146,6 +162,10 @@ class ProjectRepository:
         kept = {name: hint.model_dump(mode="json") for name, hint in hints.items()}
         change = update(ProjectRow).where(ProjectRow.id == project_id).values(class_hints=kept)
         await self._session.execute(change)
+
+    async def set_categories(self, project_id: int, categories: dict[str, CategoryUse]) -> None:
+        change = update(ProjectRow).where(ProjectRow.id == project_id)
+        await self._session.execute(change.values(categories=categories))
 
     async def set_saving(self, project_id: int, saving: Saving) -> None:
         kept = saving.model_dump(mode="json")

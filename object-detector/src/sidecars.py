@@ -4,6 +4,8 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 
+from src import labels
+
 LABEL_EXTENSIONS = {".txt", ".json"}
 
 
@@ -27,15 +29,14 @@ def match(
     return found
 
 
-def _strip_category(label: str) -> str:
-    _, separator, rest = label.strip().partition(":")
-    return rest.strip() if separator and rest.strip() else label.strip()
+def _tidy(label: str) -> str:
+    return labels.joined(*labels.split(label))
 
 
 def read_labels(path: Path) -> set[str]:
     """The labels in one file. Raises ValueError for a file it can't read.
 
-    Text: comma or newline separated, each with an optional `category:` prefix.
+    Text: comma or newline separated, each with an optional `category:` prefix, which is kept.
     JSON: a list of strings, or an object with such a list under `labels` or `tags`.
     """
     text = path.read_text(encoding="utf-8-sig")
@@ -48,4 +49,4 @@ def read_labels(path: Path) -> set[str]:
         items = data
     else:
         items = text.replace("\n", ",").split(",")
-    return {label for label in (_strip_category(item) for item in items) if label}
+    return {label for label in (_tidy(item) for item in items) if label}

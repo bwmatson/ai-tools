@@ -7,6 +7,7 @@ import { Progress } from './Progress.tsx'
 import { Explained, Fixed } from './Hyperparameters.tsx'
 import { JobRow } from './JobRow.tsx'
 import { SaveToBoxes } from './SaveTo.tsx'
+import { ProjectCategories } from './Categories.tsx'
 import { Synced } from './Synced.tsx'
 import { Suggest } from './Suggest.tsx'
 import { button, input } from '../styles.ts'
@@ -147,6 +148,8 @@ export function ProjectModel({ projectId }: { projectId: number }) {
       <ProjectJobs projectId={projectId} jobs={jobs} worker={worker} onPromote={(version) => start('promote', { version })} />
 
       <LabelledBoxes project={project} />
+
+      <ProjectCategories project={project} onProject={setProject} onError={setError} />
 
       {project && (
         <section className="space-y-2">

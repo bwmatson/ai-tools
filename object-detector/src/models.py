@@ -152,6 +152,8 @@ class FileItem(BaseModel):
     height: int
     state: FileState
     boxes: list[Place]
+    # Its image-level labels, as `labels.entries`.
+    labels: list[dict[str, str]] = []
     # Why it can't be in the files at all.
     problem: str | None = None
     # Another photo YOLO would give the same file.
@@ -208,6 +210,20 @@ class NewMode(Mode):
     paths: list[str] = []
 
 
+class CategoryUse(StrEnum):
+    """What a project does with the labels of one category."""
+
+    BOX = "box"  # clues to what to box
+    CONTEXT = "context"  # kept and shown, but says nothing of boxes
+    IGNORE = "ignore"
+
+
+class Categories(BaseModel):
+    """By category, what was chosen for it; one left out does the usual."""
+
+    categories: dict[str, CategoryUse]
+
+
 class NewProject(BaseModel):
     """Every photo in a folder, subfolders included."""
 
@@ -218,6 +234,7 @@ class NewProject(BaseModel):
     folder: str = ""
     classes: list[str]
     save_to: SaveTo = SaveTo()
+    categories: dict[str, CategoryUse] = {}
 
     _classes = field_validator("classes")(_clean_classes)
 
@@ -284,6 +301,7 @@ class Project(BaseModel):
     # is sure of that isn't labelled.
     to_review: int = 0
     class_hints: dict[str, ClassHint] = {}
+    categories: dict[str, CategoryUse] = {}
     # Unlabelled photos no model has looked for boxes on.
     unsearched: int = 0
     # Unlabelled photos with a place in the order to label them in.
@@ -349,6 +367,8 @@ class ImageRecord(BaseModel):
     labels: dict[str, list[str]] = {}
     # What those say, by class. Only on a photo asked for by itself.
     clues: list[Clue] = []
+    # Its labels that say something of the whole photo. Likewise only then.
+    context: list[str] = []
     # Classes a person said aren't there.
     absent: list[str] = []
     # Its place in the project's mode, unless that is every photo.

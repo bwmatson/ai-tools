@@ -44,7 +44,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   // The listed box whose class is being changed.
   const [editing, setEditing] = useState<number>()
   const [filing, setFiling] = useState<Filing>()
-  const { clues, absent, heard } = useHeard()
+  const { clues, absent, context, heard } = useHeard()
   // Confirm was pressed with labels that have no box: pressing it again goes on.
   const [warned, setWarned] = useState(false)
   const { saved, shown, flush, boxesChanged, confirmBoxes } = useAutosave({
@@ -251,6 +251,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           done={done}
           boxes={boxes}
           clues={clues}
+          context={context}
           absent={absent}
           known={known}
           findings={findings}

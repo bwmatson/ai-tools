@@ -402,7 +402,7 @@ def suggest(context: Context, params: SuggestParams) -> dict:
         images = [i for i in images if i.mode_rank is not None]
     registry = Registry(context.settings.tracking_uri)
     champion = registry.champion(params.project_id)
-    matcher = Matcher(project.classes, project.class_hints)
+    matcher = Matcher(project.classes, project.class_hints, project.categories)
     looked = {i.id: matcher.looked_for(i) for i in images}
     unsettled = _unsettled_labels(matcher, images)
     # With a champion, people's own boxes get its confidence too, and it says what

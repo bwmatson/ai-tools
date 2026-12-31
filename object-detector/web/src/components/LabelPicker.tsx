@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { LabelSummary } from '../api.ts'
 import { button, input, primary } from '../styles.ts'
 import { toggle } from '../toggle.ts'
+import { grouped, nameOf } from '../labels.ts'
 
 // Labels to tick, with how many photos carry each, and the sources they are read from.
 export function LabelPicker({
@@ -10,12 +11,15 @@ export function LabelPicker({
   onSources,
   labels,
   onLabels,
+  chosenAs = (label) => label,
 }: {
   summary: LabelSummary
   sources: string[]
   onSources: (sources: string[]) => void
   labels: string[]
   onLabels: (labels: string[]) => void
+  // What choosing a label puts in `labels`.
+  chosenAs?: (label: string) => string
 }) {
   const [search, setSearch] = useState('')
   const shown = summary.labels.filter(([label]) => label.toLowerCase().includes(search.toLowerCase()))
@@ -47,16 +51,21 @@ export function LabelPicker({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <div className="flex max-h-60 flex-wrap gap-2 overflow-auto">
-        {shown.map(([label, count]) => (
-          <button
-            key={label}
-            aria-pressed={labels.includes(label)}
-            className={labels.includes(label) ? primary : button}
-            onClick={() => onLabels(toggle(labels, label))}
-          >
-            {label} ({count})
-          </button>
+      <div className="max-h-60 space-y-2 overflow-auto">
+        {grouped(shown).map(([category, found]) => (
+          <div key={category} role="group" aria-label={category || 'No category'} className="flex flex-wrap items-baseline gap-2">
+            {category && <span className="text-sm text-stone-500 dark:text-stone-400">{category}</span>}
+            {found.map(([label, count]) => (
+              <button
+                key={label}
+                aria-pressed={labels.includes(chosenAs(label))}
+                className={labels.includes(chosenAs(label)) ? primary : button}
+                onClick={() => onLabels(toggle(labels, chosenAs(label)))}
+              >
+                {nameOf(label)} ({count})
+              </button>
+            ))}
+          </div>
         ))}
       </div>
     </div>

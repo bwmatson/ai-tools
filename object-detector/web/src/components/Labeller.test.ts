@@ -416,6 +416,12 @@ it('offers to try again when the boxes could not be read', async () => {
   expect(named()).toEqual(['labelAgain', 'project', 'image'])
 })
 
+it('hands on what the labels say of the whole photo', async () => {
+  h.image = image({ context: ['meta:underwater'] })
+  await open()
+  expect(h.clues.context).toEqual(['meta:underwater'])
+})
+
 it('keeps classes, clues and the folder up to date', async () => {
   h.image = image({ clues: [{ class_name: 'dog', labels: ['puppy'], sources: ['added here'] }] })
   h.project = project({ class_hints: { cat: { prompt: 'p', thresholds: {}, aliases: ['kitty'] } } })

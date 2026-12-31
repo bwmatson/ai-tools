@@ -17,11 +17,11 @@ def test_an_image_whose_name_has_a_dot_keeps_its_own_label_file() -> None:
     assert found == {"a.v2.jpg": [("a.v2.txt", "")]}
 
 
-def test_text_labels_lose_their_category(tmp_path) -> None:
+def test_text_labels_keep_their_category(tmp_path) -> None:
     path = tmp_path / "x.txt"
     path.write_text("general:cat, indoor,\nmeta:high res\n")
 
-    assert sidecars.read_labels(path) == {"cat", "indoor", "high res"}
+    assert sidecars.read_labels(path) == {"general:cat", "indoor", "meta:high res"}
 
 
 def test_an_unknown_json_layout_is_refused(tmp_path) -> None:

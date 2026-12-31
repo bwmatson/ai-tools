@@ -43,6 +43,8 @@ class ProjectRow(Base):
     # Where its boxes are saved (`models.Saving`); only in the database when empty.
     saving: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
     mode: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
+    # What each category of image-level label does, where not the usual.
+    categories: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

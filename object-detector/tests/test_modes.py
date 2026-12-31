@@ -49,7 +49,7 @@ def test_a_folder_has_one_project_however_it_is_named(
 
 
 def test_a_new_project_keeps_what_the_label_files_say(client: TestClient, url: str) -> None:
-    assert client.get(f"{url}/images/0").json()["labels"] == {"cat": [""], "indoor": [""]}
+    assert client.get(f"{url}/images/0").json()["labels"] == {"general:cat": [""], "indoor": [""]}
     assert client.get(f"{url}/images/1").json()["labels"] == {"dog": ["tagger"]}
     summary = client.get(f"{url}/labels").json()
     assert (summary["with_labels"], summary["sources"]) == (2, ["", "tagger"])

@@ -5,7 +5,8 @@ from collections.abc import Iterable
 
 from pydantic import BaseModel, ConfigDict
 
-from src.models import ClassHint, Clue, ImageRecord
+from src import labels as naming
+from src.models import CategoryUse, ClassHint, Clue, ImageRecord
 
 # The source of a label a person added in the labeller.
 ADDED_HERE = "added here"
@@ -41,23 +42,40 @@ class Looked(BaseModel):
 class Matcher:
     """Which class a label means, by its name or by another name given for it."""
 
-    def __init__(self, classes: list[str], hints: dict[str, ClassHint]) -> None:
+    def __init__(
+        self,
+        classes: list[str],
+        hints: dict[str, ClassHint],
+        categories: dict[str, CategoryUse] | None = None,
+    ) -> None:
+        self._categories = categories or {}
         self._classes: dict[str, str] = {}
         for name in classes:
             self._classes.setdefault(_key(name), name)
         # A class's own name comes before another's other name.
         for name in classes:
             for alias in hints.get(name, ClassHint()).aliases:
-                self._classes.setdefault(_key(alias), name)
+                self._classes.setdefault(_key(naming.split(alias)[1]), name)
 
     def class_of(self, label: str) -> str | None:
-        return self._classes.get(_key(label))
+        return self._classes.get(_key(naming.split(label)[1]))
+
+    def _use(self, label: str) -> CategoryUse:
+        return naming.use_of(naming.split(label)[0], self._categories)
+
+    def _boxable(self, labels: Iterable[str]) -> list[str]:
+        return [label for label in labels if self._use(label) == CategoryUse.BOX]
+
+    def context(self, labels: Iterable[str]) -> list[str]:
+        """The labels that say something of the whole photo."""
+        return sorted(label for label in labels if self._use(label) == CategoryUse.CONTEXT)
 
     def clues(self, labels: dict[str, list[str]]) -> list[Clue]:
         """One for each class the labels name, then one for each label that is no class."""
         named: dict[str, Clue] = {}
         others = []
-        for label, sources in sorted(labels.items()):
+        for label in sorted(self._boxable(labels)):
+            sources = labels[label]
             name = self.class_of(label)
             if name is None:
                 others.append(Clue(class_name=None, labels=[label], sources=sources))
@@ -72,7 +90,7 @@ class Matcher:
 
     def looked_for(self, image: ImageRecord) -> "Looked":
         """What the photo's labels, and what a person said of it, ask of a search."""
-        named = {self.class_of(label) for label in image.labels} - {None}
+        named = {self.class_of(label) for label in self._boxable(image.labels)} - {None}
         return Looked(wanted=sorted(named - set(image.absent)), absent=sorted(image.absent))
 
     def unsettled(
@@ -80,5 +98,5 @@ class Matcher:
     ) -> list[str]:
         """The classes the labels name that have no box, and that nobody has said
         aren't there."""
-        named = {self.class_of(label) for label in labels} - {None}
+        named = {self.class_of(label) for label in self._boxable(labels)} - {None}
         return sorted(named - set(boxed) - set(absent))

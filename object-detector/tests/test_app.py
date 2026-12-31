@@ -39,7 +39,7 @@ def test_a_whole_folder_includes_its_subfolders(client: TestClient) -> None:
 def test_a_folders_labels_are_summarised(client: TestClient) -> None:
     summary = client.get("/api/folders/labels", params={"path": "pets"}).json()
 
-    assert summary["labels"] == [["cat", 1], ["dog", 1], ["indoor", 1]]
+    assert summary["labels"] == [["dog", 1], ["general:cat", 1], ["indoor", 1]]
     assert summary["sources"] == ["", "tagger"]
 
 

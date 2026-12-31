@@ -233,11 +233,32 @@ photos.
 
 ## Label files
 
-They say what may be on a photo as a whole, without boxes: `<base>.txt|json`, or
-`<base>.<source>.txt|json`. Text is comma or newline separated, each label with
-an optional `category:` prefix. JSON is a list of strings, or an object with the
-list under `labels` or `tags`. Other layouts are counted as unreadable. The files are
-never changed.
+They say what may be on a photo as a whole, without boxes. A label is
+`category:label`, or a bare `label`, and comes from either or both of:
+
+- **Files beside the photo:** `<base>.txt|json`, or `<base>.<source>.txt|json`, such
+  as `img.original.txt`. Text is comma or newline separated. JSON is a list of
+  strings, or an object with the list under `labels` or `tags`. Other layouts are
+  counted as unreadable.
+- **Folder names:** a folder below the project's named `category-label`, with `_` for
+  spaces, gives every photo in it that label (source `folder`):
+  `sea_life-great_white/img.jpg` is `sea_life:great_white`. Only names with exactly one
+  `-` count, so `2024-01-05` doesn't; the project's own folder isn't read this way.
+
+The files are never changed.
+
+Each category is one of three, chosen when the project is made or on its **Models**
+page:
+
+| Category | What it does |
+|---|---|
+| **Things to box** (the usual) | its labels are clues, as below |
+| **Context** (`meta` and `source` to begin with) | shown beside the photo, filterable and exported; never searched for or counted as missing a box |
+| **Ignore** | left out of the panel and class choices, for a folder name that isn't a label |
+
+COCO exports, and the COCO files beside the photos, give each image its labels under
+`labels` (`[{"category": "meta", "label": "underwater"}]`); YOLO has nowhere for them.
+A project made before categories were kept gets them from **Refresh folder**.
 
 They are **clues**: a label can be wrong, and what is there can lack one. The labeller
 lists them beside the photo (**Labels say**). A label means a class with the same name,
@@ -320,6 +341,7 @@ the main copy: changes made to the files are overwritten when they are next writ
 | `POST /api/projects/{id}/sync`; `POST .../images/{position}/again` | read the files' boxes into the database again; give up on boxes that can't be read |
 | `PUT /api/projects/{id}/save-to`; `GET /api/folders/place` | where boxes are kept; where a folder's files would go, and what is in the way |
 | `GET`, `PUT /api/files/behind` | what the worker is to write, and how it went |
+| `PUT /api/projects/{id}/categories` | what each category of label does |
 | `PUT /api/projects/{id}/hints` | how to look for each class: a description, thresholds by model, and other names in labels |
 | `PUT /api/projects/{id}/images/{position}/clues`; `GET /api/projects/{id}/missing` | what a person says is or isn't on a photo; how many photos have a label without a box |
 | `GET /api/projects/{id}/next-unlabelled` | navigation |

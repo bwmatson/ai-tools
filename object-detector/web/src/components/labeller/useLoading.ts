@@ -19,11 +19,13 @@ export function useReload(suggesting: boolean) {
 export function useHeard() {
   const [clues, setClues] = useState<Clue[]>([])
   const [absent, setAbsent] = useState<string[]>([])
+  const [context, setContext] = useState<string[]>([])
   const heard = useCallback((from: ImageRecord) => {
+    setContext(from.context ?? [])
     setClues(from.clues)
     setAbsent(from.absent)
   }, [])
-  return { clues, absent, heard }
+  return { clues, absent, context, heard }
 }
 
 // The project, and the photos before and after this one in its mode.

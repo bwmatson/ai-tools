@@ -83,8 +83,9 @@ async def image(state: AppState, db: Repositories, project_id: int, position: in
         raise HTTPException(404, "no such image")
     one = await project(db, project_id)
     [found] = await filled(state, one, [found])
-    clues = Matcher(one.classes, one.class_hints).clues(found.labels)
-    return found.model_copy(update={"clues": clues})
+    matcher = Matcher(one.classes, one.class_hints, one.categories)
+    said = {"clues": matcher.clues(found.labels), "context": matcher.context(found.labels)}
+    return found.model_copy(update=said)
 
 
 async def measured(

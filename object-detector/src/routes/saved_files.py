@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from src import annotation_files
+from src import labels as naming
 from src.annotation_reader import same_boxes
 from src.db.database import Repositories
 from src.models import (
@@ -186,6 +187,7 @@ def _item(one: Project, image: ImageRecord, sharing: dict[str, list[str]]) -> Fi
         height=image.height,
         state=FileState.CONFIRMED if image.done else state,
         boxes=[Place(**b.model_dump(include=set(Place.model_fields))) for b in image.boxes],
+        labels=naming.entries(image.labels),
         problem=_problem(image, one.saving.place.photos),
         shares_name_with=other and annotation_files.name_in(one.saving.place, other),
     )
