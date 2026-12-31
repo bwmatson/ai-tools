@@ -102,9 +102,9 @@ The same as ~/hermes' and ~/shared-infra's:
   hold a secret anyway. Don't expose 7710 beyond it.
 - **Web app stack** follows ~/hermes' agui-frontend (React 19, Vite, Tailwind 4,
   TypeScript, oxlint) plus Vitest for its pure logic and jsdom screen tests,
-  with functions held to cyclomatic complexity 10 (oxlint's `complexity`; ruff's
-  `C901` for Python); `vite` is a patched release, since 8.2.x (the version
-  hermes pins) has a critical advisory.
+  with functions held to a complexity of 10 (oxlint's cyclomatic `complexity`;
+  complexipy's cognitive complexity for Python); `vite` is a patched release,
+  since 8.2.x (the version hermes pins) has a critical advisory.
 - **Keeping READMEs current**: a change to a service's endpoints, outbound calls
   or core flow updates its README in the same change, and a new edge to
   shared-infra updates the table above.
