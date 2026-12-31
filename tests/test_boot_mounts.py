@@ -12,9 +12,10 @@ import os
 import subprocess
 from pathlib import Path
 
+from shared_testing import install_fake_docker
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FUNCTIONS = REPO_ROOT / "scripts" / "boot-mounts.sh"
-FAKE_DOCKER = REPO_ROOT / "tests" / "fixtures" / "fake_docker.py"
 
 EARLY = "2026-09-30T13:20:08Z"
 READY = "2026-09-30T13:20:34Z"
@@ -28,9 +29,7 @@ def epoch(stamp: str) -> int:
 
 def bash(tmp_path: Path, state: dict, script: str, **env: str) -> subprocess.CompletedProcess[str]:
     bin_dir = tmp_path / "bin"
-    bin_dir.mkdir(exist_ok=True)
-    if not (bin_dir / "docker").exists():
-        (bin_dir / "docker").symlink_to(FAKE_DOCKER)
+    install_fake_docker(bin_dir)
     (tmp_path / "state.json").write_text(json.dumps(state))
     (tmp_path / "docker.log").touch()
     return subprocess.run(

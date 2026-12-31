@@ -459,7 +459,7 @@ requires-dist = [
     { name = "pyannote-metrics", marker = "extra == 'eval'" },
     { name = "pydantic-settings", specifier = ">=2.0.0" },
     { name = "python-multipart", specifier = ">=0.0.20" },
-    { name = "shared", extras = ["auth", "logging"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=bdf6bf14e39c9db20e0757a0561d6db7aff0fb83" },
+    { name = "shared", extras = ["auth", "logging"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=903649559341591438ba9f0dfcc706b33829dae9" },
     { name = "soundfile", marker = "extra == 'eval'" },
     { name = "soxr", specifier = ">=0.5" },
     { name = "tokenizers" },
@@ -3176,7 +3176,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=11" },
     { name = "pydantic-settings", specifier = ">=2.0.0" },
     { name = "rfdetr", extras = ["train"], marker = "extra == 'ml'", specifier = "==1.14.1" },
-    { name = "shared", extras = ["db"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=bdf6bf14e39c9db20e0757a0561d6db7aff0fb83" },
+    { name = "shared", extras = ["db"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=903649559341591438ba9f0dfcc706b33829dae9" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.52" },
     { name = "torch", marker = "extra == 'ml'", specifier = ">=2.5" },
     { name = "torchvision", marker = "extra == 'ml'" },
@@ -5036,7 +5036,7 @@ wheels = [
 [[package]]
 name = "shared"
 version = "0.1.0"
-source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=bdf6bf14e39c9db20e0757a0561d6db7aff0fb83#bdf6bf14e39c9db20e0757a0561d6db7aff0fb83" }
+source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=903649559341591438ba9f0dfcc706b33829dae9#903649559341591438ba9f0dfcc706b33829dae9" }
 
 [package.optional-dependencies]
 auth = [

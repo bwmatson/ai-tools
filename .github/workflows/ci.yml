@@ -113,4 +113,7 @@ jobs:
       - uses: astral-sh/setup-uv@v3
         with:
           enable-cache: true
-      - run: uv run --no-project --isolated --with pytest --with pyyaml pytest tests
+      - run: >-
+          uv run --no-project --isolated --with pytest --with pyyaml
+          --with "shared-testing @ git+https://github.com/bwmatson/shared-packages.git@903649559341591438ba9f0dfcc706b33829dae9#subdirectory=shared-testing"
+          pytest tests
