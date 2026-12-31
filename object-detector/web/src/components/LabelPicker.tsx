@@ -1,12 +1,7 @@
 import { useState } from 'react'
 import type { LabelSummary } from '../api.ts'
-
-const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
-const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
-const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-2 py-1'
-
-const toggle = (list: string[], item: string) =>
-  list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
+import { button, input, primary } from '../styles.ts'
+import { toggle } from '../toggle.ts'
 
 // Labels to tick, with how many photos carry each, and the sources they are read from.
 export function LabelPicker({

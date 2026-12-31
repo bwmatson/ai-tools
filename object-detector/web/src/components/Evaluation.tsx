@@ -1,6 +1,6 @@
 import { FEW_PHOTOS, verdict, type ClassScore, type Evaluated } from '../evaluation.ts'
+import { muted } from '../styles.ts'
 
-const muted = 'text-stone-500 dark:text-stone-400'
 const cell = 'px-2 py-1 text-left font-normal'
 
 const percent = (value: number | null | undefined) =>

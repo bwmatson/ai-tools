@@ -17,6 +17,7 @@ import { restoreSession } from '../src/session/machine.ts'
 import { sessionStore } from '../src/session/sessionStore.ts'
 import type { SavedSession } from '../src/session/store.ts'
 import { useSession } from '../src/session/useSession.ts'
+import { messageOf } from '../src/ui/messageOf.ts'
 import { useEnded, useNotice, usePlacedPhotos, useSavedSession } from '../src/session/overlayHooks.ts'
 import { Countdown, Notice, QuitDialog, SessionHeader, ShownPhoto, Shutter } from '../src/session/overlay.tsx'
 import { StartScreen } from '../src/session/StartScreen.tsx'
@@ -120,8 +121,6 @@ function Booth({ event }: { event: EventConfig }) {
 /** A saved session, ready to be picked up again. */
 const restored = (resume: SavedSession | undefined) =>
   resume ? { session: restoreSession(resume.session), sizes: resume.sizes } : undefined
-
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 function SessionOverlay({
   event,

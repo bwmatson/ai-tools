@@ -2,14 +2,12 @@ import { useState } from 'react'
 import { KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native'
 import type { CaptureMode } from '../events/config.ts'
 import { isEmail } from '../mail/account.ts'
-import { useKiosk } from '../kiosk/kiosk.ts'
+import { useKiosk, type Kiosk } from '../kiosk/kiosk.ts'
 import { FrameView } from './FrameView.tsx'
 import type { PhotoSource } from './pickPhoto.ts'
 import type { ReviewAction, ReviewState } from './state.ts'
 
 const QUICK = ['@gmail.com', '@yahoo.com', '.com']
-
-type Kiosk = ReturnType<typeof useKiosk>
 
 /** The two places a guest's own photo can come from. */
 function SourceChoice({ k, onChoose, onCancel }: { k: Kiosk; onChoose: (source: PhotoSource) => void; onCancel: () => void }) {

@@ -5,9 +5,7 @@ import { StopButton } from './StopButton.tsx'
 import { active } from '../jobs.ts'
 import { kept, percent, SORTS, sorted, threshold, type Combine, type Match, type Sort } from '../results.ts'
 import { button, muted } from '../styles.ts'
-
-const toggle = (list: string[], item: string) =>
-  list.includes(item) ? list.filter((i) => i !== item) : [...list, item]
+import { toggle } from '../toggle.ts'
 
 const field = 'rounded border border-stone-300 bg-white px-2 py-1 dark:border-stone-600 dark:bg-stone-800'
 function Grid({

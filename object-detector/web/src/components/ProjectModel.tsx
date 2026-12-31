@@ -9,9 +9,7 @@ import { JobRow } from './JobRow.tsx'
 import { SaveToBoxes } from './SaveTo.tsx'
 import { Synced } from './Synced.tsx'
 import { Suggest } from './Suggest.tsx'
-
-const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
-const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-2 py-1'
+import { button, input } from '../styles.ts'
 
 const summary = (job: Job) => {
   const result = job.result ?? {}

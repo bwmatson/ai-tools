@@ -1,6 +1,5 @@
 import type { Place, SaveTo } from '../api.ts'
-
-const muted = 'text-stone-500 dark:text-stone-400'
+import { muted } from '../styles.ts'
 
 export const somewhere = (to: SaveTo) => to.db || to.coco || to.yolo
 

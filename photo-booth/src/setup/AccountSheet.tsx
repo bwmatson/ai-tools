@@ -16,6 +16,7 @@ import { sendTest, verifyLogin, type TestResult } from '../mail/mailer.ts'
 import { requeueAccount } from '../outbox/runtime.ts'
 import { AccountInUseError } from '../mail/store.ts'
 import { Button, Field, Segmented } from '../ui/controls.tsx'
+import { messageOf } from '../ui/messageOf.ts'
 
 const MASK = '••••••••'
 
@@ -232,7 +233,7 @@ export function AccountSheet({
       if (account) await requeueIfFixed(account, fields, newPassword, saved.id)
       onSaved(saved)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(messageOf(e))
       setBusy(null)
     }
   }

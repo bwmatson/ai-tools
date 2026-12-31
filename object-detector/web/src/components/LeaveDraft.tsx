@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Draft } from '../drafts.ts'
-
-const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
-const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
+import { button, primary } from '../styles.ts'
 
 // Asked on the way out of a photo whose boxes aren't confirmed.
 export function LeaveDraft({

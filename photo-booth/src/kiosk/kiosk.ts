@@ -56,3 +56,6 @@ export function useBlockBack() {
     }, []),
   )
 }
+
+/** The guest screens' sizes, as `useKiosk` gives them. */
+export type Kiosk = ReturnType<typeof useKiosk>

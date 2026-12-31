@@ -1,10 +1,8 @@
 /** What lies over the camera while a session runs. */
 import { Image } from 'expo-image'
 import { Pressable, Text, View } from 'react-native'
-import type { useKiosk } from '../kiosk/kiosk.ts'
+import type { Kiosk } from '../kiosk/kiosk.ts'
 import type { Phase, Session } from './machine.ts'
-
-type Kiosk = ReturnType<typeof useKiosk>
 
 export function Countdown({ k, remaining }: { k: Kiosk; remaining: number }) {
   return (

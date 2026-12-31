@@ -1,6 +1,6 @@
 import type { Project, Saved } from '../api.ts'
+import { button } from '../styles.ts'
 
-const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
 const SHOWN = 20
 
 function Added({ saved }: { saved: Saved | undefined }) {
