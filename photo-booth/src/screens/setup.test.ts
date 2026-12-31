@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Characterization of the Setup screen and the sending-account sheet.
+// The Setup screen and the sending-account sheet.
 import { createElement, useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Setup from '../../app/index.tsx'
@@ -113,12 +113,16 @@ const event = (id: string, more: object = {}) => ({
 })
 
 let page: Awaited<ReturnType<typeof mount>>
-const step = (title: string) => {
-  page.shot(title)
-  expect(log.splice(0)).toMatchSnapshot(title)
-}
-const done = () => expect(page.steps.join('\n')).toMatchSnapshot('markup')
 const only = (kind: string, i = 0) => page.all(kind)[i]!
+const calls = () => log.splice(0) as unknown[][]
+const names = () => calls().map((c) => c[0])
+const text = () => page.text()
+const startDisabled = () => page.find('START EVENT').disabled
+const values = (kind: string) => page.all(kind).map((p) => p.value)
+const field = (label: string | undefined) => page.all('Field').find((f) => f.label === label)
+const sheetOpen = () => page.all('modal').length === 1
+/** Presses the alert's second button, the one that goes ahead. */
+const confirm = () => page.run(() => alerts.at(-1)!.buttons![1]!.onPress())
 
 beforeEach(() => {
   log.length = 0
@@ -144,31 +148,46 @@ afterEach(async () => {
 describe('Setup', () => {
   it('starts empty, fills the form and reports what is missing', async () => {
     page = await mount(createElement(Setup))
-    step('empty')
+    expect(calls()).toEqual([['events.list'], ['accounts.list']])
+    expect(only('EventList')).toMatchObject({ events: [], selectedId: null })
+    expect(values('Field')).toEqual(['', DEFAULT_SETTINGS.subject, DEFAULT_SETTINGS.body])
+    expect(values('Segmented')).toEqual(['front', 'countdown'])
+    expect(page.all('Stepper').map((p) => [p.label, p.value])).toEqual([['Countdown', 5], ['Show photo for', 5]])
+    expect([text().includes('Give the event a name.'), startDisabled()]).toEqual([true, true])
+
     await page.run(() => only('Field', 0).onChangeText('Party'))
-    step('named')
+    expect(text()).toContain('Choose a template.')
     await page.run(() => only('TemplateCard').onPhotos())
-    step('template')
+    expect(calls()).toEqual([['pickPhotos'], ['loadTemplate', { uri: 'x' }]])
+    expect(only('TemplateCard')).toMatchObject({ template: { file: 'f' }, status: { kind: 'idle' } })
+    expect(text()).toContain('Choose the account to send from.')
     await page.run(() => only('TemplateCard').onFiles())
-    step('nothing picked')
+    expect(calls()).toEqual([['pickFiles']])
+
     h.accounts = [account()]
     await page.run(() => only('SendAs').onAdd())
-    step('adding an account')
+    expect(sheetOpen()).toBe(true)
+    expect(text()).toContain('Add sending account')
     await page.run(() => only('modal').onRequestClose())
-    step('closed')
+    expect(sheetOpen()).toBe(false)
+
     await page.run(() => only('SendAs').onSelect('acc'))
+    expect(only('SendAs').selectedId).toBe('acc')
     await page.run(() => only('Segmented', 0).onChange('back'))
     await page.run(() => only('Segmented', 1).onChange('manual'))
-    step('manual')
+    expect(page.all('Stepper').map((p) => p.label)).toEqual(['Show photo for'])
     await page.run(() => only('Segmented', 1).onChange('select'))
     await page.run(() => only('Stepper', 0).onChange(9))
     await page.run(() => only('Stepper', 1).onChange(8))
     await page.run(() => only('Field', 1).onChangeText('subj'))
     await page.run(() => only('Field', 2).onChangeText('body'))
-    step('select')
+    expect(values('Segmented')).toEqual(['back', 'select'])
+    expect(page.all('Stepper').map((p) => [p.label, p.value])).toEqual([['Countdown (for retakes)', 9], ['Show photo for', 8]])
+    expect(values('Field')).toEqual(['Party', 'subj', 'body'])
+
+    calls()
     await page.press('Allow camera access')
-    step('asked for the camera')
-    done()
+    expect(calls()).toEqual([['requestCamera']])
   })
 
   it('opens on the last event, goes back to an unfinished session, and starts', async () => {
@@ -177,23 +196,36 @@ describe('Setup', () => {
     h.unfinished = 'two'
     h.outbox = { items: [1], summary: { waiting: 2, needsAttention: 1 } }
     page = await mount(createElement(Setup))
-    step('opened')
+    expect(calls()).toEqual([['events.list'], ['accounts.list'], ['push', { pathname: '/event', params: { id: 'two' } }]])
+    expect(only('EventList').selectedId).toBe('one')
+    expect([field(undefined)!.value, startDisabled()]).toEqual(['E one', false])
     await page.press('Open outbox · 2 waiting · ⚠ 1 need attention')
+    expect(calls()).toEqual([['push', '/outbox']])
+
+    const NEW_NAME = 'A new name saves a new event'
     await page.run(() => only('Field', 0).onChangeText('e ONE '))
-    step('same name, other case')
+    expect(text()).not.toContain(NEW_NAME)
     await page.run(() => only('Field', 0).onChangeText('Other'))
-    step('new name')
+    expect(text()).toContain(NEW_NAME)
+
     await page.press('START EVENT')
-    step('started')
+    const started = calls()
+    expect(started.map((c) => c[0])).toEqual(['requestCamera', 'notifications', 'events.save', 'push'])
+    expect(started[2]).toEqual(['events.save', expect.objectContaining({ name: 'Other', accountId: 'acc' }), 'now'])
+    expect(started[3]).toEqual(['push', { pathname: '/event', params: { id: 'saved' } }])
+    expect(only('EventList').selectedId).toBe('saved')
+
     h.answer = { granted: false }
     await page.press('START EVENT')
-    step('refused the camera')
+    expect(names()).toEqual(['requestCamera', 'alert'])
+    expect(alerts.at(-1)!.title).toBe('Camera access needed')
+
     h.answer = { granted: true }
-    h.camera = { granted: true }
     h.fail['events.save'] = new Error('full')
     await page.press('START EVENT')
-    step('save failed')
-    done()
+    expect(names()).toEqual(['requestCamera', 'notifications', 'events.save', 'alert'])
+    expect(alerts.at(-1)).toMatchObject({ title: 'Could not start the event', message: 'Error: full' })
+    expect(startDisabled()).toBe(false)
   })
 
   it('selects, deletes and duplicates events', async () => {
@@ -201,67 +233,86 @@ describe('Setup', () => {
     h.accounts = [account()]
     h.outbox = { items: [1], summary: { waiting: 0, needsAttention: 0 } }
     page = await mount(createElement(Setup))
-    step('opened')
+    expect(text()).toContain('Setup')
+    expect(page.find('Open outbox · 0 waiting')).toBeDefined()
     await page.run(() => only('EventList').onSelect(h.events[1]))
-    step('selected two')
+    expect([only('EventList').selectedId, only('Field', 0).value]).toEqual(['two', 'E two'])
+
     await page.run(() => only('EventList').onDuplicate(h.events[0]))
-    step('duplicating')
+    expect(only('DuplicateSheet')).toMatchObject({ source: { id: 'one' }, takenNames: ['E one', 'E two'] })
+    calls()
     await page.run(() => only('DuplicateSheet').onDuplicate('Copy'))
-    step('duplicated')
+    expect(calls().slice(0, 1)).toEqual([['events.duplicate', 'one', 'Copy', expect.anything()]])
+    expect(page.all('DuplicateSheet')).toHaveLength(0)
+    expect([only('EventList').selectedId, only('Field', 0).value]).toEqual(['copy', 'Copy'])
     await page.run(() => only('EventList').onDuplicate(h.events[0]))
     await page.run(() => only('DuplicateSheet').onCancel())
-    step('cancelled')
+    expect(page.all('DuplicateSheet')).toHaveLength(0)
+
+    calls()
     await page.run(() => only('EventList').onDelete(h.events[0]))
-    await page.run(() => alerts.at(-1)!.buttons![1]!.onPress())
-    step('deleted another')
+    expect(calls()).toEqual([['alert', 'Delete “E one”?', 'Its settings and its copy of the template are deleted.', ['Cancel', 'Delete']]])
+    await confirm()
+    expect(calls().slice(0, 1)).toEqual([['events.delete', 'one']])
+    // Deleting another leaves the form alone.
+    expect(only('Field', 0).value).toBe('Copy')
+
     await page.run(() => only('EventList').onSelect(h.events[0]))
     await page.run(() => only('EventList').onDelete(h.events[0]))
-    await page.run(() => alerts.at(-1)!.buttons![1]!.onPress())
-    step('deleted the chosen one')
+    await confirm()
+    expect([only('EventList').selectedId, only('Field', 0).value]).toEqual([null, ''])
+    await page.run(() => only('Field', 0).onChangeText('typed'))
     await page.press('+ New')
-    step('new')
-    done()
+    expect([only('EventList').selectedId, only('Field', 0).value]).toEqual([null, ''])
   })
 
   it('keeps the chosen account straight through edits and deletes', async () => {
     h.events = [event('one')]
     h.accounts = [account(), account({ id: 'b', name: 'B' })]
     page = await mount(createElement(Setup))
-    step('opened')
+    const chosen = () => only('SendAs').selectedId
     await page.run(() => only('SendAs').onEdit(h.accounts[1]))
-    step('editing b')
+    expect([sheetOpen(), field('Name')!.value]).toEqual([true, 'B'])
+    calls()
     await page.press('Save')
-    step('saved b, still acc')
+    expect(names()).toEqual(['accounts.save', 'accounts.list'])
+    expect([sheetOpen(), chosen()]).toEqual([false, 'acc'])
+
     await page.run(() => only('SendAs').onAdd())
-    await page.run(() => only('Field', 3).onChangeText('New'))
-    await page.run(() => only('Field', 4).onChangeText('n@x.com'))
-    await page.run(() => only('Field', 5).onChangeText('pw'))
+    await page.run(() => field('Name')!.onChangeText('New'))
+    await page.run(() => field('Email address')!.onChangeText('n@x.com'))
+    await page.run(() => field('App password')!.onChangeText('pw'))
     await page.press('Save')
-    step('added one, now chosen')
+    expect(chosen()).toBe('new-id')
+
     await page.run(() => only('SendAs').onEdit(h.accounts[1]))
+    calls()
     await page.press('Delete')
-    await page.run(() => alerts.at(-1)!.buttons![1]!.onPress())
-    step('deleted b')
+    await confirm()
+    expect(names()).toEqual(['alert', 'accounts.delete', 'accounts.list'])
+    expect([sheetOpen(), chosen()]).toEqual([false, 'new-id'])
+
     await page.run(() => only('SendAs').onSelect('acc'))
     await page.run(() => only('SendAs').onEdit(h.accounts[0]))
     await page.press('Delete')
-    await page.run(() => alerts.at(-1)!.buttons![1]!.onPress())
-    step('deleted the chosen one')
-    done()
+    await confirm()
+    expect(chosen()).toBeNull()
+    expect(text()).toContain('Choose the account to send from.')
   })
 
   it('says when loading or a template fails', async () => {
     h.fail = { 'events.list': new Error('db'), loadTemplate: new Error('bad') }
     h.camera = null
     page = await mount(createElement(Setup))
-    step('load failed')
+    expect(alerts.at(-1)).toMatchObject({ title: 'Could not load saved events', message: 'Error: db' })
+    expect(text()).toContain('Loading…')
+    expect(() => page.find('Allow camera access')).toThrow()
     await page.run(() => only('TemplateCard').onPhotos())
-    step('template failed')
+    expect(only('TemplateCard').status).toEqual({ kind: 'error', message: 'That template could not be opened (Error: bad).' })
     const { TemplateError } = await import('../template/load.ts')
     h.fail.loadTemplate = new TemplateError('Too small.')
     await page.run(() => only('TemplateCard').onPhotos())
-    step('template refused')
-    done()
+    expect(only('TemplateCard').status).toEqual({ kind: 'error', message: 'Too small.' })
   })
 })
 
@@ -275,107 +326,139 @@ describe('AccountSheet', () => {
         onDeleted: (id) => log.push(['deleted', id]),
       }),
     )
+  const type = (label: string, value: string) => page.run(() => field(label)!.onChangeText(value))
+  const disabled = () => [page.find('Send test email').disabled, page.find('Save').disabled]
+  const labels = () => page.all('Field').map((f) => f.label)
 
   it('adds a Gmail account', async () => {
     page = await sheet(null)
-    step('blank')
-    await page.run(() => only('Field', 0).onChangeText('Booth'))
-    await page.run(() => only('Field', 1).onChangeText('booth@gmail.com'))
-    step('needs a password')
-    await page.run(() => only('Field', 2).onChangeText('pw'))
-    step('ready')
+    expect(text()).toContain('Add sending account')
+    expect(labels()).toEqual(['Name', 'Email address', 'App password'])
+    expect(text()).toContain('Server smtp.gmail.com:465 SSL')
+    expect(text()).toContain('Give the account a name.')
+    expect(() => page.find('Delete')).toThrow()
+    await type('Name', 'Booth')
+    await type('Email address', 'booth@gmail.com')
+    expect(text()).toContain('Enter the app password.')
+    expect(disabled()).toEqual([true, true])
+    await type('App password', 'pw')
+    expect(disabled()).toEqual([false, false])
+
     await page.press('Send test email')
-    step('tested')
+    expect(calls()).toEqual([['sendTest', expect.objectContaining({ name: 'Booth', address: 'booth@gmail.com' }), 'pw']])
+    expect(text()).toContain('✔ sent')
     h.test = { ok: false, message: 'no' }
     await page.press('Send test email')
-    step('test failed')
-    await page.run(() => only('Field', 0).onChangeText('Booth 2'))
-    step('edit clears the test')
+    expect(text()).toContain('✖ no')
+    await type('Name', 'Booth 2')
+    expect(text()).not.toContain('✖ no')
+    calls()
     await page.press('Save')
-    step('saved')
-    done()
+    expect(calls()).toEqual([
+      ['accounts.save', null, expect.objectContaining({ name: 'Booth 2', provider: 'gmail' }), 'pw', 'now'],
+      ['saved', 'new-id'],
+    ])
   })
 
   it('sets up another server', async () => {
     page = await sheet(null)
     await page.run(() => only('Segmented', 0).onChange('other'))
-    step('other')
-    await page.run(() => only('Field', 0).onChangeText('S'))
-    await page.run(() => only('Field', 1).onChangeText('a@b.co'))
-    await page.run(() => only('Field', 2).onChangeText('pw'))
-    await page.run(() => only('Field', 3).onChangeText(''))
-    step('no host')
-    await page.run(() => only('Field', 3).onChangeText('mail.b.co'))
-    await page.run(() => only('Field', 4).onChangeText('x'))
-    step('no port')
-    await page.run(() => only('Field', 4).onChangeText('2 5'))
+    expect(labels()).toEqual(['Name', 'Email address', 'App password', 'SMTP server', 'Port', 'Username (if not the address)'])
+    await type('Name', 'S')
+    await type('Email address', 'a@b.co')
+    await type('App password', 'pw')
+    await type('SMTP server', '')
+    expect(text()).toContain('Enter the SMTP server.')
+    await type('SMTP server', 'mail.b.co')
+    await type('Port', 'x')
+    expect(text()).toContain('Enter a port from 1 to 65535.')
+    expect([field('Port')!.value, ...disabled()]).toEqual(['', true, true])
+    await type('Port', '2 5')
     await page.run(() => only('Segmented', 1).onChange('starttls'))
-    await page.run(() => only('Field', 5).onChangeText('me'))
-    step('filled')
+    await type('Username (if not the address)', 'me')
+    expect([field('Port')!.value, only('Segmented', 1).value, ...disabled()]).toEqual(['25', 'starttls', false, false])
     await page.run(() => only('Segmented', 0).onChange('outlook'))
-    step('outlook')
+    expect(labels()).toEqual(['Name', 'Email address', 'App password'])
+    expect(text()).toMatch(/Server \S+:587 STARTTLS/)
     await page.press('Close')
-    step('close')
-    done()
+    expect(calls()).toEqual([['close']])
   })
 
   it('edits a saved account without showing its password', async () => {
     page = await sheet(account())
-    step('masked')
+    expect(text()).toContain('Sending account')
+    expect(text()).toContain('••••••••')
+    expect(labels()).toEqual(['Name', 'Email address'])
     await page.press('Send test email')
-    step('tested with the saved password')
+    expect(calls()).toEqual([['accounts.password', 'acc'], ['sendTest', expect.anything(), 'saved-pw']])
     h.password = null
     await page.press('Send test email')
-    step('no saved password')
+    expect(calls()).toEqual([['accounts.password', 'acc']])
+    expect(text()).toContain('✖ No saved password: enter it again.')
     await page.press('Save')
-    step('saved unchanged')
-    done()
+    // Nothing about the login changed, so nothing is verified or requeued.
+    expect(calls()).toEqual([['accounts.save', 'acc', expect.not.objectContaining({ id: 'acc' }), null, 'now'], ['saved', 'acc']])
   })
 
   it('requeues stuck email after the login is fixed', async () => {
     page = await sheet(account())
     await page.press('Change password')
-    step('new password field')
+    expect(labels()).toContain('New app password')
     await page.press('Keep the saved password')
-    step('kept')
+    expect(labels()).not.toContain('New app password')
     await page.press('Change password')
-    await page.run(() => only('Field', 2).onChangeText('new'))
+    await type('New app password', 'new')
     await page.press('Save')
-    step('new password verified')
+    let done = calls()
+    expect(done.map((c) => c[0])).toEqual(['accounts.save', 'verifyLogin', 'requeue', 'saved'])
+    expect([done[0]![3], done[1]![2], done[2]![1]]).toEqual(['new', 'new', 'acc'])
+
     await page.unmount()
     page = await sheet(account({ provider: 'other' }))
     h.password = 'saved-pw'
     h.verified = false
-    await page.run(() => only('Field', 2).onChangeText('other.host'))
+    await type('SMTP server', 'other.host')
     await page.press('Save')
-    step('login changed, not verified')
+    done = calls()
+    expect(done.map((c) => c[0])).toEqual(['accounts.save', 'accounts.password', 'verifyLogin', 'saved'])
+    expect(done[2]![2]).toBe('saved-pw')
+
     await page.unmount()
     page = await sheet(account({ provider: 'other' }))
     h.verified = true
     h.password = null
-    await page.run(() => only('Field', 2).onChangeText('third.host'))
+    await type('SMTP server', 'third.host')
     await page.press('Save')
-    step('no password to verify')
-    done()
+    expect(names()).toEqual(['accounts.save', 'accounts.password', 'saved'])
   })
 
   it('shows errors and deletes', async () => {
     h.fail = { 'accounts.save': new Error('disk'), 'accounts.delete': new Error('nope') }
     page = await sheet(account())
+    const remove = async () => {
+      await page.press('Delete')
+      await confirm()
+    }
     await page.press('Save')
-    step('save failed')
-    await page.press('Delete')
-    await page.run(() => alerts.at(-1)!.buttons![1]!.onPress())
-    step('delete failed')
+    expect(text()).toContain('disk')
+    expect(disabled()).toEqual([false, false])
+    calls()
+    await remove()
+    expect(calls()[0]).toEqual([
+      'alert',
+      'Delete “Booth”?',
+      'Its saved password is deleted too. Events that used it need another account.',
+      ['Cancel', 'Delete'],
+    ])
+    expect(text()).toContain('Error: nope')
     const { AccountInUseError } = await import('../mail/store.ts')
     h.fail['accounts.delete'] = new (AccountInUseError as new (m: string) => Error)('2 emails')
-    await page.press('Delete')
-    await page.run(() => alerts.at(-1)!.buttons![1]!.onPress())
-    step('in use')
+    await remove()
+    expect(text()).toContain('2 emails. Send or delete them first.')
+    expect(page.find('Delete').disabled).toBe(false)
     h.fail = {}
-    await page.press('Delete')
-    await page.run(() => alerts.at(-1)!.buttons![1]!.onPress())
-    step('deleted')
-    done()
+    calls()
+    await remove()
+    expect(calls().slice(1)).toEqual([['accounts.delete', 'acc'], ['deleted', 'acc']])
   })
 })

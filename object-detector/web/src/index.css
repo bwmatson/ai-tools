@@ -2,7 +2,6 @@
 
 /* Tests ship nothing, so their words make no rules. */
 @source not "./**/*.test.ts";
-@source not "./**/__snapshots__";
 @source not "./testing";
 
 /* The theme is a class on <html>, not the system's setting: see theme.ts. */

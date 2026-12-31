@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Characterization of the box toolbar, the class list input, the sync report and a job's bar.
+// The box toolbar, the class list input, the sync report and a job's bar.
 import { createElement, useState } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mount } from '../testing/dom.ts'
@@ -31,7 +31,6 @@ afterEach(async () => {
   await page.unmount()
   document.body.innerHTML = ''
 })
-const done = () => expect(page.steps.join('\n')).toMatchSnapshot('markup')
 
 it('BoxBar follows the selected box', async () => {
   const rect = { x: 100, y: 100, w: 50, h: 40 }
@@ -50,46 +49,59 @@ it('BoxBar follows the selected box', async () => {
   }
   const bar = () => createElement(BoxBar, { classes: ['cat', 'dog'], controls, scoreOf: () => ' 40%' })
   page = await mount(bar())
-  page.shot('suggested')
+  const toolbar = () => page.all('[role=toolbar]')[0]
+  const at = () => toolbar() && [toolbar()!.style.top, toolbar()!.style.right]
+  const labels = () => page.all('button').map((b) => b.getAttribute('aria-label'))
+  const select = () => page.all<HTMLSelectElement>('select')[0]
+  const change = () => page.click('Change the class of the selected box')
+
+  expect(toolbar()!.textContent).toContain('cat? 40%')
+  expect(at()).toEqual(['60px', '650px'])
+  expect(labels()).toEqual(['Accept the selected box', 'Change the class of the selected box', 'Delete the selected box'])
+  expect(h.log.splice(0)).toEqual([['add', 'update-viewport'], ['add', 'animation'], ['add', 'resize'], 'observe'])
   await page.click('Accept the selected box')
-  await page.click('Change the class of the selected box')
-  page.shot('editing')
-  await page.key('Escape', page.all('select')[0]!)
-  page.shot('escaped')
-  await page.click('Change the class of the selected box')
-  await page.type(page.all('select')[0]!, 'dog')
-  page.shot('changed')
+  await change()
+  expect([select()!.getAttribute('aria-label'), select()!.value]).toEqual(['Class of the selected box', 'cat'])
+  expect([...select()!.options].map((o) => o.value)).toEqual(['cat', 'dog'])
+  expect(toolbar()!.textContent).not.toContain('40%')
+  await page.key('Escape', select()!)
+  expect(select()).toBeUndefined()
+  await change()
+  await page.type(select()!, 'dog')
+  expect(select()).toBeUndefined()
   await page.click('Delete the selected box')
-  bodies.pop()
-  Object.assign(rect, { x: 780, y: 5 })
-  await page.render(bar())
-  page.shot('plain, near the top right')
-  Object.assign(rect, { x: 5, y: 580 })
-  await page.render(bar())
-  page.shot('near the bottom left')
-  for (const at of [{ x: -200, y: 100 }, { x: 900, y: 100 }, { x: 100, y: -200 }, { x: 100, y: 700 }]) {
-    Object.assign(rect, at)
+  expect(h.log.splice(0)).toEqual([['accept', ['a']], ['setClass', 'a', 'dog'], ['remove', 'a']])
+
+  const moved = async (to: { x: number; y: number }) => {
+    Object.assign(rect, to)
     await page.render(bar())
-    page.shot(`out of sight ${at.x},${at.y}`)
+    return at()
   }
-  Object.assign(rect, { x: 100, y: 100 })
+  bodies.pop()
+  // Under the box when there is no room over it.
+  expect(await moved({ x: 780, y: 5 })).toEqual(['55px', '0px'])
+  expect(toolbar()!.textContent).not.toContain('?')
+  expect(labels()).not.toContain('Accept the selected box')
+  expect(await moved({ x: 5, y: 580 })).toEqual(['540px', '650px'])
+  for (const out of [{ x: -200, y: 100 }, { x: 900, y: 100 }, { x: 100, y: -200 }, { x: 100, y: 700 }]) {
+    expect(await moved(out)).toBeUndefined()
+  }
   items = 0
-  await page.render(bar())
-  page.shot('no photo')
+  expect(await moved({ x: 100, y: 100 })).toBeUndefined()
   items = 1
   h.selected = []
   await page.render(bar())
-  page.shot('nothing selected')
+  expect(toolbar()).toBeUndefined()
   h.selected = [{ annotation: { id: 'gone' } }]
   await page.render(bar())
-  page.shot('gone')
+  expect(toolbar()).toBeUndefined()
+  expect(h.log).toEqual([])
   await page.unmount()
-  expect(h.log).toMatchSnapshot('calls')
+  expect(h.log.splice(0)).toEqual([['remove', 'update-viewport'], ['remove', 'animation'], ['remove', 'resize'], 'unobserve'])
   h.annotator = undefined
   h.selected = []
   page = await mount(bar())
-  page.shot('no annotator')
-  done()
+  expect(page.container.innerHTML).toBe('')
 })
 
 it('ClassInput offers, completes and submits', async () => {
@@ -105,47 +117,54 @@ it('ClassInput offers, completes and submits', async () => {
         log.push(['change', v])
         setValue(v)
       },
-      onEnter: () => log.push(['enter']),
+      onEnter: () => log.push('enter'),
     })
   }
   page = await mount(createElement(Held))
   const input = page.all<HTMLInputElement>('input')[0]!
-  const stable = (title: string) => {
-    page.shot(title)
-    log.push([title])
-  }
-  stable('closed')
+  const offered = () => page.all('[role=option] span:first-child').map((el) => el.textContent)
+  const marked = () => page.all('[aria-selected=true] span:first-child')[0]?.textContent
+  const press = (key: string) => page.key(key, input)
+
+  expect([input.getAttribute('aria-label'), input.placeholder, input.getAttribute('aria-expanded')]).toEqual(['L', 'p', 'false'])
   await page.run(() => input.focus())
-  stable('open')
-  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'x']) {
-    await page.key(key, input)
-    stable(key)
+  expect(offered()).toEqual(['cat', 'cow', 'dog'])
+  expect(page.all('[role=option]')[0]!.textContent).toBe('cat1 photos')
+  expect(input.getAttribute('aria-expanded')).toBe('true')
+  const marks: unknown[] = [marked()]
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'x']) {
+    await press(key)
+    marks.push(marked())
   }
-  await page.key('Tab', input)
-  stable('Tab with nothing typed')
+  expect(marks).toEqual(['cat', 'cow', 'dog', 'cat', 'dog', 'dog'])
+  await press('Tab')
+  expect([input.value, log.length]).toEqual(['', 0])
   await page.type(input, 'c')
-  stable('typed')
-  await page.key('Tab', input)
-  stable('Tab completes')
+  expect(offered()).toEqual(['cat', 'cow'])
+  await press('Tab')
+  expect(input.value).toBe('cat')
   await page.type(input, 'cat, d')
-  await page.key('Enter', input)
-  stable('Enter completes')
+  await press('Enter')
+  expect(input.value).toBe('cat, dog')
   await page.type(input, 'zz')
-  await page.key('ArrowDown', input)
-  await page.key('Enter', input)
-  stable('Enter submits')
+  await press('ArrowDown')
+  expect(offered()).toEqual([])
+  log.length = 0
+  await press('Enter')
+  expect(log).toEqual(['enter'])
   await page.type(input, 'c')
   await page.fire(page.all('li')[1]!, new MouseEvent('mouseover', { bubbles: true }))
-  stable('hovered')
-  await page.fire(page.all('li')[1]!, new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
-  stable('pressed')
+  expect(marked()).toBe('cow')
+  const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+  await page.fire(page.all('li')[1]!, down)
+  expect([down.defaultPrevented, input.value]).toEqual([true, 'cow'])
   await page.type(input, 'd')
-  await page.key('Escape', input)
-  stable('escaped')
+  expect(offered()).toEqual(['dog'])
+  await press('Escape')
+  expect(offered()).toEqual([])
+  await page.type(input, 'c')
   await page.run(() => input.blur())
-  stable('blurred')
-  expect(log).toMatchSnapshot('calls')
-  done()
+  expect(offered()).toEqual([])
 })
 
 it('Synced says what was read and what is left', async () => {
@@ -156,29 +175,46 @@ it('Synced says what was read and what is left', async () => {
     classes,
     unread: Array.from({ length: n }, (_, i) => ({ position: i, path: `p${i}`, error: 'bad' })),
   }) as any
-  const cases: [any, any][] = [
-    [project(false, 2), undefined],
-    [project(false, 0, 0), saved(0)],
-    [project(true, 0), saved(1)],
-    [project(true, 2), undefined],
-    [project(true, 22), saved(22, ['a', 'b'])],
-  ]
-  const view = ([p, s]: [any, any]) => createElement(Synced, { project: p, saved: s, onAgain: () => {} })
-  page = await mount(view(cases[0]!))
-  for (const [i, c] of cases.entries()) {
-    await page.render(view(c))
-    page.shot(`case ${i}`)
-  }
-  done()
+  let again = 0
+  const view = (p: any, s: any) => createElement(Synced, { project: p, saved: s, onAgain: () => again++ })
+  const paragraphs = () => page.all('p').map((el) => el.textContent)
+  const items = () => page.all('li').map((el) => el.textContent)
+  page = await mount(view(project(false, 2), undefined))
+  expect(paragraphs()).toEqual(['2 of 3 labelled photos are only in files so far.'])
+  await page.render(view(project(false, 0, 0), saved(0)))
+  expect(page.container.textContent).toBe('')
+  await page.render(view(project(true, 0), saved(1)))
+  expect(paragraphs()).toEqual(['Read from the files: 1 photos added to the database, 0 updated.'])
+  expect(page.all('[role=alert]')).toHaveLength(0)
+  await page.render(view(project(true, 2), undefined))
+  expect(paragraphs()).toEqual(["2 labelled photos couldn't be read from their files, and are still only there."])
+  expect(page.all('[role=alert]')).toHaveLength(1)
+  await page.render(view(project(true, 22), saved(22, ['a', 'b'])))
+  expect(paragraphs()).toContain('Add these classes first: a, b.')
+  expect(items()).toHaveLength(21)
+  expect([items()[0], items().at(-1)]).toEqual(['p0: bad', 'and 2 more'])
+  expect(page.all('li a')[1]!.getAttribute('href')).toBe('#/project/2/1')
+  await page.click('Try again')
+  expect(again).toBe(1)
 })
 
 it('JobProgress shows each state', async () => {
   const view = (status: string, progress: number | null) =>
     createElement(JobProgress, { job: { id: 1, status, progress } as any })
   page = await mount(view('done', null))
-  for (const [status, progress] of [['done', 1], ['queued', null], ['queued', 0.5], ['running', null], ['running', 0], ['running', 0.333]] as const) {
+  const shown = async (status: string, progress: number | null) => {
     await page.render(view(status, progress))
-    page.shot(`${status} ${progress}`)
+    const bar = page.all('[role=progressbar]')[0]
+    if (!bar) return null
+    const fill = bar.firstElementChild as HTMLElement
+    return [page.container.textContent, bar.getAttribute('aria-valuenow'), fill.style.width, fill.classList.contains('animate-pulse')]
   }
-  done()
+
+  expect(await shown('done', 1)).toBeNull()
+  expect(await shown('queued', null)).toEqual(['waiting', null, '0px', false])
+  expect(await shown('queued', 0.5)).toEqual(['waiting', null, '0px', false])
+  expect(await shown('running', null)).toEqual(['working', null, '100%', true])
+  expect(await shown('running', 0)).toEqual(['0%', '0', '0%', false])
+  expect(await shown('running', 0.333)).toEqual(['33%', '33', '33.3%', false])
+  expect(page.all('[role=progressbar]')[0]!.getAttribute('aria-label')).toBe('Job 1')
 })

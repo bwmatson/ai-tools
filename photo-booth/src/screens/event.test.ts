@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Characterization of the guests' screen: start, the session's clock and camera, review, send, quit.
+// The guests' screen: start, the session's clock and camera, review, send, quit.
 import { createElement } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import EventScreen from '../../app/event.tsx'
@@ -77,16 +77,18 @@ const eventConfig = (more: object = {}) => ({
 })
 
 let page: Awaited<ReturnType<typeof mount>>
-const step = (title: string) => {
-  page.shot(title)
-  expect(log.splice(0)).toMatchSnapshot(title)
-}
-const done = () => expect(page.steps.join('\n').replace(/s-[a-z0-9]+-[a-z0-9]{4}/g, 's-id')).toMatchSnapshot('markup')
 const wait = (ms: number) => page.run(() => vi.advanceTimersByTimeAsync(ms))
 const seconds = async (n: number) => {
   for (let i = 0; i < n; i++) await wait(1000)
 }
 const panel = () => page.all('ReviewPanel')[0]!
+const text = () => page.text()
+/** What was asked of the mocks since the last look. */
+const calls = () => log.splice(0) as unknown[][]
+const only = (name: string) => calls().filter((c) => c[0] === name)
+const countdown = () => page.all('text').find((t) => t.testID === 'countdown')?.children
+const progress = () => page.all('text').find((t) => t.testID === 'progress')?.children
+const camera = () => page.all('CameraView')[0]!
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -125,88 +127,124 @@ const open = async () => {
 it('runs a countdown session to a sent picture', async () => {
   h.outbox = { items: [1], summary: { waiting: 1, needsAttention: 0 } }
   await open()
-  step('start screen')
+  expect(calls()).toEqual([['events.get', 'ev'], ['sessions.forEvent', 'ev']])
+  expect(camera()).toMatchObject({ facing: 'front', mirror: true, pictureSize: '100x100', ratio: '1:1', active: true })
+  expect(text()).toContain('2 photos · 2s timer')
+  expect(text()).toContain('✉ 1')
   await page.press('Settings (hold for 3 seconds)')
-  step('settings hint')
+  expect(text()).toContain('Hold ⚙ for 3 seconds to leave the event.')
   await page.press('Outbox (hold for 3 seconds)')
-  step('outbox hint')
+  expect(text()).toContain('Hold ✉ for 3 seconds to open the outbox.')
   await page.press('Settings (hold for 3 seconds)', 'onLongPress')
   await page.press('Outbox (hold for 3 seconds)', 'onLongPress')
-  step('held')
+  expect(calls()).toEqual([['back'], ['push', '/outbox']])
+
   await page.press('TOUCH TO START')
-  step('counting')
+  expect(text()).not.toContain('TOUCH TO START')
+  expect([countdown(), progress(), text().includes('Get ready!')]).toEqual([2, 'Photo 1 of 2', true])
   await seconds(1)
-  step('one')
+  expect(countdown()).toBe(1)
+  calls()
   await seconds(1)
-  step('captured, showing')
+  expect(only('capture')).toHaveLength(1)
+  expect(page.all('Image')[0]!.source).toEqual({ uri: 'kept-0-shot1' })
+  expect(text()).toContain('Next photo in 2…')
   await wait(300)
+  expect(only('sessions.save')).toEqual([['sessions.save', 'showing', ['kept-0-shot1', null], '', 'f0', 1]])
   await seconds(2)
-  step('second countdown')
+  expect([countdown(), progress()]).toEqual([2, 'Photo 2 of 2'])
   await seconds(2)
-  step('second shown')
+  expect(text()).toContain('All done!')
   await seconds(2)
   await wait(300)
-  step('review')
+  expect(progress()).toBe('Your photos')
+  expect(only('sessions.save').at(-1)).toEqual(['sessions.save', 'review', ['kept-0-shot1', 'kept-1-shot2'], '', 'f1', 2])
+  const held = () => panel().review.frames.map((f: any) => f.photoId)
+  expect(held()).toEqual(['kept-0-shot1', 'kept-1-shot2'])
+  expect(panel()).toMatchObject({ mode: 'countdown', email: '', sending: false, error: '', templateUri: 't.png' })
+
   await page.run(() => panel().onEmail('a@b.co'))
   await wait(300)
-  step('address typed')
+  expect(only('sessions.save').at(-1)![3]).toBe('a@b.co')
   await page.run(() => panel().dispatch({ type: 'swap', a: 'f0', b: 'f1' }))
   await wait(300)
-  step('swapped, and left swapped')
+  expect(held()).toEqual(['kept-1-shot2', 'kept-0-shot1'])
+
   await page.run(() => panel().onRetake(0))
-  step('retaking')
+  expect(page.all('ReviewPanel')).toHaveLength(0)
+  expect([countdown(), progress()]).toEqual([2, 'Photo 1 of 2'])
   await seconds(2)
-  step('retake shown')
+  // A retake says nothing about what is next.
+  expect(text()).not.toContain('All done!')
+  expect(text()).not.toContain('Next photo')
   await seconds(2)
   await wait(300)
-  step('retaken')
+  // Only the retaken frame changes, so the swap holds.
+  expect(held()).toEqual(['kept-0-shot3', 'kept-0-shot1'])
+
+  calls()
   await page.run(() => panel().onSelect(1, 'photos'))
   await wait(300)
-  step('own photo')
+  expect(only('pick')).toEqual([['pick', 'photos']])
+  expect(held()).toEqual(['kept-0-shot3', 'kept-1-own'])
   h.picked = null
   await page.run(() => panel().onSelect(1, 'files'))
+  expect([held()[1], panel().error]).toEqual(['kept-1-own', ''])
   h.fail.pick = new Error('too big')
   await page.run(() => panel().onSelect(1, 'files'))
-  step('pick failed')
+  expect(panel().error).toBe('Could not use that photo: too big')
+
+  calls()
   h.fail.render = new Error('no space')
   await page.run(() => panel().onSend('a@b.co'))
   await wait(300)
-  step('send failed')
+  expect([panel().error, panel().sending]).toEqual(['Could not save the picture: no space', false])
+  expect(only('send')).toEqual([])
   h.fail = {}
   await page.run(() => panel().onSend('a@b.co'))
   await wait(300)
-  step('sent')
-  done()
+  const sent = calls()
+  expect(sent.map((c) => c[0])).toEqual(['render', 'send', 'discard', 'sessions.delete'])
+  expect(sent[0]).toEqual(['render', 't.png', expect.stringMatching(/^s-/)])
+  expect(sent[1]![1]).toEqual({ id: sent[0]![2], to: 'a@b.co', accountId: 'acc', subject: 's', body: 'b', file: 'file.jpg' })
+  expect(text()).toContain('✔ Sent to a@b.co')
+  expect(text()).toContain('TOUCH TO START')
 })
 
 it('pauses to ask before quitting', async () => {
   h.event = eventConfig({ mode: 'manual' })
   h.cam.screen = true
   await open()
-  step('start screen')
+  expect(text()).toContain('2 photos · tap to take each photo')
   await page.press('TOUCH TO START')
-  step('waiting')
+  expect([text().includes('Touch to take photo'), countdown()]).toEqual([true, undefined])
   await page.press('Quit session')
-  step('asking')
+  expect(text()).toContain('Quit this session?')
   await page.press('Keep going')
-  step('kept')
+  expect(text()).not.toContain('Quit this session?')
+
   let release = (_: unknown) => {}
   h.cam.capture = () => new Promise((r) => (release = r))
   await page.render(createElement(EventScreen))
   await page.press('Take photo')
-  step('capturing from the screen: no header')
+  // Photographed from the screen: no header over the camera.
+  expect(progress()).toBeUndefined()
   h.cam.screen = false
   await page.render(createElement(EventScreen))
-  step('capturing')
+  expect(progress()).toBe('Photo 1 of 2')
   await page.run(() => release({ uri: 'x', width: 2, height: 2 }))
-  step('shown')
+  expect(page.all('Image')[0]!.source).toEqual({ uri: 'kept-0-x' })
+
   await page.press('Quit session')
   await seconds(5)
-  step('asking while shown')
+  // The clock is stopped while it asks.
+  expect(text()).toContain('Next photo in 2…')
+  calls()
   await page.press('Quit')
   await wait(300)
-  step('quit')
-  done()
+  expect(calls()).toEqual([['discard'], ['sessions.delete', 's-']])
+  expect(text()).toContain('TOUCH TO START')
+  expect(text()).not.toContain('Sent')
 })
 
 it('goes straight to the collage in manual select, and on to the next after sending', async () => {
@@ -214,20 +252,33 @@ it('goes straight to the collage in manual select, and on to the next after send
   h.outcome = 'queued'
   await open()
   await wait(300)
-  step('opened in review')
+  expect(text()).not.toContain('TOUCH TO START')
+  expect(progress()).toBe('Your photos')
+  expect(panel()).toMatchObject({ mode: 'select', review: { selectedId: 'f0' } })
+  expect(only('sessions.save')).toEqual([['sessions.save', 'review', [null, null], '', 'f0', 0]])
+
   await page.run(() => panel().onSelect(0, 'photos'))
   await wait(300)
-  step('first picked, selection moves on')
+  // An empty frame filled: the selection moves on.
+  expect(panel().review.selectedId).toBe('f1')
+
+  calls()
   await page.run(() => panel().onSend('a@b.co'))
   await wait(300)
-  step('sent: fresh collage with a notice')
+  expect(calls().map((c) => c[0])).toEqual(['render', 'send', 'discard', 'sessions.delete', 'sessions.save'])
+  expect(text()).toContain('⏳ Saved. It will be sent when the booth is connected.')
+  expect(panel().review.frames.map((f: any) => f.photoId)).toEqual([null, null])
   await wait(4000)
-  step('notice gone')
+  expect(text()).not.toContain('⏳ Saved.')
+
+  calls()
   await page.press('Quit session')
   await page.press('Quit')
   await wait(300)
-  step('quit to the start screen')
-  done()
+  // Nothing was taken, so there is nothing to discard.
+  expect(calls().map((c) => c[0])).toEqual(['sessions.delete'])
+  expect(text()).toContain('2 photos · choose your own photos')
+  expect(text()).toContain('TOUCH TO START')
 })
 
 it('resumes a saved session', async () => {
@@ -242,8 +293,11 @@ it('resumes a saved session', async () => {
   h.outbox = { items: [1], summary: { waiting: 1, needsAttention: 2 } }
   await open()
   await wait(300)
-  step('resumed')
-  done()
+  // The photo on show moves on to the next frame's countdown, with the quit dialog closed.
+  expect([progress(), countdown()]).toEqual(['Photo 2 of 2', 2])
+  expect(text()).not.toContain('Quit this session?')
+  expect(text()).not.toContain('TOUCH TO START')
+  expect(only('sessions.save')).toEqual([['sessions.save', 'countdown', ['p', null], 'x@y.z', 'f0', 1]])
 })
 
 it('resumes in review with the arrangement the guest left', async () => {
@@ -263,15 +317,12 @@ it('resumes in review with the arrangement the guest left', async () => {
   await wait(300)
   expect(panel().review).toEqual(review)
   expect(panel().email).toBe('x@y.z')
-  step('resumed')
   await page.run(() => panel().onRetake(0))
   await seconds(4)
   await wait(300)
   // Only the retaken frame changes; the other keeps the guest's photo and placing.
   expect(panel().review.frames[1]).toEqual(review.frames[1])
   expect(panel().review.frames[0].photoId).toBe('kept-0-shot1')
-  step('retaken')
-  done()
 })
 
 it('says how each mode works and warns of stuck mail', async () => {
@@ -279,6 +330,7 @@ it('says how each mode works and warns of stuck mail', async () => {
   h.outbox = { items: [1], summary: { waiting: 1, needsAttention: 2 } }
   h.cam.choice = undefined
   await open()
-  step('manual, one photo')
-  done()
+  expect(text()).toContain('1 photo · tap to take each photo')
+  expect(text()).toContain('✉ 3  ⚠ 2')
+  expect(camera()).toMatchObject({ pictureSize: undefined, ratio: undefined })
 })

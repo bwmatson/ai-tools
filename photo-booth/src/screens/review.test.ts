@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Characterization of the review panel and the gestures on the frames.
+// The review panel and the gestures on the frames.
 import { createElement } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { FrameView } from '../review/FrameView.tsx'
@@ -21,11 +21,16 @@ const tpl = { w: 1000, h: 800 }
 const full = (): ReviewState => initReview(rects, [photo('a'), photo('b'), null], tpl)
 
 let page: Awaited<ReturnType<typeof mount>>
-const step = (title: string) => {
-  page.shot(title)
-  expect(log.splice(0)).toMatchSnapshot(title)
-}
-const done = () => expect(page.steps.join('\n')).toMatchSnapshot('markup')
+const calls = () => log.splice(0) as unknown[][]
+const text = () => page.text()
+/** Whether each of these buttons can be pressed. */
+const enabled = (...names: string[]) => names.map((name) => !page.find(name).disabled)
+const lifted = () => page.all('Image').filter((i) => i.style?.borderRadius === 12).map((i) => i.source.uri)
+/** The outlines over the template: left edge and colour. */
+const outlines = () => page.all('view').filter((v) => v.style?.borderWidth === 3).map((v) => [v.style.left, v.style.top, v.style.borderColor])
+const BLUE = '#3b82f6'
+const AMBER = '#f59e0b'
+const HINT = 'Drag to move · pinch to zoom · hold and drag, or Swap, to trade photos'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -57,60 +62,75 @@ it('offers the actions for the selected frame', async () => {
   })
   const view = (more: object = {}) => createElement(ReviewPanel, props(more))
   page = await mount(view())
-  step('no room yet')
+  // No picture until there is room for one.
+  expect(page.all('Image')).toHaveLength(0)
   const layout = () => page.all('view').find((p) => p.onLayout)!
   await page.run(() => layout().onLayout({ nativeEvent: { layout: { width: 500, height: 600 } } }))
-  step('laid out, a frame still empty')
+  expect(page.all('view').find((v) => v.style?.height === 400)!.style.width).toBe(500)
+  expect(outlines()).toEqual([[0, 0, BLUE]])
+  expect(enabled('＋ Select', '↺ Retake', '⇄ Swap', 'Fit', 'SEND')).toEqual([true, true, true, true, false])
+  expect(text()).toContain(HINT)
+
   await page.press('＋ Select')
-  step('choosing')
+  expect(() => page.find('Fit')).toThrow()
   await page.press('From Photos')
   await page.press('＋ Select')
   await page.press('From files / Drive')
   await page.press('＋ Select')
   await page.press('Cancel')
-  step('chosen')
+  expect(calls()).toEqual([['select', 0, 'photos'], ['select', 0, 'files']])
   await page.press('↺ Retake')
   await page.press('Fit')
-  step('retake and fit')
-  await page.press('⇄ Swap')
-  step('swapping')
+  expect(calls()).toEqual([['retake', 0], ['dispatch', { type: 'fit', id: 'f0' }]])
+
   // FrameView is real here, so the tap arrives through its gestures.
+  await page.press('⇄ Swap')
+  expect(text()).toContain('Tap a photo…')
   await tapFrame(750, 500)
-  step('tapped another')
+  expect(calls()).toEqual([['dispatch', { type: 'select', id: 'f1' }], ['dispatch', { type: 'swap', a: 'f0', b: 'f1' }]])
+  expect(text()).toContain('⇄ Swap')
   await page.press('⇄ Swap')
   await tapFrame(100, 100)
-  step('tapped the same')
   await page.press('⇄ Swap')
   await page.press('Tap a photo…')
-  step('swap off')
   await tapFrame(750, 500)
-  step('tap without swapping')
+  expect(calls()).toEqual([['dispatch', { type: 'select', id: 'f0' }], ['dispatch', { type: 'select', id: 'f1' }]])
+
   review = { ...review, selectedId: 'f2' }
   await page.render(view())
-  step('empty frame selected')
+  expect(enabled('＋ Select', '📷 Take photo', '⇄ Swap', 'Fit')).toEqual([true, true, true, false])
+  expect(outlines()).toEqual([[250, 0, BLUE]])
   review = { ...review, selectedId: null }
   await page.render(view())
-  step('nothing selected')
+  expect(enabled('＋ Select', '↺ Retake', '⇄ Swap', 'Fit')).toEqual([false, false, false, false])
+  expect(outlines()).toEqual([])
+
   review = reduceReview(full(), { type: 'retaken', index: 2, photo: photo('c') })
   await page.render(view({ mode: 'select' }))
-  step('all filled')
+  expect(text()).toContain(HINT)
+  expect(enabled('SEND')).toEqual([false])
   await page.press('@gmail.com')
   await page.run(() => page.all('input')[0]!.onChangeText('me@x.io'))
+  expect(calls()).toEqual([['email', '@gmail.com'], ['email', 'me@x.io']])
   email = ' me@x.io '
   await page.render(view())
-  step('address')
+  expect(page.all('input')[0]!.value).toBe(' me@x.io ')
+  expect(enabled('SEND')).toEqual([true])
   await page.press('@yahoo.com')
   await page.press('SEND')
-  step('send')
+  expect(calls()).toEqual([['email', 'me@x.io@yahoo.com'], ['send', 'me@x.io']])
   await page.render(view({ sending: true, error: 'oops' }))
-  step('sending')
+  expect(enabled('SENDING…')).toEqual([false])
+  expect(text()).toContain('oops')
+
   review = { ...initReview(rects.slice(0, 1), [null], tpl) }
   await page.render(view({ mode: 'select' }))
-  step('one empty frame, select mode')
+  expect(text()).toContain('1 of 1 frame still need a photo')
+  expect(enabled('📷 Take photo', '⇄ Swap', 'SEND')).toEqual([true, false, false])
   review = full()
   await page.render(view({ mode: 'select' }))
-  step('one of three empty, select mode')
-  done()
+  expect(text()).toContain('1 of 3 frame still need a photo')
+  expect(enabled('SEND')).toEqual([false])
 })
 
 /** A tap at a point given in template pixels (the picture is 500 wide: half size). */
@@ -124,13 +144,17 @@ it('turns touches into pans, pinches, lifts and swaps', async () => {
   const state = full()
   const onTap = (id: string) => log.push(['tap', id])
   page = await mount(createElement(FrameView, { review: state, dispatch: (a) => log.push(['dispatch', a]), templateUri: 't', width: 500, onTap }))
-  step('shown')
+  expect(page.all('Image').map((i) => i.source.uri)).toEqual(['a', 'b', 't'])
   const r = responders[0]!
   const e = (...points: [number, number][]) => ({ nativeEvent: { touches: points.map(([locationX, locationY]) => ({ locationX, locationY })) } })
   const grant = (...p: [number, number][]) => page.run(() => r.onPanResponderGrant(e(...p)))
   const move = (...p: [number, number][]) => page.run(() => r.onPanResponderMove(e(...p)))
   const release = (...p: [number, number][]) => page.run(() => r.onPanResponderRelease(e(...p)))
   const hold = (ms: number) => page.run(() => vi.advanceTimersByTimeAsync(ms))
+  const acts = () => calls().map(([what, a]) => (what === 'dispatch' ? a : [what, a]))
+  const select = (id: string) => ({ type: 'select', id })
+  const pan = (dx: number, dy: number) => ({ type: 'pan', id: 'f0', dx, dy })
+  const zoom = (to: number, cx: number, cy: number) => ({ type: 'zoom', id: 'f0', zoom: to, cx, cy })
   expect([r.onStartShouldSetPanResponder(), r.onMoveShouldSetPanResponder(), r.onPanResponderTerminationRequest()]).toEqual([true, true, false])
 
   // Outside any frame.
@@ -139,59 +163,65 @@ it('turns touches into pans, pinches, lifts and swaps', async () => {
   await move([200, 300], [240, 300])
   await hold(500)
   await release()
-  step('outside')
+  expect(acts()).toEqual([])
 
   await grant([50, 50])
   await move([60, 55])
-  step('within the slop')
+  expect(acts()).toEqual([select('f0')])
   await move([90, 50])
   await move([100, 70])
   await hold(500)
   await release()
-  step('pan')
+  expect(acts()).toEqual([pan(60, -10), pan(20, 40)])
+  expect(lifted()).toEqual([])
 
   await grant([50, 50])
   await move([50, 50], [90, 50])
-  step('pinch starts')
+  expect(acts()).toEqual([select('f0')])
   await move([40, 50], [120, 50])
   await move([40, 60], [120, 60])
   await move([60, 60])
   await release()
-  step('pinched')
+  expect(acts()).toEqual([zoom(2, 160, 100), pan(20, 0), zoom(2, 160, 120), pan(0, 20)])
 
   await grant([50, 50])
   await move([50, 50], [50, 50])
   await move([40, 50], [50, 50])
   await release()
-  step('pinch from nothing')
+  expect(acts()).toEqual([select('f0'), zoom(10, 90, 100), pan(-10, 0)])
 
   await grant([50, 50])
   await move([55, 55])
-  await hold(350)
-  step('lifted')
+  await hold(349)
+  expect(lifted()).toEqual([])
+  await hold(1)
+  expect(lifted()).toEqual(['a'])
   await move([300, 300])
-  step('over another')
+  expect(outlines().map((o) => o[2])).toEqual([BLUE, AMBER])
   await move([100, 300])
-  step('over nothing')
+  expect(outlines().map((o) => o[2])).toEqual([BLUE])
   await move([300, 300])
   await release([300, 300])
-  step('dropped: swap')
+  expect(lifted()).toEqual([])
+  expect(acts()).toEqual([select('f0'), { type: 'swap', a: 'f0', b: 'f1' }])
 
+  // Let go where it was: neither a swap nor a tap.
   await grant([50, 50])
   await hold(350)
   await release()
-  step('lifted and let go where it was')
+  expect(acts()).toEqual([select('f0')])
 
   await grant([50, 50])
   await hold(350)
   await move([50, 50], [90, 50])
-  step('lift turned into pinch')
+  expect(lifted()).toEqual([])
   await release()
+  expect(acts()).toEqual([select('f0')])
 
+  // An empty frame is not lifted, and a touch taken away counts as a tap.
   await grant([350, 50])
   await hold(500)
-  step('an empty frame is not lifted')
+  expect(lifted()).toEqual([])
   await page.run(() => r.onPanResponderTerminate(e()))
-  step('terminated: a tap')
-  done()
+  expect(acts()).toEqual([select('f2'), ['tap', 'f2']])
 })
