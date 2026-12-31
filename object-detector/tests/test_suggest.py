@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from src.ml import jobs, sources
 from src.ml.merge import Candidate
-from src.models import ClassHint, Finder, ImageRecord, Project, SuggestParams
+from src.models import ClassHint, Finder, ImageRecord, Mode, ModeKind, Project, SuggestParams
 
 BOX = {"class_name": "cat", "x": 1, "y": 2, "width": 30, "height": 20}
 
@@ -78,6 +78,18 @@ def test_a_second_run_goes_on_to_the_photos_the_first_left(stack: Stack) -> None
     assert (second["images"], second["left"]) == (8, 0)
     assert all(i.suggested_by for i in stack.images)
     assert stack.run()["searched"] == 0
+
+
+def test_a_run_can_keep_to_the_projects_mode(stack: Stack) -> None:
+    stack.images[3] = stack.images[3].model_copy(update={"mode_rank": 0})
+    stack.images[7] = stack.images[7].model_copy(update={"mode_rank": 1})
+    # Every photo is in this one, though none is ranked.
+    assert stack.run(mode_only=True, limit=1)["left"] == 19
+
+    mode = Mode(kind=ModeKind.LABEL, labels=["cat"])
+    stack.project = stack.project.model_copy(update={"mode": mode})
+    assert stack.run(mode_only=True)["searched"] == 2
+    assert stack.run()["searched"] == 17
 
 
 def test_other_words_or_thresholds_search_the_photos_again(stack: Stack) -> None:

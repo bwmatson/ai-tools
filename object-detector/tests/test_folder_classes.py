@@ -20,12 +20,8 @@ def test_photos_are_offered_by_the_classes_boxed_on_them(client: TestClient) -> 
     assert offered["starfish"] >= 1 and "shark" not in offered
     assert first in images
 
-    # Pick by label sees them too, and can make a project of them.
+    # Picking by label sees them too, in the project as well.
     summary = client.get("/api/folders/labels", params={"path": "pets"}).json()
     assert "drawn here" in summary["sources"] and "starfish" in dict(summary["labels"])
-    drawn = {"labels": ["starfish"], "sources": ["drawn here"]}
-    picked = client.post(
-        "/api/projects",
-        json={"name": "q", "folder": "pets", "classes": ["starfish"], "filter": drawn},
-    ).json()
-    assert picked["images"] == 1
+    drawn = {"kind": "label", "labels": ["starfish"], "sources": ["drawn here"]}
+    assert client.put(f"{url}/mode", json=drawn).json()["mode_images"] == 1

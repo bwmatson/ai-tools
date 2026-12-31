@@ -16,6 +16,30 @@ export interface Project {
   unsearched: number
   // Unlabelled photos with a place in the order to label them in.
   prioritised: number
+  mode: Mode
+  // Photos in the mode, and how many of them are labelled.
+  mode_images: number
+  mode_done: number
+}
+
+export type ModeKind = 'all' | 'label' | 'similar' | 'review'
+
+// Which of a project's photos to work through.
+export interface Mode {
+  kind: ModeKind
+  labels: string[]
+  sources: string[]
+  words: string
+}
+
+export type NewMode = Partial<Mode> & { kind: ModeKind; paths?: string[] }
+
+// Where a photo is in the mode; `place` is null for one that isn't in it, and
+// `next` is then the mode's first.
+export interface Around {
+  place: number | null
+  previous: number | null
+  next: number | null
 }
 
 // How to look for a class: words for it, and the least confidence by model.
@@ -77,6 +101,15 @@ export interface Job {
   history: { at: string; message: string; progress: number | null }[]
 }
 
+// `project` is the one in the way, when that is why it was refused.
+export class RequestError extends Error {
+  readonly project?: number
+  constructor(message: string, project?: number) {
+    super(message)
+    this.project = project
+  }
+}
+
 async function request<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(url, {
     method,
@@ -84,8 +117,12 @@ async function request<T>(url: string, method = 'GET', body?: unknown): Promise<
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) {
-    const detail = await response.json().then((b) => b.detail, () => null)
-    throw new Error(typeof detail === 'string' ? detail : `request failed (${response.status})`)
+    const said = await response.json().catch(() => null)
+    const detail = said?.detail
+    throw new RequestError(
+      typeof detail === 'string' ? detail : `request failed (${response.status})`,
+      said?.project,
+    )
   }
   return (response.status === 204 ? undefined : await response.json()) as T
 }
@@ -100,13 +137,21 @@ export const api = {
     ),
   projects: () => request<Project[]>('/api/projects'),
   project: (id: number) => request<Project>(project(id)),
-  create: (body: {
-    name: string
-    folder: string
-    classes: string[]
-    filter?: { labels: string[]; sources: string[] }
-    paths?: string[]
-  }) => request<Project>('/api/projects', 'POST', body),
+  create: (body: { name: string; folder: string; classes: string[] }) =>
+    request<Project>('/api/projects', 'POST', body),
+  setMode: (id: number, mode: NewMode) => request<Project>(`${project(id)}/mode`, 'PUT', mode),
+  projectLabels: (id: number, sources: string[]) =>
+    request<LabelSummary>(
+      `${project(id)}/labels?${new URLSearchParams(sources.map((s) => ['source', s]))}`,
+    ),
+  refresh: (id: number) =>
+    request<{ project: Project; added: number; missing: number; unreadable: number }>(
+      `${project(id)}/refresh`,
+      'POST',
+      {},
+    ),
+  around: (id: number, position: number) =>
+    request<Around>(`${project(id)}/images/${position}/around`),
   tighten: (id: number, position: number, box: Box) =>
     request<Box>(`${project(id)}/images/${position}/tighten`, 'POST', box),
   worker: () => request<{ running: boolean }>('/api/worker'),

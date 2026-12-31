@@ -36,14 +36,11 @@ def test_a_whole_folder_includes_its_subfolders(client: TestClient) -> None:
     assert make(client)["images"] == 3
 
 
-def test_labels_are_summarised_and_can_pick_the_images(client: TestClient) -> None:
+def test_a_folders_labels_are_summarised(client: TestClient) -> None:
     summary = client.get("/api/folders/labels", params={"path": "pets"}).json()
-    project = make(client, filter={"labels": ["dog"]})
 
     assert summary["labels"] == [["cat", 1], ["dog", 1], ["indoor", 1]]
     assert summary["sources"] == ["", "tagger"]
-    assert project["images"] == 1
-    assert client.get(f"/api/projects/{project['id']}/images/0").json()["path"] == "pets/b.png"
 
 
 def test_boxes_are_saved_clamped_and_exported_as_coco(client: TestClient) -> None:

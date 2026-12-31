@@ -72,22 +72,46 @@ def _clean_classes(classes: list[str]) -> list[str]:
     return cleaned
 
 
-class LabelFilter(BaseModel):
-    """Keep images carrying any of `labels`, read from `sources` (all when empty)."""
+class ModeKind(StrEnum):
+    """Which of a project's photos to work through."""
 
+    ALL = "all"
+    LABEL = "label"  # those carrying a label
+    SIMILAR = "similar"  # what a search found, best first
+    REVIEW = "review"  # those with a box or a finding in doubt
+
+
+class Mode(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    labels: list[str] = Field(min_length=1)
+    kind: ModeKind = ModeKind.ALL
+    # Photos carrying any of `labels`, read from `sources` (all when empty).
+    labels: list[str] = []
     sources: list[str] = []
+    # What was searched for, to show again.
+    words: str = Field(default="", max_length=200)
+
+    @model_validator(mode="after")
+    def labels_to_go_by(self) -> "Mode":
+        if self.kind == ModeKind.LABEL and not self.labels:
+            raise ValueError("give at least one label")
+        return self
+
+
+class NewMode(Mode):
+    # The photos a search found, best first. Kept as each photo's place.
+    paths: list[str] = []
 
 
 class NewProject(BaseModel):
+    """Every photo in a folder, subfolders included."""
+
+    # A field this no longer has would be ignored, and give other photos than asked for.
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1, max_length=200)
     folder: str = ""
     classes: list[str]
-    filter: LabelFilter | None = None
-    # Exactly these images (from find similar), instead of a whole folder.
-    paths: list[str] | None = None
 
     _classes = field_validator("classes")(_clean_classes)
 
@@ -138,6 +162,29 @@ class Project(BaseModel):
     unsearched: int = 0
     # Unlabelled photos with a place in the order to label them in.
     prioritised: int = 0
+    mode: Mode = Mode()
+    # Photos in the mode, and how many of them are labelled.
+    mode_images: int = 0
+    mode_done: int = 0
+
+
+class Refreshed(BaseModel):
+    """What reading a project's folder again found."""
+
+    project: Project
+    added: int
+    # In the project, but no longer in the folder. They are kept.
+    missing: int
+    unreadable: int
+
+
+class Around(BaseModel):
+    """Where a photo is in the project's mode. For one that isn't in it, `place` is
+    none and `next` is the mode's first."""
+
+    place: int | None
+    previous: int | None
+    next: int | None
 
 
 class ImageRecord(BaseModel):
@@ -154,6 +201,10 @@ class ImageRecord(BaseModel):
     priority: int | None = None
     # Those a person has yet to look at.
     findings: list[Finding] = []
+    # What the files beside it say is on it: {label: the sources that give it}.
+    labels: dict[str, list[str]] = {}
+    # Its place in the project's mode, unless that is every photo.
+    mode_rank: int | None = None
 
 
 class Annotations(BaseModel):
@@ -268,6 +319,8 @@ class SuggestParams(BaseModel):
     limit: int = Field(default=100, ge=1, le=5000)
     # For every class, over the thresholds the project or the model has.
     threshold: float | None = Field(default=None, gt=0, lt=1)
+    # Only the photos in the project's mode, not all of them.
+    mode_only: bool = False
     # Look at a few photos and put what is found in the job's result, not on them.
     trial: bool = False
     # Used instead of the project's own.

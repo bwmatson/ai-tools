@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.tables import BoxRow, FindingRow, ImageRow, ProjectRow
-from src.models import REVIEW_BELOW, ClassHint, Project
+from src.models import REVIEW_BELOW, ClassHint, Mode, ModeKind, Project
 
 COUNTED = (
     select(
@@ -15,9 +15,12 @@ COUNTED = (
         ProjectRow.folder,
         ProjectRow.classes,
         ProjectRow.class_hints,
+        ProjectRow.mode,
         func.count(ImageRow.id).label("images"),
         func.count(ImageRow.id).filter(ImageRow.done).label("done"),
         func.count(ImageRow.priority).filter(~ImageRow.done).label("prioritised"),
+        func.count(ImageRow.mode_rank).label("mode_images"),
+        func.count(ImageRow.mode_rank).filter(ImageRow.done).label("mode_done"),
     )
     .outerjoin(ImageRow, ImageRow.project_id == ProjectRow.id)
     .group_by(ProjectRow.id)
@@ -91,23 +94,34 @@ class ProjectRepository:
                     "class_boxes": found[p.id],
                     "to_review": to_review[p.id],
                     "unsearched": unsearched.get(p.id, 0),
+                    # Only a mode that leaves photos out ranks those in it.
+                    **(
+                        {"mode_images": p.images, "mode_done": p.done}
+                        if p.mode.kind == ModeKind.ALL
+                        else {}
+                    ),
                 }
             )
             for p in projects
         ]
 
-    async def create(self, name: str, folder: str, classes: list[str], paths: list[str]) -> Project:
+    async def create(
+        self,
+        name: str,
+        folder: str,
+        classes: list[str],
+        photos: dict[str, dict[str, list[str]]],
+    ) -> Project:
+        """`photos` are paths, in order, each with its labels (`folders.by_label`)."""
         row = ProjectRow(name=name, folder=folder, classes=classes)
         self._session.add(row)
         await self._session.flush()
         images = [
-            {"project_id": row.id, "position": position, "path": path}
-            for position, path in enumerate(paths)
+            {"project_id": row.id, "position": position, "path": path, "labels": labels}
+            for position, (path, labels) in enumerate(photos.items())
         ]
         await self._session.execute(insert(ImageRow), images)
-        return Project(
-            id=row.id, name=name, folder=folder, classes=classes, images=len(paths), done=0
-        )
+        return await self.get(row.id)
 
     async def delete(self, project_id: int) -> None:
         # Its images and boxes go with it (the foreign keys cascade).
@@ -120,6 +134,11 @@ class ProjectRepository:
     async def set_hints(self, project_id: int, hints: dict[str, ClassHint]) -> None:
         kept = {name: hint.model_dump(mode="json") for name, hint in hints.items()}
         change = update(ProjectRow).where(ProjectRow.id == project_id).values(class_hints=kept)
+        await self._session.execute(change)
+
+    async def set_mode(self, project_id: int, mode: Mode) -> None:
+        kept = mode.model_dump(mode="json", include=set(Mode.model_fields))
+        change = update(ProjectRow).where(ProjectRow.id == project_id).values(mode=kept)
         await self._session.execute(change)
 
     async def classes_in_use(self, project_id: int) -> set[str]:

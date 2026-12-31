@@ -182,6 +182,46 @@ def with_boxes(scan: LabelScan, boxed: list[tuple[str, str]]) -> LabelScan:
     return LabelScan(images=images, unreadable=scan.unreadable)
 
 
+def dataset_of(folder: str) -> str:
+    """The folder a dataset is kept in: photos may be in it, or in its `images`."""
+    path = Path(folder.strip("/"))
+    if path.name.lower() == "images" and path.parent != Path("."):
+        return path.parent.as_posix()
+    return path.as_posix()
+
+
+def same_dataset(root: Root, one: str, other: str) -> bool:
+    """Do two project folders hold the same dataset, however they are spelled?"""
+    one, other = dataset_of(one), dataset_of(other)
+    if one == other:
+        return True
+    try:
+        return os.path.samefile(root.path / one, root.path / other)
+    except OSError:
+        return False
+
+
+def by_label(scan: LabelScan) -> dict[str, dict[str, list[str]]]:
+    """For every photo, {label: the sources that give it}."""
+    found: dict[str, dict[str, list[str]]] = {}
+    for image, by_source in scan.images.items():
+        labels: dict[str, list[str]] = {}
+        for source in sorted(by_source):
+            for label in sorted(by_source[source]):
+                labels.setdefault(label, []).append(source)
+        found[image] = labels
+    return found
+
+
+def by_source(labels: dict[str, list[str]]) -> dict[str, set[str]]:
+    """The reverse of `by_label`, for one photo."""
+    found: dict[str, set[str]] = {}
+    for label, sources in labels.items():
+        for source in sources:
+            found.setdefault(source, set()).add(label)
+    return found
+
+
 def _labels_from(by_source: dict[str, set[str]], sources: list[str]) -> set[str]:
     return set().union(*(v for k, v in by_source.items() if not sources or k in sources))
 

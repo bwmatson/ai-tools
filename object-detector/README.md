@@ -47,11 +47,11 @@ compare suggestions with each other, not with a champion's. Once there is a cham
 **Suggest boxes** also gives every box its
 confidence: a suggestion's own, and for yours how sure the model is of that
 class in that place (0% if it sees nothing there). Under 50% is unsure:
-**Review** steps through those photos, and ✓ says a box is right.
+**To review** steps through those photos, and ✓ says a box is right.
 Changing a box drops its score until the next run.
 
 It also looks for mistakes in the labels: something the champion is sure of (60%,
-and its own threshold) that has no box, or is boxed as another class. **Review**
+and its own threshold) that has no box, or is boxed as another class. **To review**
 stops at these too. They are dotted on the photo and listed under its boxes: ✓ adds
 the box or changes its class, ✕ says the labels are right, and it isn't raised
 again. The photo stays labelled, and is trained on, either way.
@@ -65,12 +65,22 @@ the same per class in detail, with the jobs and whether the worker is running.
 The app is dark unless you switch to light (top of each page); the browser
 remembers the choice.
 
-1. Click through the drives to a folder, then **every image** (subfolders
-   included) or **pick by label** (**Read the labels** to list them;
-   the result is reused for 5 minutes). Labels are those in the files beside the
-   photos, and the classes boxed on them in any project (the source
-   *drawn here*). A new project takes the photos picked, not their boxes.
-2. Name the classes to draw and start.
+1. Click through the drives to a folder. A project is a folder: it gets every photo
+   in it, subfolders included, and a folder has one project. Photos may be in the
+   folder itself or in an `images/` inside it; both spellings are the same folder.
+2. Name the classes to draw, or tick them among the labels in the files beside the
+   photos (**Choose classes from the labels in this folder**), and start. **Refresh
+   folder**, in the labeller, adds photos put there since and reads the label files again.
+   Which photos you go through is a **mode**, switched at the top of the labeller. The
+   arrows, the count and **Next unlabelled** keep to it; training and exports take the
+   whole project. Switching changes nothing on the photos.
+
+   | Mode | Photos |
+   |---|---|
+   | **Every photo** | all, in the folder's order |
+   | **By label** | those with any label you tick, from the files beside them and from the classes boxed on them (the source *drawn here*) |
+   | **Find similar** | what a search found, best match first |
+   | **To review** | those with a box or a finding in doubt when you switched |
 3. Drag to draw a box, as many as the photo needs; the class picked at the time
    names it. Click a box to move, resize or relabel it, then `Esc` or an empty
    spot to draw again. The wheel zooms, as do the buttons at the
@@ -107,14 +117,14 @@ remembers the choice.
 A waiting or running job has a **Stop** button. A running one's process is
 interrupted, so it gives the GPU back.
 
-**Find similar** searches by a label or description, by example photos, or both.
+**Find similar**, a mode of the labeller, searches by a label or description, by example photos, or both.
 With both, choose whether a photo must match either or both; it matches one by
 being among that ranking's first **Best**. Words are matched by meaning with
 SigLIP 2, so photos need no labels; its probability is shown on each result, and
 a slider drops word matches under it. Results can be sorted, and **Best** caps
 how many are kept, examples included.
 
-Also on the home page, **Find similar**: pick a few example photos and the
+For examples, pick a few photos and the
 worker ranks the folder by likeness (DINO), for you to choose from. The
 examples can be narrowed by class, completed as you type: the labels in the
 files beside the photos, and the classes boxed on them in any project.
@@ -143,7 +153,8 @@ scripts/object-detector-litellm-key.sh         # once, only to tune with local o
   Thresholds are kept for each model separately. A champion starts from the ones
   that did best on its validation photos.
   A run takes photos nothing has searched yet first, and skips those already
-  searched with the same model, descriptions and thresholds. One that boxes
+  searched with the same model, descriptions and thresholds. It can keep to the
+  labeller's mode. One that boxes
   nothing on 10 photos spread across the folder stops there. Suggestions show
   in the labeller to fix and accept; they never replace your work, and are not
   exported or trained on until accepted.
@@ -230,6 +241,8 @@ choose photos; they don't create boxes.
 |---|---|
 | `GET /health` | liveness |
 | `GET /api/folders`, `/api/folders/labels` | browse the images folder, count its labels |
+| `PUT /api/projects/{id}/mode`; `GET .../labels`; `GET .../images/{position}/around` | which photos to work through, the labels to pick them by, and a photo's place among them |
+| `POST /api/projects/{id}/refresh` | add the folder's new photos and read its label files again |
 | `GET`, `POST /api/projects`; `GET`, `DELETE /api/projects/{id}`; `PUT .../classes` | projects |
 | `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes |
 | `PUT /api/projects/{id}/hints` | how to look for each class: a description, and thresholds by model |

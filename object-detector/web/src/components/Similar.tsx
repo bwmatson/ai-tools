@@ -47,7 +47,7 @@ function Grid({
 
 // Search a folder by words, by example photos, or both, and keep what fits.
 // Both rankings are asked for, so either/both can be changed without searching.
-export function Similar({ folder, onChosen }: { folder: string; onChosen: (paths: string[]) => void }) {
+export function Similar({ folder, onChosen }: { folder: string; onChosen: (paths: string[], words: string) => void }) {
   const [combine, setCombine] = useState<Combine>('either')
   const [words, setWords] = useState('')
   const [most, setMost] = useState(60)
@@ -124,7 +124,8 @@ export function Similar({ folder, onChosen }: { folder: string; onChosen: (paths
     () => [...used, ...matches.map((m) => m.path)].filter((p) => !left.includes(p)),
     [used, matches, left],
   )
-  useEffect(() => onChosen(chosen), [chosen, onChosen])
+  const searched = String(job?.params.text ?? '')
+  useEffect(() => onChosen(chosen, searched), [chosen, searched, onChosen])
 
   const probability = new Map(found.map((m) => [m.path, m.probability]))
 

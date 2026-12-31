@@ -22,6 +22,7 @@ from src.db.database import Database, Repositories
 from src.models import (
     JOB_PARAMS,
     Annotations,
+    Around,
     Box,
     Classes,
     DatasetFormat,
@@ -32,11 +33,15 @@ from src.models import (
     Job,
     JobStatus,
     JobUpdate,
+    Mode,
+    ModeKind,
     NewJob,
+    NewMode,
     NewProject,
     Place,
     Priorities,
     Project,
+    Refreshed,
     SimilarParams,
     Suggestions,
     Worker,
@@ -206,27 +211,78 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         async with database.transaction() as db:
             return await db.projects.all()
 
-    def paths_for(new: NewProject) -> list[str]:
-        """Which photos a new project gets; reads the drive, so runs off the loop."""
-        if new.paths is not None:
-            base = root.path.resolve()
-            return [
-                folders.image_path(root, p).relative_to(base).as_posix()
-                for p in dict.fromkeys(new.paths)
-            ]
-        return folders.images_under(root, chosen(new.folder))
-
-    @app.post("/api/projects", status_code=201)
-    async def create(new: NewProject) -> Project:
-        if new.filter and new.paths is None:
-            found = await labelled(new.folder)
-            paths = folders.select(found, new.filter.labels, new.filter.sources)
-        else:
-            paths = await asyncio.to_thread(paths_for, new)
-        if not paths:
-            raise HTTPException(422, "no images match")
+    @app.post("/api/projects", status_code=201, response_model=Project)
+    async def create(new: NewProject):
+        found = await asyncio.to_thread(lambda: scan(chosen(new.folder)))
         async with database.transaction() as db:
-            return await db.projects.create(new.name, new.folder, new.classes, paths)
+            for other in await db.projects.all():
+                if folders.same_dataset(root, other.folder, new.folder):
+                    # Two would save different boxes for the same photos.
+                    detail = f"{other.name} already has this folder's photos"
+                    return JSONResponse({"detail": detail, "project": other.id}, status_code=409)
+            if not found.images:
+                raise HTTPException(422, "no images in that folder")
+            photos = folders.by_label(found)
+            return await db.projects.create(new.name, new.folder, new.classes, photos)
+
+    async def project_labels(db: Repositories, project_id: int) -> folders.LabelScan:
+        """What the project's photos are labelled with, by the files beside them as
+        last read, and by the boxes drawn on them."""
+        photos = await db.images.labelled(project_id)
+        kept = {path: folders.by_source(labels) for _, path, labels in photos}
+        stored = folders.LabelScan(images=kept, unreadable=0)
+        return folders.with_boxes(stored, await db.images.boxed_in(project_id))
+
+    async def enter(db: Repositories, project_id: int, mode: Mode, paths: list[str]) -> int:
+        """Work out which photos are in the mode. How many are."""
+        if mode.kind == ModeKind.ALL:
+            await db.images.set_mode(project_id, [])
+            return (await project(db, project_id)).images
+        if mode.kind == ModeKind.REVIEW:
+            return await db.images.set_mode(project_id, await db.images.unsure(project_id))
+        if mode.kind == ModeKind.LABEL:
+            paths = folders.select(await project_labels(db, project_id), mode.labels, mode.sources)
+        places = {path: at for at, path, _ in await db.images.labelled(project_id)}
+        return await db.images.set_mode(project_id, [places[p] for p in paths if p in places])
+
+    @app.put("/api/projects/{project_id}/mode")
+    async def set_mode(project_id: int, new: NewMode) -> Project:
+        """Which photos to work through. Changes nothing on them."""
+        async with database.transaction() as db:
+            await project(db, project_id)
+            if not await enter(db, project_id, new, new.paths):
+                # The transaction is undone, so the mode stays as it was.
+                raise HTTPException(422, "no photo of this project is in that")
+            await db.projects.set_mode(project_id, new)
+            return await project(db, project_id)
+
+    @app.get("/api/projects/{project_id}/labels")
+    async def labels_of_project(
+        project_id: int, source: Annotated[list[str] | None, Query()] = None
+    ) -> folders.LabelSummary:
+        async with database.transaction() as db:
+            await project(db, project_id)
+            return folders.summarise(await project_labels(db, project_id), source or [])
+
+    @app.post("/api/projects/{project_id}/refresh")
+    async def refresh(project_id: int, _: dict) -> Refreshed:
+        """Add the folder's new photos, and read its label files again."""
+        async with database.transaction() as db:
+            folder = (await project(db, project_id)).folder
+        scans.clear()
+        found = await asyncio.to_thread(lambda: scan(chosen(folder)))
+        async with database.transaction() as db:
+            added = await db.images.refresh(project_id, folders.by_label(found))
+            now = await project(db, project_id)
+            if now.mode.kind == ModeKind.LABEL:
+                await enter(db, project_id, now.mode, [])
+                now = await project(db, project_id)
+            return Refreshed(
+                project=now,
+                added=added,
+                missing=now.images - len(found.images),
+                unreadable=found.unreadable,
+            )
 
     @app.get("/api/projects/{project_id}")
     @retry_db_call()
@@ -266,6 +322,14 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     async def read_image(project_id: int, position: int) -> ImageRecord:
         async with database.transaction() as db:
             return await measured(db, project_id, position)
+
+    @app.get("/api/projects/{project_id}/images/{position}/around")
+    @retry_db_call()
+    async def around(project_id: int, position: int) -> Around:
+        async with database.transaction() as db:
+            await image(db, project_id, position)
+            mode = (await project(db, project_id)).mode.kind
+            return await db.images.around(project_id, position, mode)
 
     @app.get("/api/projects/{project_id}/images/{position}/file")
     @retry_db_call()
@@ -403,8 +467,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     @retry_db_call()
     async def next_unlabelled(project_id: int, after: int = -1) -> dict[str, int | None]:
         async with database.transaction() as db:
-            await project(db, project_id)
-            return {"position": await db.images.next_unlabelled(project_id, after)}
+            mode = (await project(db, project_id)).mode.kind
+            return {"position": await db.images.next_unlabelled(project_id, after, mode)}
 
     @app.put("/api/projects/{project_id}/priorities")
     async def priorities(project_id: int, new: Priorities) -> Project:

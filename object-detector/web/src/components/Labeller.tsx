@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, type Finding, type ImageRecord, type Project } from '../api.ts'
+import { api, type Around, type Finding, type ImageRecord, type NewMode, type Project } from '../api.ts'
 import { active, useJobs } from '../jobs.ts'
 import { Progress } from './Progress.tsx'
+import { Modes } from './Modes.tsx'
+import { whereabouts } from '../modes.ts'
 import { colourOf } from '../colours.ts'
 import { REVIEW_BELOW, asShown, indexOver, sameAs, type Box } from '../boxes.ts'
 import { Canvas, type Controls, type Selected } from './Canvas.tsx'
@@ -11,6 +13,8 @@ const icon = 'rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700'
 export function Labeller({ projectId, position }: { projectId: number; position: number }) {
   const [project, setProject] = useState<Project>()
   const [image, setImage] = useState<ImageRecord>()
+  // The photos before and after this one in the project's mode.
+  const [around, setAround] = useState<Around>()
   const [boxes, setBoxes] = useState<Box[]>([])
   const [done, setDone] = useState(false)
   const [selected, setSelected] = useState<Selected>()
@@ -101,6 +105,15 @@ export function Labeller({ projectId, position }: { projectId: number; position:
 
   useEffect(() => {
     let live = true
+    setAround(undefined)
+    api.around(projectId, position).then((found) => live && setAround(found), fail)
+    return () => {
+      live = false
+    }
+  }, [projectId, position])
+
+  useEffect(() => {
+    let live = true
     setImage(undefined)
     setSelected(undefined)
     setEditing(undefined)
@@ -125,16 +138,16 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   }, [projectId, position, flush, reload])
 
   const go = useCallback(
-    (to: number) => {
-      if (project && to >= 0 && to < project.images) location.hash = `#/project/${projectId}/${to}`
+    (to: number | null | undefined) => {
+      if (to != null) location.hash = `#/project/${projectId}/${to}`
     },
-    [project, projectId],
+    [projectId],
   )
 
   const nextUnlabelled = () =>
     flush()
       .then(() => api.nextUnlabelled(projectId, position))
-      .then(({ position: next }) => (next === null ? setStatus('Every image is labelled') : go(next)))
+      .then(({ position: next }) => (next === null ? setStatus('Every photo here is labelled') : go(next)))
       .catch(fail)
 
   const pick = useCallback(
@@ -175,10 +188,10 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       Delete: erase,
       Backspace: erase,
       Escape: () => controls.current?.deselect(),
-      ArrowRight: () => go(position + 1),
-      d: () => go(position + 1),
-      ArrowLeft: () => go(position - 1),
-      a: () => go(position - 1),
+      ArrowRight: () => go(around?.next),
+      d: () => go(around?.next),
+      ArrowLeft: () => go(around?.previous),
+      a: () => go(around?.previous),
       ' ': () => setPanning(true),
       t: () => selected && tighten(selected.id),
       m: () => setHand((on) => !on),
@@ -212,7 +225,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       removeEventListener('keyup', released, true)
       removeEventListener('blur', released)
     }
-  }, [pick, erase, go, position, selected, tighten])
+  }, [pick, erase, go, around, selected, tighten])
 
   const colour = useCallback(
     (name: string | undefined) => colourOf(project?.classes ?? [], name),
@@ -266,7 +279,42 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       if (hand) c.centre(id)
     })
 
-  const suggest = () => api.addJob('suggest', { project_id: projectId }).then(refresh, fail)
+  const inMode = !!project && project.mode.kind !== 'all'
+  const suggest = () =>
+    api.addJob('suggest', { project_id: projectId, mode_only: inMode }).then(refresh, fail)
+
+  // Saves first, as a mode can depend on what is boxed. False if it was refused.
+  const enter = (mode: NewMode) =>
+    flush()
+      .then(() => api.setMode(projectId, mode))
+      .then(async (now) => {
+        setProject(now)
+        setStatus('')
+        const found = await api.around(projectId, position)
+        setAround(found)
+        if (found.place === null) go(found.next)
+        return true
+      })
+      .catch((e: Error) => {
+        fail(e)
+        return false
+      })
+
+  const refreshFolder = () => {
+    setStatus('Reading the folder…')
+    api
+      .refresh(projectId)
+      .then(async (found) => {
+        setProject(found.project)
+        setStatus(
+          `${found.added} new photos` +
+            (found.missing > 0 ? `; ${found.missing} are no longer in the folder` : '') +
+            (found.unreadable > 0 ? `; ${found.unreadable} label files could not be read` : ''),
+        )
+        setAround(await api.around(projectId, position))
+      })
+      .catch(fail)
+  }
 
   async function addClass() {
     const name = prompt('New class name')?.trim()
@@ -282,13 +330,13 @@ export function Labeller({ projectId, position }: { projectId: number; position:
         </a>
         <strong>{project?.name}</strong>
         <span className="text-stone-500 dark:text-stone-400">
-          {position + 1} / {project?.images} · {project?.done} labelled
+          {project && whereabouts(project, around)}
         </span>
         <a className="underline" href={`#/models?project=${projectId}`}>
           Models
         </a>
         <button className={button} disabled={suggesting} onClick={suggest}>
-          {suggesting ? 'Suggesting…' : 'Suggest boxes'}
+          {suggesting ? 'Suggesting…' : inMode ? 'Suggest boxes in this mode' : 'Suggest boxes'}
         </button>
         {job && (
           <a
@@ -306,6 +354,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           {status}
         </span>
       </header>
+      {project && <Modes project={project} onMode={enter} onRefresh={refreshFolder} />}
       {/* Classes and controls share a line when both fit; if not, the controls
           move to their own, together. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -358,22 +407,23 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           >
             No objects here
           </button>
-          <button className={button} disabled={position === 0} onClick={() => go(position - 1)}>
+          <button className={button} disabled={around?.previous == null} onClick={() => go(around?.previous)}>
             ← Previous
           </button>
           <button
             className={button}
-            disabled={!project || position >= project.images - 1}
-            onClick={() => go(position + 1)}
+            disabled={around?.next == null}
+            onClick={() => go(around?.next)}
           >
             Next →
           </button>
-          <button className={button} onClick={nextUnlabelled}>
-            Next unlabelled
-          </button>
-          {!!project?.to_review && (
+          {project?.mode.kind === 'review' ? (
             <button className={button} onClick={nextUnsure}>
-              Review ({project.to_review})
+              Next to review
+            </button>
+          ) : (
+            <button className={button} onClick={nextUnlabelled}>
+              Next unlabelled
             </button>
           )}
         </div>
