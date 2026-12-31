@@ -1,0 +1,1698 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AccountSheet > adds a Gmail account > blank 1`] = `[]`;
+
+exports[`AccountSheet > adds a Gmail account > edit clears the test 1`] = `[]`;
+
+exports[`AccountSheet > adds a Gmail account > markup 1`] = `
+"== blank @0 -0
+<rn-modal data-p="{'transparent':true,'animationType':'fade','visible':true,'onRequestClose':'fn'}">
+<rn-avoid data-p="{'behavior':'padding','className':'flex-1 bg-black/70 justify-center px-4'}">
+<rn-view data-p="{'className':'rounded-2xl bg-panel border border-line max-h-full'}">
+<rn-scroll data-p="{'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'padding':20}}">
+<rn-view data-p="{'className':'flex-row justify-between items-center mb-3'}">
+<rn-text data-p="{'className':'text-ink text-xl font-semibold'}">Add sending account</rn-text>
+<rn-pressable data-p="{'accessibilityLabel':'Close','onPress':'fn','className':'w-11 h-11 items-center justify-center'}">
+<rn-text data-p="{'className':'text-muted text-xl'}">✕</rn-text>
+</rn-pressable>
+</rn-view>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'gmail','onChange':'fn','options':[{'value':'gmail','label':'Gmail'},{'value':'outlook','label':'Outlook'},{'value':'other','label':'Other'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Name','value':'','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-field data-p="{'label':'App password','value':'','onChangeText':'fn','secret':true,'autoCapitalize':'none','autoCorrect':false,'placeholder':''}">
+</rn-field>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password, not your Google password: myaccount.google.com → Security → 2-Step Verification → App passwords.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp.gmail.com:465 SSL</rn-text>
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-warn mt-3'}">Give the account a name.</rn-text>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':true,'onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-scroll>
+</rn-view>
+</rn-avoid>
+</rn-modal>
+== needs a password @14 -11
+<rn-field data-p="{'label':'Name','value':'Booth','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'booth@gmail.com','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-field data-p="{'label':'App password','value':'','onChangeText':'fn','secret':true,'autoCapitalize':'none','autoCorrect':false,'placeholder':''}">
+</rn-field>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password, not your Google password: myaccount.google.com → Security → 2-Step Verification → App passwords.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp.gmail.com:465 SSL</rn-text>
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-warn mt-3'}">Enter the app password.</rn-text>
+== ready @18 -9
+<rn-field data-p="{'label':'App password','value':'pw','onChangeText':'fn','secret':true,'autoCapitalize':'none','autoCorrect':false,'placeholder':''}">
+</rn-field>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password, not your Google password: myaccount.google.com → Security → 2-Step Verification → App passwords.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp.gmail.com:465 SSL</rn-text>
+<rn-button data-p="{'label':'Send test email','disabled':false,'onPress':'fn'}">
+</rn-button>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':false,'onPress':'fn'}">
+== tested @24 -0
+<rn-text data-p="{'className':'mt-2 text-base text-green-400'}">✔ sent</rn-text>
+== test failed @24 -1
+<rn-text data-p="{'className':'mt-2 text-base text-red-400'}">✖ no</rn-text>
+== edit clears the test @14 -11
+<rn-field data-p="{'label':'Name','value':'Booth 2','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'booth@gmail.com','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-field data-p="{'label':'App password','value':'pw','onChangeText':'fn','secret':true,'autoCapitalize':'none','autoCorrect':false,'placeholder':''}">
+</rn-field>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password, not your Google password: myaccount.google.com → Security → 2-Step Verification → App passwords.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp.gmail.com:465 SSL</rn-text>
+<rn-button data-p="{'label':'Send test email','disabled':false,'onPress':'fn'}">
+</rn-button>
+== saved @22 -4
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Saving…','variant':'primary','className':'flex-1','disabled':true,'onPress':'fn'}">"
+`;
+
+exports[`AccountSheet > adds a Gmail account > needs a password 1`] = `[]`;
+
+exports[`AccountSheet > adds a Gmail account > ready 1`] = `[]`;
+
+exports[`AccountSheet > adds a Gmail account > saved 1`] = `
+[
+  [
+    "accounts.save",
+    null,
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "Booth 2",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    "pw",
+    "now",
+  ],
+  [
+    "saved",
+    "new-id",
+  ],
+]
+`;
+
+exports[`AccountSheet > adds a Gmail account > test failed 1`] = `
+[
+  [
+    "sendTest",
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "Booth",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    "pw",
+  ],
+]
+`;
+
+exports[`AccountSheet > adds a Gmail account > tested 1`] = `
+[
+  [
+    "sendTest",
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "Booth",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    "pw",
+  ],
+]
+`;
+
+exports[`AccountSheet > edits a saved account without showing its password > markup 1`] = `
+"== masked @0 -0
+<rn-modal data-p="{'transparent':true,'animationType':'fade','visible':true,'onRequestClose':'fn'}">
+<rn-avoid data-p="{'behavior':'padding','className':'flex-1 bg-black/70 justify-center px-4'}">
+<rn-view data-p="{'className':'rounded-2xl bg-panel border border-line max-h-full'}">
+<rn-scroll data-p="{'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'padding':20}}">
+<rn-view data-p="{'className':'flex-row justify-between items-center mb-3'}">
+<rn-text data-p="{'className':'text-ink text-xl font-semibold'}">Sending account</rn-text>
+<rn-pressable data-p="{'accessibilityLabel':'Close','onPress':'fn','className':'w-11 h-11 items-center justify-center'}">
+<rn-text data-p="{'className':'text-muted text-xl'}">✕</rn-text>
+</rn-pressable>
+</rn-view>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'gmail','onChange':'fn','options':[{'value':'gmail','label':'Gmail'},{'value':'outlook','label':'Outlook'},{'value':'other','label':'Other'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Name','value':'Booth','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'booth@gmail.com','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-text data-p="{'className':'text-muted text-sm mb-1'}">App password</rn-text>
+<rn-view data-p="{'className':'flex-row items-center justify-between min-h-12 rounded-xl bg-mirror border border-line px-3'}">
+<rn-text data-p="{'className':'text-ink text-base tracking-widest'}">••••••••</rn-text>
+<rn-button data-p="{'label':'Change password','variant':'quiet','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-view>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password, not your Google password: myaccount.google.com → Security → 2-Step Verification → App passwords.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp.gmail.com:465 SSL</rn-text>
+<rn-button data-p="{'label':'Send test email','disabled':false,'onPress':'fn'}">
+</rn-button>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':false,'onPress':'fn'}">
+</rn-button>
+<rn-button data-p="{'label':'Delete','variant':'danger','className':'ml-3','disabled':false,'onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-scroll>
+</rn-view>
+</rn-avoid>
+</rn-modal>
+== tested with the saved password @30 -0
+<rn-text data-p="{'className':'mt-2 text-base text-green-400'}">✔ sent</rn-text>
+== no saved password @30 -1
+<rn-text data-p="{'className':'mt-2 text-base text-red-400'}">✖ No saved password: enter it again.</rn-text>
+== saved unchanged @28 -7
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'mt-2 text-base text-red-400'}">✖ No saved password: enter it again.</rn-text>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Saving…','variant':'primary','className':'flex-1','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-button data-p="{'label':'Delete','variant':'danger','className':'ml-3','disabled':true,'onPress':'fn'}">"
+`;
+
+exports[`AccountSheet > edits a saved account without showing its password > masked 1`] = `[]`;
+
+exports[`AccountSheet > edits a saved account without showing its password > no saved password 1`] = `
+[
+  [
+    "accounts.password",
+    "acc",
+  ],
+]
+`;
+
+exports[`AccountSheet > edits a saved account without showing its password > saved unchanged 1`] = `
+[
+  [
+    "accounts.save",
+    "acc",
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "Booth",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    null,
+    "now",
+  ],
+  [
+    "saved",
+    "acc",
+  ],
+]
+`;
+
+exports[`AccountSheet > edits a saved account without showing its password > tested with the saved password 1`] = `
+[
+  [
+    "accounts.password",
+    "acc",
+  ],
+  [
+    "sendTest",
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "Booth",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    "saved-pw",
+  ],
+]
+`;
+
+exports[`AccountSheet > requeues stuck email after the login is fixed > kept 1`] = `[]`;
+
+exports[`AccountSheet > requeues stuck email after the login is fixed > login changed, not verified 1`] = `
+[
+  [
+    "accounts.save",
+    "acc",
+    {
+      "address": "booth@gmail.com",
+      "host": "other.host",
+      "name": "Booth",
+      "port": 465,
+      "provider": "other",
+      "security": "ssl",
+      "username": "",
+    },
+    null,
+    "now",
+  ],
+  [
+    "accounts.password",
+    "acc",
+  ],
+  [
+    "verifyLogin",
+    {
+      "address": "booth@gmail.com",
+      "host": "other.host",
+      "name": "Booth",
+      "port": 465,
+      "provider": "other",
+      "security": "ssl",
+      "username": "",
+    },
+    "saved-pw",
+  ],
+  [
+    "saved",
+    "acc",
+  ],
+]
+`;
+
+exports[`AccountSheet > requeues stuck email after the login is fixed > markup 1`] = `
+"== no password to verify @0 -0
+<rn-modal data-p="{'transparent':true,'animationType':'fade','visible':true,'onRequestClose':'fn'}">
+<rn-avoid data-p="{'behavior':'padding','className':'flex-1 bg-black/70 justify-center px-4'}">
+<rn-view data-p="{'className':'rounded-2xl bg-panel border border-line max-h-full'}">
+<rn-scroll data-p="{'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'padding':20}}">
+<rn-view data-p="{'className':'flex-row justify-between items-center mb-3'}">
+<rn-text data-p="{'className':'text-ink text-xl font-semibold'}">Sending account</rn-text>
+<rn-pressable data-p="{'accessibilityLabel':'Close','onPress':'fn','className':'w-11 h-11 items-center justify-center'}">
+<rn-text data-p="{'className':'text-muted text-xl'}">✕</rn-text>
+</rn-pressable>
+</rn-view>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'other','onChange':'fn','options':[{'value':'gmail','label':'Gmail'},{'value':'outlook','label':'Outlook'},{'value':'other','label':'Other'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Name','value':'Booth','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'booth@gmail.com','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-text data-p="{'className':'text-muted text-sm mb-1'}">App password</rn-text>
+<rn-view data-p="{'className':'flex-row items-center justify-between min-h-12 rounded-xl bg-mirror border border-line px-3'}">
+<rn-text data-p="{'className':'text-ink text-base tracking-widest'}">••••••••</rn-text>
+<rn-button data-p="{'label':'Change password','variant':'quiet','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-view>
+<rn-field data-p="{'label':'SMTP server','value':'third.host','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-field data-p="{'label':'Port','value':'465','onChangeText':'fn','keyboardType':'number-pad'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'ssl','onChange':'fn','options':[{'value':'ssl','label':'SSL (465)'},{'value':'starttls','label':'STARTTLS (587)'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Username (if not the address)','value':'','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Saving…','variant':'primary','className':'flex-1','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-button data-p="{'label':'Delete','variant':'danger','className':'ml-3','disabled':true,'onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-scroll>
+</rn-view>
+</rn-avoid>
+</rn-modal>"
+`;
+
+exports[`AccountSheet > requeues stuck email after the login is fixed > new password field 1`] = `[]`;
+
+exports[`AccountSheet > requeues stuck email after the login is fixed > new password verified 1`] = `
+[
+  [
+    "accounts.save",
+    "acc",
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "Booth",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    "new",
+    "now",
+  ],
+  [
+    "verifyLogin",
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "Booth",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    "new",
+  ],
+  [
+    "requeue",
+    "acc",
+  ],
+  [
+    "saved",
+    "acc",
+  ],
+]
+`;
+
+exports[`AccountSheet > requeues stuck email after the login is fixed > no password to verify 1`] = `
+[
+  [
+    "accounts.save",
+    "acc",
+    {
+      "address": "booth@gmail.com",
+      "host": "third.host",
+      "name": "Booth",
+      "port": 465,
+      "provider": "other",
+      "security": "ssl",
+      "username": "",
+    },
+    null,
+    "now",
+  ],
+  [
+    "accounts.password",
+    "acc",
+  ],
+  [
+    "saved",
+    "acc",
+  ],
+]
+`;
+
+exports[`AccountSheet > sets up another server > close 1`] = `
+[
+  [
+    "close",
+  ],
+]
+`;
+
+exports[`AccountSheet > sets up another server > filled 1`] = `[]`;
+
+exports[`AccountSheet > sets up another server > markup 1`] = `
+"== other @0 -0
+<rn-modal data-p="{'transparent':true,'animationType':'fade','visible':true,'onRequestClose':'fn'}">
+<rn-avoid data-p="{'behavior':'padding','className':'flex-1 bg-black/70 justify-center px-4'}">
+<rn-view data-p="{'className':'rounded-2xl bg-panel border border-line max-h-full'}">
+<rn-scroll data-p="{'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'padding':20}}">
+<rn-view data-p="{'className':'flex-row justify-between items-center mb-3'}">
+<rn-text data-p="{'className':'text-ink text-xl font-semibold'}">Add sending account</rn-text>
+<rn-pressable data-p="{'accessibilityLabel':'Close','onPress':'fn','className':'w-11 h-11 items-center justify-center'}">
+<rn-text data-p="{'className':'text-muted text-xl'}">✕</rn-text>
+</rn-pressable>
+</rn-view>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'other','onChange':'fn','options':[{'value':'gmail','label':'Gmail'},{'value':'outlook','label':'Outlook'},{'value':'other','label':'Other'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Name','value':'','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-field data-p="{'label':'App password','value':'','onChangeText':'fn','secret':true,'autoCapitalize':'none','autoCorrect':false,'placeholder':''}">
+</rn-field>
+<rn-field data-p="{'label':'SMTP server','value':'smtp.gmail.com','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-field data-p="{'label':'Port','value':'465','onChangeText':'fn','keyboardType':'number-pad'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'ssl','onChange':'fn','options':[{'value':'ssl','label':'SSL (465)'},{'value':'starttls','label':'STARTTLS (587)'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Username (if not the address)','value':'','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-warn mt-3'}">Give the account a name.</rn-text>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':true,'onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-scroll>
+</rn-view>
+</rn-avoid>
+</rn-modal>
+== no host @14 -19
+<rn-field data-p="{'label':'Name','value':'S','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'a@b.co','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-field data-p="{'label':'App password','value':'pw','onChangeText':'fn','secret':true,'autoCapitalize':'none','autoCorrect':false,'placeholder':''}">
+</rn-field>
+<rn-field data-p="{'label':'SMTP server','value':'','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-field data-p="{'label':'Port','value':'465','onChangeText':'fn','keyboardType':'number-pad'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'ssl','onChange':'fn','options':[{'value':'ssl','label':'SSL (465)'},{'value':'starttls','label':'STARTTLS (587)'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Username (if not the address)','value':'','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-warn mt-3'}">Enter the SMTP server.</rn-text>
+== no port @20 -13
+<rn-field data-p="{'label':'SMTP server','value':'mail.b.co','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-field data-p="{'label':'Port','value':'','onChangeText':'fn','keyboardType':'number-pad'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'ssl','onChange':'fn','options':[{'value':'ssl','label':'SSL (465)'},{'value':'starttls','label':'STARTTLS (587)'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Username (if not the address)','value':'','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-warn mt-3'}">Enter a port from 1 to 65535.</rn-text>
+== filled @22 -13
+<rn-field data-p="{'label':'Port','value':'25','onChangeText':'fn','keyboardType':'number-pad'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'starttls','onChange':'fn','options':[{'value':'ssl','label':'SSL (465)'},{'value':'starttls','label':'STARTTLS (587)'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Username (if not the address)','value':'me','onChangeText':'fn','autoCapitalize':'none','autoCorrect':false}">
+</rn-field>
+<rn-button data-p="{'label':'Send test email','disabled':false,'onPress':'fn'}">
+</rn-button>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':false,'onPress':'fn'}">
+== outlook @11 -19
+<rn-segmented data-p="{'value':'outlook','onChange':'fn','options':[{'value':'gmail','label':'Gmail'},{'value':'outlook','label':'Outlook'},{'value':'other','label':'Other'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Name','value':'S','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'a@b.co','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-field data-p="{'label':'App password','value':'pw','onChangeText':'fn','secret':true,'autoCapitalize':'none','autoCorrect':false,'placeholder':''}">
+</rn-field>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password if your Microsoft account has two-step verification. Microsoft may refuse password sign-in for SMTP; Gmail is the tested choice.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp-mail.outlook.com:587 STARTTLS</rn-text>
+== close @32 -0
+"
+`;
+
+exports[`AccountSheet > sets up another server > no host 1`] = `[]`;
+
+exports[`AccountSheet > sets up another server > no port 1`] = `[]`;
+
+exports[`AccountSheet > sets up another server > other 1`] = `[]`;
+
+exports[`AccountSheet > sets up another server > outlook 1`] = `[]`;
+
+exports[`AccountSheet > shows errors and deletes > delete failed 1`] = `
+[
+  [
+    "alert",
+    "Delete “Booth”?",
+    "Its saved password is deleted too. Events that used it need another account.",
+    [
+      "Cancel",
+      "Delete",
+    ],
+  ],
+  [
+    "accounts.delete",
+    "acc",
+  ],
+]
+`;
+
+exports[`AccountSheet > shows errors and deletes > deleted 1`] = `
+[
+  [
+    "alert",
+    "Delete “Booth”?",
+    "Its saved password is deleted too. Events that used it need another account.",
+    [
+      "Cancel",
+      "Delete",
+    ],
+  ],
+  [
+    "accounts.delete",
+    "acc",
+  ],
+  [
+    "deleted",
+    "acc",
+  ],
+]
+`;
+
+exports[`AccountSheet > shows errors and deletes > in use 1`] = `
+[
+  [
+    "alert",
+    "Delete “Booth”?",
+    "Its saved password is deleted too. Events that used it need another account.",
+    [
+      "Cancel",
+      "Delete",
+    ],
+  ],
+  [
+    "accounts.delete",
+    "acc",
+  ],
+]
+`;
+
+exports[`AccountSheet > shows errors and deletes > markup 1`] = `
+"== save failed @0 -0
+<rn-modal data-p="{'transparent':true,'animationType':'fade','visible':true,'onRequestClose':'fn'}">
+<rn-avoid data-p="{'behavior':'padding','className':'flex-1 bg-black/70 justify-center px-4'}">
+<rn-view data-p="{'className':'rounded-2xl bg-panel border border-line max-h-full'}">
+<rn-scroll data-p="{'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'padding':20}}">
+<rn-view data-p="{'className':'flex-row justify-between items-center mb-3'}">
+<rn-text data-p="{'className':'text-ink text-xl font-semibold'}">Sending account</rn-text>
+<rn-pressable data-p="{'accessibilityLabel':'Close','onPress':'fn','className':'w-11 h-11 items-center justify-center'}">
+<rn-text data-p="{'className':'text-muted text-xl'}">✕</rn-text>
+</rn-pressable>
+</rn-view>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'gmail','onChange':'fn','options':[{'value':'gmail','label':'Gmail'},{'value':'outlook','label':'Outlook'},{'value':'other','label':'Other'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Name','value':'Booth','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'booth@gmail.com','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-text data-p="{'className':'text-muted text-sm mb-1'}">App password</rn-text>
+<rn-view data-p="{'className':'flex-row items-center justify-between min-h-12 rounded-xl bg-mirror border border-line px-3'}">
+<rn-text data-p="{'className':'text-ink text-base tracking-widest'}">••••••••</rn-text>
+<rn-button data-p="{'label':'Change password','variant':'quiet','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-view>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password, not your Google password: myaccount.google.com → Security → 2-Step Verification → App passwords.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp.gmail.com:465 SSL</rn-text>
+<rn-button data-p="{'label':'Send test email','disabled':false,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-red-400 mt-3'}">disk</rn-text>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':false,'onPress':'fn'}">
+</rn-button>
+<rn-button data-p="{'label':'Delete','variant':'danger','className':'ml-3','disabled':false,'onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-scroll>
+</rn-view>
+</rn-avoid>
+</rn-modal>
+== delete failed @30 -1
+<rn-text data-p="{'className':'text-red-400 mt-3'}">Error: nope</rn-text>
+== in use @30 -1
+<rn-text data-p="{'className':'text-red-400 mt-3'}">2 emails. Send or delete them first.</rn-text>
+== deleted @28 -7
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-red-400 mt-3'}">2 emails. Send or delete them first.</rn-text>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-button data-p="{'label':'Delete','variant':'danger','className':'ml-3','disabled':true,'onPress':'fn'}">"
+`;
+
+exports[`AccountSheet > shows errors and deletes > save failed 1`] = `
+[
+  [
+    "accounts.save",
+    "acc",
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "Booth",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    null,
+    "now",
+  ],
+]
+`;
+
+exports[`Setup > keeps the chosen account straight through edits and deletes > added one, now chosen 1`] = `
+[
+  [
+    "accounts.save",
+    null,
+    {
+      "address": "n@x.com",
+      "host": "smtp.gmail.com",
+      "name": "New",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    "pw",
+    "now",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > keeps the chosen account straight through edits and deletes > deleted b 1`] = `
+[
+  [
+    "alert",
+    "Delete “B”?",
+    "Its saved password is deleted too. Events that used it need another account.",
+    [
+      "Cancel",
+      "Delete",
+    ],
+  ],
+  [
+    "accounts.delete",
+    "b",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > keeps the chosen account straight through edits and deletes > deleted the chosen one 1`] = `
+[
+  [
+    "alert",
+    "Delete “Booth”?",
+    "Its saved password is deleted too. Events that used it need another account.",
+    [
+      "Cancel",
+      "Delete",
+    ],
+  ],
+  [
+    "accounts.delete",
+    "acc",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > keeps the chosen account straight through edits and deletes > editing b 1`] = `[]`;
+
+exports[`Setup > keeps the chosen account straight through edits and deletes > markup 1`] = `
+"== opened @0 -0
+<rn-avoid data-p="{'behavior':'height','className':'flex-1 bg-mirror'}">
+<rn-scroll data-p="{'onScroll':'fn','scrollEventThrottle':32,'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'paddingTop':24,'paddingBottom':138,'paddingHorizontal':20}}">
+<rn-text data-p="{'className':'text-ink text-3xl font-semibold mb-6'}">Photo Booth — Setup</rn-text>
+<rn-section data-p="{'title':'PREVIOUS EVENTS'}">
+<rn-button data-p="{'label':'+ New','variant':'quiet','onPress':'fn'}">
+</rn-button>
+<rn-eventlist data-p="{'events':[{'name':'E one','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'one','createdAt':1,'lastUsedAt':1}],'selectedId':'one','onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'},{'id':'b','createdAt':1,'name':'B','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}]}">
+</rn-eventlist>
+</rn-section>
+<rn-section data-p="{'title':'EVENT NAME'}">
+<rn-field data-p="{'value':'E one','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+</rn-section>
+<rn-section data-p="{'title':'TEMPLATE'}">
+<rn-templatecard data-p="{'template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'},{'id':'b','createdAt':1,'name':'B','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}],'selectedId':'acc','onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-button data-p="{'label':'START EVENT','variant':'primary','disabled':false,'onPress':'fn'}">
+</rn-button>
+</rn-scroll>
+</rn-avoid>
+== editing b @48 -0
+<rn-modal data-p="{'transparent':true,'animationType':'fade','visible':true,'onRequestClose':'fn'}">
+<rn-avoid data-p="{'behavior':'padding','className':'flex-1 bg-black/70 justify-center px-4'}">
+<rn-view data-p="{'className':'rounded-2xl bg-panel border border-line max-h-full'}">
+<rn-scroll data-p="{'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'padding':20}}">
+<rn-view data-p="{'className':'flex-row justify-between items-center mb-3'}">
+<rn-text data-p="{'className':'text-ink text-xl font-semibold'}">Sending account</rn-text>
+<rn-pressable data-p="{'accessibilityLabel':'Close','onPress':'fn','className':'w-11 h-11 items-center justify-center'}">
+<rn-text data-p="{'className':'text-muted text-xl'}">✕</rn-text>
+</rn-pressable>
+</rn-view>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'gmail','onChange':'fn','options':[{'value':'gmail','label':'Gmail'},{'value':'outlook','label':'Outlook'},{'value':'other','label':'Other'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Name','value':'B','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'booth@gmail.com','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-text data-p="{'className':'text-muted text-sm mb-1'}">App password</rn-text>
+<rn-view data-p="{'className':'flex-row items-center justify-between min-h-12 rounded-xl bg-mirror border border-line px-3'}">
+<rn-text data-p="{'className':'text-ink text-base tracking-widest'}">••••••••</rn-text>
+<rn-button data-p="{'label':'Change password','variant':'quiet','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-view>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password, not your Google password: myaccount.google.com → Security → 2-Step Verification → App passwords.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp.gmail.com:465 SSL</rn-text>
+<rn-button data-p="{'label':'Send test email','disabled':false,'onPress':'fn'}">
+</rn-button>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':false,'onPress':'fn'}">
+</rn-button>
+<rn-button data-p="{'label':'Delete','variant':'danger','className':'ml-3','disabled':false,'onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-scroll>
+</rn-view>
+</rn-avoid>
+</rn-modal>
+== saved b, still acc @48 -40
+
+== added one, now chosen @36 -10
+<rn-sendas data-p="{'accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'},{'id':'b','createdAt':1,'name':'B','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}],'selectedId':'new-id','onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-text data-p="{'className':'text-warn text-base mb-3'}">Choose the account to send from.</rn-text>
+<rn-button data-p="{'label':'START EVENT','variant':'primary','disabled':true,'onPress':'fn'}">
+== deleted b @50 -0
+
+== deleted the chosen one @36 -1
+<rn-sendas data-p="{'accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'},{'id':'b','createdAt':1,'name':'B','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}],'selectedId':null,'onSelect':'fn','onEdit':'fn','onAdd':'fn'}">"
+`;
+
+exports[`Setup > keeps the chosen account straight through edits and deletes > opened 1`] = `
+[
+  [
+    "events.list",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > keeps the chosen account straight through edits and deletes > saved b, still acc 1`] = `
+[
+  [
+    "accounts.save",
+    "b",
+    {
+      "address": "booth@gmail.com",
+      "host": "smtp.gmail.com",
+      "name": "B",
+      "port": 465,
+      "provider": "gmail",
+      "security": "ssl",
+      "username": "",
+    },
+    null,
+    "now",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > opens on the last event, goes back to an unfinished session, and starts > markup 1`] = `
+"== opened @0 -0
+<rn-avoid data-p="{'behavior':'height','className':'flex-1 bg-mirror'}">
+<rn-scroll data-p="{'onScroll':'fn','scrollEventThrottle':32,'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'paddingTop':24,'paddingBottom':138,'paddingHorizontal':20}}">
+<rn-text data-p="{'className':'text-ink text-3xl font-semibold mb-6'}">Photo Booth — Setup</rn-text>
+<rn-section data-p="{'title':'OUTBOX'}">
+<rn-button data-p="{'label':'Open outbox · 2 waiting · ⚠ 1 need attention','onPress':'fn'}">
+</rn-button>
+</rn-section>
+<rn-section data-p="{'title':'PREVIOUS EVENTS'}">
+<rn-button data-p="{'label':'+ New','variant':'quiet','onPress':'fn'}">
+</rn-button>
+<rn-eventlist data-p="{'events':[{'name':'E one','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'one','createdAt':1,'lastUsedAt':1},{'name':'E two','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'manual','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'two','createdAt':1,'lastUsedAt':1}],'selectedId':'one','onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}]}">
+</rn-eventlist>
+</rn-section>
+<rn-section data-p="{'title':'EVENT NAME'}">
+<rn-field data-p="{'value':'E one','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+</rn-section>
+<rn-section data-p="{'title':'TEMPLATE'}">
+<rn-templatecard data-p="{'template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}],'selectedId':'acc','onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-button data-p="{'label':'START EVENT','variant':'primary','disabled':false,'onPress':'fn'}">
+</rn-button>
+</rn-scroll>
+</rn-avoid>
+== same name, other case @14 -1
+<rn-field data-p="{'value':'e ONE ','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+== new name @14 -2
+<rn-field data-p="{'value':'Other','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+<rn-text data-p="{'className':'text-muted text-sm'}">A new name saves a new event; the original stays as it was.</rn-text>
+== started @10 -1
+<rn-eventlist data-p="{'events':[{'name':'E one','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'one','createdAt':1,'lastUsedAt':1},{'name':'E two','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'manual','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'two','createdAt':1,'lastUsedAt':1}],'selectedId':'saved','onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}]}">
+== refused the camera @54 -0
+
+== save failed @54 -0
+"
+`;
+
+exports[`Setup > opens on the last event, goes back to an unfinished session, and starts > new name 1`] = `[]`;
+
+exports[`Setup > opens on the last event, goes back to an unfinished session, and starts > opened 1`] = `
+[
+  [
+    "events.list",
+  ],
+  [
+    "accounts.list",
+  ],
+  [
+    "push",
+    {
+      "params": {
+        "id": "two",
+      },
+      "pathname": "/event",
+    },
+  ],
+]
+`;
+
+exports[`Setup > opens on the last event, goes back to an unfinished session, and starts > refused the camera 1`] = `
+[
+  [
+    "requestCamera",
+  ],
+  [
+    "alert",
+    "Camera access needed",
+    "Allow camera access in Android settings to run the booth.",
+    undefined,
+  ],
+]
+`;
+
+exports[`Setup > opens on the last event, goes back to an unfinished session, and starts > same name, other case 1`] = `
+[
+  [
+    "push",
+    "/outbox",
+  ],
+]
+`;
+
+exports[`Setup > opens on the last event, goes back to an unfinished session, and starts > save failed 1`] = `
+[
+  [
+    "requestCamera",
+  ],
+  [
+    "notifications",
+  ],
+  [
+    "events.save",
+    {
+      "accountId": "acc",
+      "body": "Thanks for celebrating with us! Your photos are attached.",
+      "camera": "front",
+      "countdownSeconds": 5,
+      "mode": "countdown",
+      "name": "Other",
+      "showSeconds": 5,
+      "subject": "Your photo booth pictures",
+      "template": {
+        "detectMode": "alpha",
+        "file": "f",
+        "frames": [
+          {
+            "h": 1,
+            "w": 1,
+            "x": 0,
+            "y": 0,
+          },
+        ],
+        "height": 1,
+        "name": "t",
+        "width": 1,
+      },
+    },
+    "now",
+  ],
+  [
+    "alert",
+    "Could not start the event",
+    "Error: full",
+    undefined,
+  ],
+]
+`;
+
+exports[`Setup > opens on the last event, goes back to an unfinished session, and starts > started 1`] = `
+[
+  [
+    "requestCamera",
+  ],
+  [
+    "notifications",
+  ],
+  [
+    "events.save",
+    {
+      "accountId": "acc",
+      "body": "Thanks for celebrating with us! Your photos are attached.",
+      "camera": "front",
+      "countdownSeconds": 5,
+      "mode": "countdown",
+      "name": "Other",
+      "showSeconds": 5,
+      "subject": "Your photo booth pictures",
+      "template": {
+        "detectMode": "alpha",
+        "file": "f",
+        "frames": [
+          {
+            "h": 1,
+            "w": 1,
+            "x": 0,
+            "y": 0,
+          },
+        ],
+        "height": 1,
+        "name": "t",
+        "width": 1,
+      },
+    },
+    "now",
+  ],
+  [
+    "push",
+    {
+      "params": {
+        "id": "saved",
+      },
+      "pathname": "/event",
+    },
+  ],
+]
+`;
+
+exports[`Setup > says when loading or a template fails > load failed 1`] = `
+[
+  [
+    "events.list",
+  ],
+  [
+    "accounts.list",
+  ],
+  [
+    "alert",
+    "Could not load saved events",
+    "Error: db",
+    undefined,
+  ],
+]
+`;
+
+exports[`Setup > says when loading or a template fails > markup 1`] = `
+"== load failed @0 -0
+<rn-avoid data-p="{'behavior':'height','className':'flex-1 bg-mirror'}">
+<rn-scroll data-p="{'onScroll':'fn','scrollEventThrottle':32,'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'paddingTop':24,'paddingBottom':138,'paddingHorizontal':20}}">
+<rn-text data-p="{'className':'text-ink text-3xl font-semibold mb-6'}">Photo Booth — Setup</rn-text>
+<rn-section data-p="{'title':'PREVIOUS EVENTS'}">
+<rn-button data-p="{'label':'+ New','variant':'quiet','onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-muted'}">Loading…</rn-text>
+</rn-section>
+<rn-section data-p="{'title':'EVENT NAME'}">
+<rn-field data-p="{'value':'','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+</rn-section>
+<rn-section data-p="{'title':'TEMPLATE'}">
+<rn-templatecard data-p="{'template':null,'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[],'selectedId':null,'onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-text data-p="{'className':'text-warn text-base mb-3'}">Give the event a name.</rn-text>
+<rn-button data-p="{'label':'START EVENT','variant':'primary','disabled':true,'onPress':'fn'}">
+</rn-button>
+</rn-scroll>
+</rn-avoid>
+== template failed @13 -1
+<rn-templatecard data-p="{'template':null,'status':{'kind':'error','message':'That template could not be opened (Error: bad).'},'onPhotos':'fn','onFiles':'fn'}">
+== template refused @13 -1
+<rn-templatecard data-p="{'template':null,'status':{'kind':'error','message':'Too small.'},'onPhotos':'fn','onFiles':'fn'}">"
+`;
+
+exports[`Setup > says when loading or a template fails > template failed 1`] = `
+[
+  [
+    "pickPhotos",
+  ],
+  [
+    "loadTemplate",
+    {
+      "uri": "x",
+    },
+  ],
+]
+`;
+
+exports[`Setup > says when loading or a template fails > template refused 1`] = `
+[
+  [
+    "pickPhotos",
+  ],
+  [
+    "loadTemplate",
+    {
+      "uri": "x",
+    },
+  ],
+]
+`;
+
+exports[`Setup > selects, deletes and duplicates events > cancelled 1`] = `[]`;
+
+exports[`Setup > selects, deletes and duplicates events > deleted another 1`] = `
+[
+  [
+    "alert",
+    "Delete “E one”?",
+    "Its settings and its copy of the template are deleted.",
+    [
+      "Cancel",
+      "Delete",
+    ],
+  ],
+  [
+    "events.delete",
+    "one",
+  ],
+  [
+    "events.list",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > selects, deletes and duplicates events > deleted the chosen one 1`] = `
+[
+  [
+    "alert",
+    "Delete “E two”?",
+    "Its settings and its copy of the template are deleted.",
+    [
+      "Cancel",
+      "Delete",
+    ],
+  ],
+  [
+    "events.delete",
+    "two",
+  ],
+  [
+    "events.list",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > selects, deletes and duplicates events > duplicated 1`] = `
+[
+  [
+    "events.duplicate",
+    "one",
+    "Copy",
+    "now",
+  ],
+  [
+    "events.list",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > selects, deletes and duplicates events > duplicating 1`] = `[]`;
+
+exports[`Setup > selects, deletes and duplicates events > markup 1`] = `
+"== opened @0 -0
+<rn-avoid data-p="{'behavior':'height','className':'flex-1 bg-mirror'}">
+<rn-scroll data-p="{'onScroll':'fn','scrollEventThrottle':32,'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'paddingTop':24,'paddingBottom':138,'paddingHorizontal':20}}">
+<rn-text data-p="{'className':'text-ink text-3xl font-semibold mb-6'}">Photo Booth — Setup</rn-text>
+<rn-section data-p="{'title':'OUTBOX'}">
+<rn-button data-p="{'label':'Open outbox · 0 waiting','onPress':'fn'}">
+</rn-button>
+</rn-section>
+<rn-section data-p="{'title':'PREVIOUS EVENTS'}">
+<rn-button data-p="{'label':'+ New','variant':'quiet','onPress':'fn'}">
+</rn-button>
+<rn-eventlist data-p="{'events':[{'name':'E one','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'one','createdAt':1,'lastUsedAt':1},{'name':'E two','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'two','createdAt':1,'lastUsedAt':1}],'selectedId':'one','onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}]}">
+</rn-eventlist>
+</rn-section>
+<rn-section data-p="{'title':'EVENT NAME'}">
+<rn-field data-p="{'value':'E one','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+</rn-section>
+<rn-section data-p="{'title':'TEMPLATE'}">
+<rn-templatecard data-p="{'template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}],'selectedId':'acc','onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-button data-p="{'label':'START EVENT','variant':'primary','disabled':false,'onPress':'fn'}">
+</rn-button>
+</rn-scroll>
+</rn-avoid>
+== selected two @10 -5
+<rn-eventlist data-p="{'events':[{'name':'E one','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'one','createdAt':1,'lastUsedAt':1},{'name':'E two','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'two','createdAt':1,'lastUsedAt':1}],'selectedId':'two','onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}]}">
+</rn-eventlist>
+</rn-section>
+<rn-section data-p="{'title':'EVENT NAME'}">
+<rn-field data-p="{'value':'E two','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+== duplicating @52 -0
+<rn-duplicatesheet data-p="{'source':{'name':'E one','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'one','createdAt':1,'lastUsedAt':1},'takenNames':['E one','E two'],'onCancel':'fn','onDuplicate':'fn'}">
+</rn-duplicatesheet>
+== duplicated @10 -44
+<rn-eventlist data-p="{'events':[{'name':'E one','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'one','createdAt':1,'lastUsedAt':1},{'name':'E two','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'two','createdAt':1,'lastUsedAt':1}],'selectedId':'copy','onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}]}">
+</rn-eventlist>
+</rn-section>
+<rn-section data-p="{'title':'EVENT NAME'}">
+<rn-field data-p="{'value':'Copy','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+<rn-text data-p="{'className':'text-muted text-sm'}">A new name saves a new event; the original stays as it was.</rn-text>
+</rn-section>
+<rn-section data-p="{'title':'TEMPLATE'}">
+<rn-templatecard data-p="{'template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}],'selectedId':'acc','onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-button data-p="{'label':'START EVENT','variant':'primary','disabled':false,'onPress':'fn'}">
+</rn-button>
+</rn-scroll>
+== cancelled @54 -0
+
+== deleted another @10 -1
+<rn-eventlist data-p="{'events':[{'name':'E two','template':{'file':'f','name':'t','width':1,'height':1,'detectMode':'alpha','frames':[{'x':0,'y':0,'w':1,'h':1}]},'camera':'front','mode':'countdown','countdownSeconds':5,'showSeconds':5,'accountId':'acc','subject':'Your photo booth pictures','body':'Thanks for celebrating with us! Your photos are attached.','id':'two','createdAt':1,'lastUsedAt':1}],'selectedId':'copy','onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}]}">
+== deleted the chosen one @10 -41
+<rn-eventlist data-p="{'events':[],'selectedId':null,'onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}]}">
+</rn-eventlist>
+</rn-section>
+<rn-section data-p="{'title':'EVENT NAME'}">
+<rn-field data-p="{'value':'','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+</rn-section>
+<rn-section data-p="{'title':'TEMPLATE'}">
+<rn-templatecard data-p="{'template':null,'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[{'id':'acc','createdAt':1,'name':'Booth','address':'booth@gmail.com','provider':'gmail','username':'','host':'smtp.gmail.com','port':465,'security':'ssl'}],'selectedId':null,'onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-text data-p="{'className':'text-warn text-base mb-3'}">Give the event a name.</rn-text>
+<rn-button data-p="{'label':'START EVENT','variant':'primary','disabled':true,'onPress':'fn'}">
+== new @54 -0
+"
+`;
+
+exports[`Setup > selects, deletes and duplicates events > new 1`] = `[]`;
+
+exports[`Setup > selects, deletes and duplicates events > opened 1`] = `
+[
+  [
+    "events.list",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > selects, deletes and duplicates events > selected two 1`] = `[]`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > adding an account 1`] = `[]`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > asked for the camera 1`] = `
+[
+  [
+    "requestCamera",
+  ],
+]
+`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > closed 1`] = `[]`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > empty 1`] = `
+[
+  [
+    "events.list",
+  ],
+  [
+    "accounts.list",
+  ],
+]
+`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > manual 1`] = `[]`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > markup 1`] = `
+"== empty @0 -0
+<rn-avoid data-p="{'behavior':'height','className':'flex-1 bg-mirror'}">
+<rn-scroll data-p="{'onScroll':'fn','scrollEventThrottle':32,'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'paddingTop':24,'paddingBottom':138,'paddingHorizontal':20}}">
+<rn-text data-p="{'className':'text-ink text-3xl font-semibold mb-6'}">Photo Booth — Setup</rn-text>
+<rn-section data-p="{'title':'PREVIOUS EVENTS'}">
+<rn-button data-p="{'label':'+ New','variant':'quiet','onPress':'fn'}">
+</rn-button>
+<rn-eventlist data-p="{'events':[],'selectedId':null,'onSelect':'fn','onDuplicate':'fn','onDelete':'fn','accounts':[]}">
+</rn-eventlist>
+</rn-section>
+<rn-section data-p="{'title':'EVENT NAME'}">
+<rn-field data-p="{'value':'','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+</rn-section>
+<rn-section data-p="{'title':'TEMPLATE'}">
+<rn-templatecard data-p="{'template':null,'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[],'selectedId':null,'onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-text data-p="{'className':'text-warn text-base mb-3'}">Give the event a name.</rn-text>
+<rn-button data-p="{'label':'START EVENT','variant':'primary','disabled':true,'onPress':'fn'}">
+</rn-button>
+</rn-scroll>
+</rn-avoid>
+== named @10 -36
+<rn-field data-p="{'value':'Party','onChangeText':'fn','placeholder':'e.g. Smith Wedding','autoCapitalize':'words'}">
+</rn-field>
+</rn-section>
+<rn-section data-p="{'title':'TEMPLATE'}">
+<rn-templatecard data-p="{'template':null,'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[],'selectedId':null,'onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-text data-p="{'className':'text-warn text-base mb-3'}">Choose a template.</rn-text>
+== template @14 -32
+<rn-templatecard data-p="{'template':{'file':'f','frames':[{}]},'status':{'kind':'idle'},'onPhotos':'fn','onFiles':'fn'}">
+</rn-templatecard>
+</rn-section>
+<rn-section data-p="{'title':'CAMERA'}">
+<rn-segmented data-p="{'value':'front','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'countdown','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[],'selectedId':null,'onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'Your photo booth pictures','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'Thanks for celebrating with us! Your photos are attached.','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+</rn-field>
+</rn-section>
+<rn-text data-p="{'className':'text-warn text-base mb-3'}">Choose the account to send from.</rn-text>
+== nothing picked @50 -0
+
+== adding an account @49 -0
+<rn-modal data-p="{'transparent':true,'animationType':'fade','visible':true,'onRequestClose':'fn'}">
+<rn-avoid data-p="{'behavior':'padding','className':'flex-1 bg-black/70 justify-center px-4'}">
+<rn-view data-p="{'className':'rounded-2xl bg-panel border border-line max-h-full'}">
+<rn-scroll data-p="{'keyboardShouldPersistTaps':'handled','contentContainerStyle':{'padding':20}}">
+<rn-view data-p="{'className':'flex-row justify-between items-center mb-3'}">
+<rn-text data-p="{'className':'text-ink text-xl font-semibold'}">Add sending account</rn-text>
+<rn-pressable data-p="{'accessibilityLabel':'Close','onPress':'fn','className':'w-11 h-11 items-center justify-center'}">
+<rn-text data-p="{'className':'text-muted text-xl'}">✕</rn-text>
+</rn-pressable>
+</rn-view>
+<rn-view data-p="{'className':'mb-3'}">
+<rn-segmented data-p="{'value':'gmail','onChange':'fn','options':[{'value':'gmail','label':'Gmail'},{'value':'outlook','label':'Outlook'},{'value':'other','label':'Other'}]}">
+</rn-segmented>
+</rn-view>
+<rn-field data-p="{'label':'Name','value':'','onChangeText':'fn','placeholder':'e.g. Booth Gmail'}">
+</rn-field>
+<rn-field data-p="{'label':'Email address','value':'','onChangeText':'fn','placeholder':'booth@gmail.com','autoCapitalize':'none','autoCorrect':false,'keyboardType':'email-address'}">
+</rn-field>
+<rn-field data-p="{'label':'App password','value':'','onChangeText':'fn','secret':true,'autoCapitalize':'none','autoCorrect':false,'placeholder':''}">
+</rn-field>
+<rn-text data-p="{'className':'text-muted text-sm mb-2'}">ⓘ Use an app password, not your Google password: myaccount.google.com → Security → 2-Step Verification → App passwords.</rn-text>
+<rn-text data-p="{'className':'text-muted text-sm mb-3'}">Server smtp.gmail.com:465 SSL</rn-text>
+<rn-button data-p="{'label':'Send test email','disabled':true,'onPress':'fn'}">
+</rn-button>
+<rn-text data-p="{'className':'text-warn mt-3'}">Give the account a name.</rn-text>
+<rn-view data-p="{'className':'flex-row mt-4'}">
+<rn-button data-p="{'label':'Save','variant':'primary','className':'flex-1','disabled':true,'onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-scroll>
+</rn-view>
+</rn-avoid>
+</rn-modal>
+== closed @49 -33
+
+== manual @18 -19
+<rn-segmented data-p="{'value':'back','onChange':'fn','options':[{'value':'front','label':'Front'},{'value':'back','label':'Back'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-3'}">
+<rn-button data-p="{'label':'Allow camera access','onPress':'fn'}">
+</rn-button>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'CAPTURE MODE'}">
+<rn-segmented data-p="{'value':'manual','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Show photo for','value':5,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[],'selectedId':'acc','onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+== select @26 -15
+<rn-segmented data-p="{'value':'select','onChange':'fn','options':[{'value':'countdown','label':'Countdown'},{'value':'manual','label':'Manual capture'},{'value':'select','label':'Manual select'}]}">
+</rn-segmented>
+<rn-view data-p="{'className':'mt-2'}">
+<rn-stepper data-p="{'label':'Countdown (for retakes)','value':9,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+<rn-stepper data-p="{'label':'Show photo for','value':8,'min':1,'max':15,'suffix':'s','onChange':'fn'}">
+</rn-stepper>
+</rn-view>
+</rn-section>
+<rn-section data-p="{'title':'SEND AS'}">
+<rn-sendas data-p="{'accounts':[],'selectedId':'acc','onSelect':'fn','onEdit':'fn','onAdd':'fn'}">
+</rn-sendas>
+</rn-section>
+<rn-section data-p="{'title':'EMAIL'}">
+<rn-field data-p="{'label':'Subject','value':'subj','onChangeText':'fn'}">
+</rn-field>
+<rn-field data-p="{'label':'Message','value':'body','onChangeText':'fn','multiline':true,'textAlignVertical':'top','style':{'minHeight':110}}">
+== asked for the camera @50 -0
+"
+`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > named 1`] = `[]`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > nothing picked 1`] = `
+[
+  [
+    "pickFiles",
+  ],
+]
+`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > select 1`] = `[]`;
+
+exports[`Setup > starts empty, fills the form and reports what is missing > template 1`] = `
+[
+  [
+    "pickPhotos",
+  ],
+  [
+    "loadTemplate",
+    {
+      "uri": "x",
+    },
+  ],
+]
+`;
