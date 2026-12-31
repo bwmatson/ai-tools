@@ -19,6 +19,8 @@ export interface Project {
   saving: { to: SaveTo; place: Place | null }
   // Photos with boxes a person has yet to confirm.
   drafts: number
+  // Confirmed photos whose boxes are only in files.
+  in_files: number
   mode: Mode
   // Photos in the mode, and how many of them are labelled.
   mode_images: number
@@ -38,6 +40,16 @@ export interface Place {
   base: string
   photos: string
   in_the_way?: { coco: string[]; yolo: string[] }
+}
+
+// A project after changing where it saves, and what was read from its files.
+export interface Saved {
+  project: Project
+  created: number
+  updated: number
+  unread: { position: number; path: string; error: string }[]
+  // Classes to add before some of those can be read.
+  classes: string[]
 }
 
 export type ModeKind = 'all' | 'label' | 'similar' | 'review'
@@ -92,6 +104,8 @@ export interface ImageRecord {
   revision: number
   written: number
   write_error: string | null
+  // Why its boxes couldn't be read from its file; there are none here then.
+  read_error: string | null
   boxes: Box[]
   findings: Finding[]
 }
@@ -164,7 +178,10 @@ export const api = {
   projects: () => request<Project[]>('/api/projects'),
   project: (id: number) => request<Project>(project(id)),
   place: (path: string) => request<Place>(`/api/folders/place?${new URLSearchParams({ path })}`),
-  saveTo: (id: number, to: SaveTo) => request<Project>(`${project(id)}/save-to`, 'PUT', to),
+  saveTo: (id: number, to: SaveTo) => request<Saved>(`${project(id)}/save-to`, 'PUT', to),
+  sync: (id: number) => request<Saved>(`${project(id)}/sync`, 'POST', {}),
+  labelAgain: (id: number, position: number) =>
+    request<ImageRecord>(`${project(id)}/images/${position}/again`, 'POST', {}),
   create: (body: { name: string; folder: string; classes: string[]; save_to: SaveTo }) =>
     request<Project>('/api/projects', 'POST', body),
   setMode: (id: number, mode: NewMode) => request<Project>(`${project(id)}/mode`, 'PUT', mode),

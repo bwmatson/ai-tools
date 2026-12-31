@@ -66,7 +66,7 @@ class FinderResult(BaseModel):
 def usable(images: list[ImageRecord]) -> list[ImageRecord]:
     """Labelled photos whose boxes a person drew. A scored box may have been a
     model's suggestion, and would favour that model."""
-    return [i for i in images if i.done and i.width and all(b.score is None for b in i.boxes)]
+    return [i for i in images if i.usable and i.width and all(b.score is None for b in i.boxes)]
 
 
 def halves(photos: list[Photo]) -> tuple[list[Photo], list[Photo]]:

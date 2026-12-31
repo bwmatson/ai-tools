@@ -10,6 +10,7 @@ make are never replaced: `in_the_way` is asked before a format is first used.
 """
 
 import json
+import os
 from pathlib import Path
 
 from src import folders
@@ -57,6 +58,11 @@ def in_the_way(root: folders.Root, place: DatasetPlace, format: DatasetFormat) -
     return [name for name in MADE[format] if (base / name).exists() or (base / name).is_symlink()]
 
 
+def name_in(place: DatasetPlace, path: str) -> str:
+    """What the files call a photo."""
+    return os.path.relpath(path, place.photos)
+
+
 def yolo_name(file_name: str) -> str:
     return Path(file_name).with_suffix(".txt").as_posix()
 
@@ -101,6 +107,22 @@ def _next(rows: list[dict]) -> int:
     return max((row["id"] for row in rows), default=0) + 1
 
 
+def _has(document: dict, numbers: dict[str, int], item: FileItem) -> bool:
+    """Is the photo there with just these boxes? Then its entry stays, with whatever
+    another tool added to it."""
+    entries = [r for r in document["images"] if r["file_name"] == item.file_name]
+    if len(entries) != 1:
+        return False
+    there = [
+        (r["category_id"], r["bbox"])
+        for r in document["annotations"]
+        if r["image_id"] == entries[0]["id"]
+    ]
+    return there == [
+        (numbers[b.class_name], [b.x, b.y, b.width, b.height]) for b in item.boxes
+    ] and (entries[0].get("width"), entries[0].get("height")) == (item.width, item.height)
+
+
 def _update_coco(
     path: Path, names: list[str], put: list[FileItem], drop: list[FileItem], keep_empty: bool
 ) -> None:
@@ -113,8 +135,9 @@ def _update_coco(
         if name not in numbers:
             numbers[name] = _next(document["categories"])
             document["categories"].append({"id": numbers[name], "name": name})
-    touched = {item.file_name for item in [*put, *drop]}
     ids = {row["file_name"]: row["id"] for row in document["images"]}
+    put = [item for item in put if not _has(document, numbers, item)]
+    touched = {item.file_name for item in [*put, *drop]}
     gone = {ids[name] for name in touched if name in ids}
     document["images"] = [r for r in document["images"] if r["file_name"] not in touched]
     document["annotations"] = [r for r in document["annotations"] if r["image_id"] not in gone]

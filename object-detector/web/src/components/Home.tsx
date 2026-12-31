@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, RequestError, type LabelSummary, type Listing, type Place, type Project } from '../api.ts'
 import { LabelPicker } from './LabelPicker.tsx'
-import { SaveToBoxes } from './SaveTo.tsx'
+import { SaveToBoxes, somewhere } from './SaveTo.tsx'
 
 const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
 const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
@@ -16,7 +16,7 @@ export function Home() {
   const [reading, setReading] = useState(false)
   const [name, setName] = useState('')
   const [classes, setClasses] = useState('')
-  const [saveTo, setSaveTo] = useState({ db: true, coco: true, yolo: true })
+  const [saveTo, setSaveTo] = useState({ db: false, coco: true, yolo: true })
   const [place, setPlace] = useState<Place>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<RequestError | Error>()
@@ -206,7 +206,7 @@ export function Home() {
         <SaveToBoxes value={saveTo} place={place} onChange={setSaveTo} />
         <button
           className={primary}
-          disabled={busy || !path || classList.length === 0}
+          disabled={busy || !path || classList.length === 0 || !somewhere(saveTo)}
           onClick={create}
         >
           Start labelling

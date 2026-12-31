@@ -1,10 +1,10 @@
 """A project's photos and the boxes on them."""
 
-from sqlalchemy import delete, func, insert, or_, select, update
+from sqlalchemy import delete, func, insert, null, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.tables import BoxRow, FindingRow, ImageRow
-from src.models import REVIEW_BELOW, Around, Box, Finding, ImageRecord, ModeKind
+from src.models import REVIEW_BELOW, Around, Box, DatasetFormat, Finding, ImageRecord, ModeKind
 
 BOX_FIELDS = tuple(Box.model_fields)
 
@@ -34,6 +34,7 @@ def _record(row: ImageRow, boxes: list[Box], findings: list[Finding]) -> ImageRe
         revision=row.revision,
         written=row.written,
         write_error=row.write_error,
+        kept_in=row.kept_in,
         boxes=boxes,
         suggested_by=row.suggested_by,
         findings=findings,
@@ -127,7 +128,53 @@ class ImageRepository:
         )
         if folder:
             query = query.where(ImageRow.path.startswith(f"{folder}/", autoescape=True))
-        return [(path, name) for path, name in await self._session.execute(query)]
+            kept = [ImageRow.path.startswith(f"{folder}/", autoescape=True)]
+        else:
+            kept = []
+        found = [(path, name) for path, name in await self._session.execute(query)]
+        return sorted({*found, *await self._classes_in_files(*kept)})
+
+    async def _classes_in_files(self, *where) -> list[tuple[str, str]]:
+        """(path, class) for photos whose boxes are only in files."""
+        query = select(ImageRow.path, ImageRow.class_counts)
+        rows = await self._session.execute(query.where(ImageRow.kept_in.is_not(None), *where))
+        return [(path, name) for path, counts in rows for name in counts]
+
+    async def in_files_on(self, paths: list[str]) -> list[tuple[int, ImageRecord]]:
+        """These photos where their boxes are only in files, each with its project."""
+        query = select(ImageRow).where(ImageRow.path.in_(paths), ImageRow.kept_in.is_not(None))
+        return [
+            (row.project_id, _record(row, [], [])) for row in await self._session.scalars(query)
+        ]
+
+    async def by_ids(self, ids: list[int]) -> list[tuple[int, ImageRecord]]:
+        """These photos with their boxes, each with its project."""
+        rows = list(await self._session.scalars(select(ImageRow).where(ImageRow.id.in_(ids))))
+        boxes = await self._boxes(BoxRow.image_id.in_(ids))
+        return [(row.project_id, _record(row, boxes.get(row.id, []), [])) for row in rows]
+
+    async def keep_in_files(
+        self, image: ImageRecord, format: DatasetFormat, counts: dict[str, int]
+    ) -> None:
+        """Drop the photo's boxes from the database, unless it was changed since
+        `image` was read. Locks its row first, as `save` does."""
+        change = update(ImageRow).where(
+            ImageRow.id == image.id, ImageRow.done, ImageRow.revision == image.revision
+        )
+        values = {"kept_in": format.value, "class_counts": counts}
+        if (await self._session.execute(change.values(values))).rowcount:
+            await self._session.execute(delete(BoxRow).where(BoxRow.image_id == image.id))
+
+    async def take_back(self, image: ImageRecord, boxes: list[Box]) -> bool:
+        """Put boxes read from the photo's file in the database, unless it was
+        changed since `image` was read."""
+        change = update(ImageRow).where(
+            ImageRow.id == image.id, ImageRow.done, ImageRow.revision == image.revision
+        )
+        if not (await self._session.execute(change.values(done=True))).rowcount:
+            return False
+        await self.save(image.id, boxes, True)
+        return True
 
     async def boxes_on(
         self, paths: list[str], classes: list[str]
@@ -156,10 +203,9 @@ class ImageRepository:
         await self._session.execute(change.values(suggested_by=by))
 
     async def save(self, image_id: int, boxes: list[Box], done: bool) -> None:
-        """Replace the photo's boxes."""
-        await self._session.execute(
-            update(ImageRow).where(ImageRow.id == image_id).values(done=done)
-        )
+        """Replace the photo's boxes, and have them in the database."""
+        values = {"done": done, "kept_in": None, "class_counts": null()}
+        await self._session.execute(update(ImageRow).where(ImageRow.id == image_id).values(values))
         await self._session.execute(delete(BoxRow).where(BoxRow.image_id == image_id))
         if boxes:
             rows = [{"image_id": image_id, **box.model_dump()} for box in boxes]
@@ -310,7 +356,8 @@ class ImageRepository:
             .where(~BoxRow.suggested, ImageRow.project_id == project_id)
             .distinct()
         )
-        return [(path, name) for path, name in await self._session.execute(query)]
+        found = [(path, name) for path, name in await self._session.execute(query)]
+        return found + await self._classes_in_files(ImageRow.project_id == project_id)
 
     async def refresh(self, project_id: int, photos: dict[str, dict[str, list[str]]]) -> int:
         """Give the photos these labels, and add those the project doesn't have, last.

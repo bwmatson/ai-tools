@@ -172,7 +172,8 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       })
       .catch(fail)
 
-  const loaded = image?.position === position
+  // Not when its boxes couldn't be read: it would look like a photo without any.
+  const loaded = image?.position === position && !image.read_error
   const confirmed = !!filing?.confirmed
   const notYet = loaded ? whyNot(boxes, done, confirmed) : 'Loading'
   const draft = loaded && isDraft(boxes, done, confirmed)
@@ -551,7 +552,32 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       )}
       <div className="flex min-h-0 grow gap-2">
         <div className="min-w-0 grow bg-stone-800 dark:bg-black">
-          {project && image && image.position === position && (
+          {image?.position === position && image.read_error && (
+            <div role="alert" className="m-4 space-y-2 rounded bg-red-100 p-3 text-red-800 dark:bg-red-950 dark:text-red-200">
+              <p>
+                This photo is labelled, but its boxes are only in files and can't be read:{' '}
+                {image.read_error}.
+              </p>
+              <p>Put the file back and try again, or give those boxes up and label it again.</p>
+              <button className={button} onClick={() => setReload((n) => n + 1)}>
+                Try again
+              </button>{' '}
+              <button
+                className={button}
+                onClick={() =>
+                  window.confirm('Give up the boxes this photo had?') &&
+                  api
+                    .labelAgain(projectId, position)
+                    .then(() => setReload((n) => n + 1))
+                    .then(() => api.project(projectId).then(setProject))
+                    .catch(fail)
+                }
+              >
+                Label it again
+              </button>
+            </div>
+          )}
+          {project && image && loaded && (
             <Canvas
               key={position}
               image={image}
@@ -712,7 +738,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
               </button>
             </li>
           ))}
-          {done && boxes.length === 0 && <li className="text-stone-500 dark:text-stone-400">No objects</li>}
+          {loaded && done && boxes.length === 0 && <li className="text-stone-500 dark:text-stone-400">No objects</li>}
         </ul>
       </div>
     </div>

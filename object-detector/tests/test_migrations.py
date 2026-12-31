@@ -1,6 +1,7 @@
 import asyncio
 from pathlib import Path
 
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
@@ -73,6 +74,30 @@ def test_every_migration_can_be_undone_and_done_again(tmp_path: Path) -> None:
         command.upgrade(settings, "head")
         command.downgrade(settings, "0002")
         command.upgrade(settings, "head")
+
+    async def run() -> None:
+        engine = make_engine(url(tmp_path))
+        async with engine.begin() as connection:
+            await connection.run_sync(there_and_back)
+        await engine.dispose()
+
+    asyncio.run(run())
+
+
+def test_the_database_is_not_downgraded_past_boxes_only_files_have(tmp_path: Path) -> None:
+    def there_and_back(connection) -> None:
+        settings = Config()
+        settings.set_main_option("script_location", str(MIGRATIONS))
+        settings.attributes["connection"] = connection
+        command.upgrade(settings, "head")
+        connection.execute(
+            text("insert into projects (name, folder, classes) values ('p','f','[]')")
+        )
+        connection.execute(
+            text("insert into images (project_id, position, path, kept_in) values (1,0,'a','coco')")
+        )
+        with pytest.raises(RuntimeError, match="only in files"):
+            command.downgrade(settings, "0010")
 
     async def run() -> None:
         engine = make_engine(url(tmp_path))

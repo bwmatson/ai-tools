@@ -10,7 +10,7 @@ import os
 import pytest
 from src.db.database import Database, make_engine
 from src.db.migrate import upgrade_head
-from src.models import Box, JobKind, JobStatus, JobUpdate, Mode, ModeKind, Saving
+from src.models import Box, DatasetFormat, JobKind, JobStatus, JobUpdate, Mode, ModeKind, Saving
 
 pytestmark = pytest.mark.integration
 
@@ -63,6 +63,27 @@ async def round_trip(url: str) -> None:
             assert await db.images.behind(project.id, set(), 10) == []
             now = await db.projects.get(project.id)
             assert (now.saving.names, now.drafts) == (["cat"], 0)
+        async with database.transaction() as db:
+            mine = box.model_copy(update={"suggested": False})
+            await db.images.save(image.id, [mine], True)
+            [(owner, record)] = await db.images.by_ids([image.id])
+            assert (owner, record.boxes) == (project.id, [mine])
+            old = record.model_copy(update={"revision": record.revision - 1})
+            await db.images.keep_in_files(old, DatasetFormat.COCO, {"cat": 1})
+            assert (await db.images.get(project.id, 0)).boxes == [mine]
+            await db.images.keep_in_files(record, DatasetFormat.COCO, {"cat": 1})
+        async with database.transaction() as db:
+            kept = await db.images.get(project.id, 0)
+            assert (kept.kept_in, kept.boxes) == ("coco", [])
+            now = await db.projects.get(project.id)
+            assert (now.in_files, now.class_boxes) == (1, {"cat": 1})
+            assert await db.projects.classes_in_use(project.id) == {"cat"}
+            assert await db.images.boxed("f") == [("f/a.jpg", "cat")]
+            assert len(await db.images.in_files_on(["f/a.jpg"])) == 1
+            assert await db.images.take_back(kept, [mine])
+        async with database.transaction() as db:
+            back = await db.images.get(project.id, 0)
+            assert (back.kept_in, back.boxes) == (None, [mine])
         async with database.transaction() as db:
             job = await db.jobs.create(JobKind.TRAIN, {"project_id": project.id})
         async with database.transaction() as db:
