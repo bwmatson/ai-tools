@@ -53,6 +53,45 @@ def data_yaml(classes: list[str], splits: set[Split]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _add_photo(
+    archive: zipfile.ZipFile,
+    scratch: str,
+    format: DatasetFormat,
+    split: Split,
+    image: ImageRecord,
+    source: Path,
+    classes: list[str],
+) -> None:
+    """One photo, upright, and in YOLO's layout its labels."""
+    name = file_name(image)
+    copy = (Path(scratch) / "photo").with_suffix(Path(name).suffix)
+    copy_upright(source, copy)
+    if format == DatasetFormat.COCO:
+        archive.write(copy, f"{split}/{name}")
+    else:
+        folder = YOLO_SPLITS[split]
+        archive.write(copy, f"images/{folder}/{name}")
+        label = f"labels/{folder}/{Path(name).stem}.txt"
+        archive.writestr(label, yolo_labels(classes, image))
+    copy.unlink()
+
+
+def _add_splits(
+    archive: zipfile.ZipFile,
+    format: DatasetFormat,
+    parts: dict[Split, list[ImageRecord]],
+    sources: dict[int, Path],
+    classes: list[str],
+) -> None:
+    with tempfile.TemporaryDirectory() as scratch:
+        for split, members in parts.items():
+            for image in members:
+                _add_photo(archive, scratch, format, split, image, sources[image.id], classes)
+            if format == DatasetFormat.COCO:
+                document = coco.document(classes, [(i, file_name(i)) for i in members])
+                archive.writestr(f"{split}/{ANNOTATIONS}", json.dumps(document))
+
+
 def write(
     root: folders.Root,
     target: Path,
@@ -71,24 +110,7 @@ def write(
     parts = {split: members for split, members in parts.items() if members}
     # Photos are compressed already: stored as they are.
     with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
-        with tempfile.TemporaryDirectory() as scratch:
-            for split, members in parts.items():
-                for image in members:
-                    name = file_name(image)
-                    copy = Path(scratch) / "photo"
-                    copy_upright(sources[image.id], copy.with_suffix(Path(name).suffix))
-                    copy = copy.with_suffix(Path(name).suffix)
-                    if format == DatasetFormat.COCO:
-                        archive.write(copy, f"{split}/{name}")
-                    else:
-                        folder = YOLO_SPLITS[split]
-                        archive.write(copy, f"images/{folder}/{name}")
-                        label = f"labels/{folder}/{Path(name).stem}.txt"
-                        archive.writestr(label, yolo_labels(classes, image))
-                    copy.unlink()
-                if format == DatasetFormat.COCO:
-                    document = coco.document(classes, [(i, file_name(i)) for i in members])
-                    archive.writestr(f"{split}/{ANNOTATIONS}", json.dumps(document))
+        _add_splits(archive, format, parts, sources, classes)
         if unread:
             listed = "".join(f"{i.path}: {i.read_error}\n" for i in unread)
             archive.writestr("LEFT_OUT.txt", f"Labelled, but not in this export:\n{listed}")
