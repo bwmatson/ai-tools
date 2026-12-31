@@ -94,9 +94,17 @@ function find(parent: Int32Array, i: number): number {
   return i
 }
 
-/** The bounding boxes of the mask's 4-connected areas, as fractions of the mask. */
-function boxes(mask: Uint8Array, width: number, height: number, skipEdge: boolean, grow: number): Rect[] {
-  // Two-pass labelling with union-find: label 0 is background.
+/** The label of a masked pixel, from the labels above and left of it (0: none), joining the two when both are set. */
+function join(parent: Int32Array, up: number, left: number): number {
+  if (!up || !left) return up || left
+  const a = find(parent, up)
+  const b = find(parent, left)
+  parent[Math.max(a, b)] = Math.min(a, b)
+  return Math.min(a, b)
+}
+
+/** Two-pass labelling with union-find: label 0 is background. */
+function label(mask: Uint8Array, width: number, height: number): { labels: Int32Array; parent: Int32Array } {
   const labels = new Int32Array(width * height)
   const parent = new Int32Array(width * height + 1)
   let next = 1
@@ -109,24 +117,32 @@ function boxes(mask: Uint8Array, width: number, height: number, skipEdge: boolea
       if (!up && !left) {
         parent[next] = next
         labels[i] = next++
-      } else if (up && left) {
-        const a = find(parent, up)
-        const b = find(parent, left)
-        labels[i] = Math.min(a, b)
-        parent[Math.max(a, b)] = Math.min(a, b)
       } else {
-        labels[i] = up || left
+        labels[i] = join(parent, up, left)
       }
     }
   }
+  return { labels, parent }
+}
 
-  interface Area {
-    count: number
-    x0: number
-    y0: number
-    x1: number
-    y1: number
-  }
+interface Area {
+  count: number
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
+/** Adds a pixel to its area. Pixels arrive row by row, so the top never moves. */
+function extend(a: Area, x: number, y: number) {
+  a.count++
+  if (x < a.x0) a.x0 = x
+  if (x > a.x1) a.x1 = x
+  if (y > a.y1) a.y1 = y
+}
+
+/** The size and extent of each labelled area. */
+function measure(labels: Int32Array, parent: Int32Array, width: number, height: number): Iterable<Area> {
   const areas = new Map<number, Area>()
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -134,26 +150,33 @@ function boxes(mask: Uint8Array, width: number, height: number, skipEdge: boolea
       if (!label) continue
       const root = find(parent, label)
       const a = areas.get(root)
-      if (a) {
-        a.count++
-        if (x < a.x0) a.x0 = x
-        if (x > a.x1) a.x1 = x
-        if (y > a.y1) a.y1 = y
-      } else {
-        areas.set(root, { count: 1, x0: x, y0: y, x1: x, y1: y })
-      }
+      if (a) extend(a, x, y)
+      else areas.set(root, { count: 1, x0: x, y0: y, x1: x, y1: y })
     }
   }
+  return areas.values()
+}
 
+const touchesEdge = (a: Area, width: number, height: number) =>
+  a.x0 === 0 || a.y0 === 0 || a.x1 === width - 1 || a.y1 === height - 1
+
+/** An area's box, grown by `grow` pixels, as fractions of the mask. */
+function toRect(a: Area, width: number, height: number, grow: number): Rect {
+  const x0 = Math.max(0, a.x0 - grow)
+  const y0 = Math.max(0, a.y0 - grow)
+  const x1 = Math.min(width - 1, a.x1 + grow)
+  const y1 = Math.min(height - 1, a.y1 + grow)
+  return { x: x0 / width, y: y0 / height, w: (x1 - x0 + 1) / width, h: (y1 - y0 + 1) / height }
+}
+
+/** The bounding boxes of the mask's 4-connected areas, as fractions of the mask. */
+function boxes(mask: Uint8Array, width: number, height: number, skipEdge: boolean, grow: number): Rect[] {
+  const { labels, parent } = label(mask, width, height)
   const found: Rect[] = []
-  for (const a of areas.values()) {
+  for (const a of measure(labels, parent, width, height)) {
     if (a.count < MIN_AREA * width * height) continue
-    if (skipEdge && (a.x0 === 0 || a.y0 === 0 || a.x1 === width - 1 || a.y1 === height - 1)) continue
-    const x0 = Math.max(0, a.x0 - grow)
-    const y0 = Math.max(0, a.y0 - grow)
-    const x1 = Math.min(width - 1, a.x1 + grow)
-    const y1 = Math.min(height - 1, a.y1 + grow)
-    found.push({ x: x0 / width, y: y0 / height, w: (x1 - x0 + 1) / width, h: (y1 - y0 + 1) / height })
+    if (skipEdge && touchesEdge(a, width, height)) continue
+    found.push(toRect(a, width, height, grow))
   }
   return found
 }
@@ -168,6 +191,16 @@ export function readingOrder(rects: Rect[]): Rect[] {
     else rows.push([r])
   }
   return rows.flatMap((row) => row.sort((a, b) => a.x - b.x))
+}
+
+/** 1 where a pixel is opaque and nearly white. */
+function lightMask(data: Pixels['data'], n: number): Uint8Array {
+  const light = new Uint8Array(n)
+  for (let i = 0; i < n; i++) {
+    const p = i * 4
+    light[i] = data[p + 3] > 200 && data[p] > 240 && data[p + 1] > 240 && data[p + 2] > 240 ? 1 : 0
+  }
+  return light
 }
 
 /**
@@ -186,11 +219,6 @@ export function detectFrames(pixels: Pixels, maxSide = DETECT_MAX_SIDE): DetectR
   let rects = boxes(transparent, width, height, false, 1)
   if (rects.length) return { mode: 'alpha', frames: readingOrder(rects) }
 
-  const light = new Uint8Array(n)
-  for (let i = 0; i < n; i++) {
-    const p = i * 4
-    light[i] = data[p + 3] > 200 && data[p] > 240 && data[p + 1] > 240 && data[p + 2] > 240 ? 1 : 0
-  }
-  rects = boxes(light, width, height, true, 0)
+  rects = boxes(lightMask(data, n), width, height, true, 0)
   return rects.length ? { mode: 'light', frames: readingOrder(rects) } : { mode: 'none', frames: [] }
 }

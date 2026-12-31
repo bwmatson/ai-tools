@@ -70,51 +70,64 @@ function beginShot(mode: CaptureMode, countdownSeconds: number): Pick<Session, '
   return mode !== 'manual' ? { phase: 'countdown', remaining: countdownSeconds } : { phase: 'waiting', remaining: 0 }
 }
 
+type Handlers<T extends SessionEvent['type']> = {
+  [K in T]: (s: Session, e: Extract<SessionEvent, { type: K }>) => Session
+}
+
+/** Quitting and finishing, heard even while the quit dialog is open. */
+const leaving: Handlers<'askQuit' | 'keepGoing' | 'quit' | 'finish'> = {
+  askQuit: (s) => ({ ...s, confirmingQuit: true }),
+  keepGoing: (s) => ({ ...s, confirmingQuit: false }),
+  quit: (s) => (s.confirmingQuit ? { ...s, phase: 'ended', confirmingQuit: false } : s),
+  finish: (s) => (s.phase === 'review' ? { ...s, phase: 'ended' } : s),
+}
+
+/** Everything the quit dialog pauses. */
+const shooting: Handlers<Exclude<SessionEvent['type'], keyof typeof leaving>> = {
+  tick,
+  shutter: (s) => (s.phase === 'waiting' ? { ...s, phase: 'capturing' } : s),
+  captured,
+  // Try the same frame again, in the same mode; nothing is lost.
+  captureFailed: (s) => (s.phase === 'capturing' ? { ...s, ...beginShot(s.mode, s.countdownSeconds) } : s),
+  retake: (s, e) =>
+    s.phase === 'review' && hasFrame(s, e.frame)
+      ? { ...s, index: e.frame, retake: e.frame, ...beginShot(s.mode, s.countdownSeconds) }
+      : s,
+  picked,
+}
+
+type Handler = (s: Session, e: SessionEvent) => Session
+
 export function reduceSession(s: Session, e: SessionEvent): Session {
   if (s.phase === 'ended') return s
-
-  switch (e.type) {
-    case 'askQuit':
-      return { ...s, confirmingQuit: true }
-    case 'keepGoing':
-      return { ...s, confirmingQuit: false }
-    case 'quit':
-      return s.confirmingQuit ? { ...s, phase: 'ended', confirmingQuit: false } : s
-    case 'finish':
-      return s.phase === 'review' ? { ...s, phase: 'ended' } : s
-  }
+  const leave = (leaving as Partial<Record<string, Handler>>)[e.type]
+  if (leave) return leave(s, e)
 
   // The quit dialog pauses everything else.
   if (s.confirmingQuit) return s
 
-  switch (e.type) {
-    case 'tick':
-      if (s.phase === 'countdown') {
-        return s.remaining <= 1 ? { ...s, phase: 'capturing', remaining: 0 } : { ...s, remaining: s.remaining - 1 }
-      }
-      if (s.phase === 'showing') return s.remaining <= 1 ? afterShow(s) : { ...s, remaining: s.remaining - 1 }
-      return s
-    case 'shutter':
-      return s.phase === 'waiting' ? { ...s, phase: 'capturing' } : s
-    case 'captured': {
-      if (s.phase !== 'capturing') return s
-      const photos = s.photos.slice()
-      photos[s.index] = e.uri
-      return { ...s, photos, phase: 'showing', remaining: s.showSeconds }
-    }
-    case 'captureFailed':
-      // Try the same frame again, in the same mode; nothing is lost.
-      return s.phase === 'capturing' ? { ...s, ...beginShot(s.mode, s.countdownSeconds) } : s
-    case 'retake':
-      return s.phase === 'review' && e.frame >= 0 && e.frame < s.total
-        ? { ...s, index: e.frame, retake: e.frame, ...beginShot(s.mode, s.countdownSeconds) }
-        : s
-    case 'picked':
-      if (s.phase !== 'review' || e.frame < 0 || e.frame >= s.total) return s
-      return { ...s, index: e.frame, photos: s.photos.map((p, i) => (i === e.frame ? e.uri : p)) }
-    default:
-      return s
-  }
+  const shoot = (shooting as Partial<Record<string, Handler>>)[e.type]
+  return shoot ? shoot(s, e) : s
+}
+
+const hasFrame = (s: Session, frame: number) => frame >= 0 && frame < s.total
+
+function tick(s: Session): Session {
+  if (s.phase !== 'countdown' && s.phase !== 'showing') return s
+  if (s.remaining > 1) return { ...s, remaining: s.remaining - 1 }
+  return s.phase === 'countdown' ? { ...s, phase: 'capturing', remaining: 0 } : afterShow(s)
+}
+
+function captured(s: Session, e: { uri: string }): Session {
+  if (s.phase !== 'capturing') return s
+  const photos = s.photos.slice()
+  photos[s.index] = e.uri
+  return { ...s, photos, phase: 'showing', remaining: s.showSeconds }
+}
+
+function picked(s: Session, e: { frame: number; uri: string }): Session {
+  if (s.phase !== 'review' || !hasFrame(s, e.frame)) return s
+  return { ...s, index: e.frame, photos: s.photos.map((p, i) => (i === e.frame ? e.uri : p)) }
 }
 
 function afterShow(s: Session): Session {
