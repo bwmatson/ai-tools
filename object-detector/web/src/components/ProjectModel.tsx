@@ -23,6 +23,78 @@ const summary = (job: Job) => {
     .join(' · ')
 }
 
+function ProjectJobs({
+  projectId,
+  jobs,
+  worker,
+  onPromote,
+}: {
+  projectId: number
+  jobs: Job[]
+  worker: boolean
+  onPromote: (version: unknown) => void
+}) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-lg font-semibold">
+        Jobs{' '}
+        <a className="text-sm font-normal underline" href={withProject('#/jobs', projectId)}>
+          all jobs
+        </a>
+      </h2>
+      {!worker && (
+        <p role="alert" className="rounded bg-amber-100 p-2 dark:bg-amber-950">
+          Nothing is watching for jobs, so queued ones wait. Set up the timer on this
+          machine: <code>scripts/object-detector-ml.sh install-timer</code>
+        </p>
+      )}
+      {jobs.length === 0 && <p className="text-stone-500 dark:text-stone-400">None yet.</p>}
+      <ul className="max-h-64 space-y-1 overflow-auto">
+        {jobs.map((job) => (
+          <JobRow key={job.id} job={job}>
+            <span className="text-sm">{summary(job)}</span>
+            {typeof job.result?.version === 'string' && (
+              <button
+                className={`${button} ml-auto`}
+                onClick={() => onPromote(job.result?.version)}
+              >
+                Make champion
+              </button>
+            )}
+          </JobRow>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// How far each class is from having enough boxes to train on.
+function LabelledBoxes({ project }: { project: Project | undefined }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-lg font-semibold">Labelled boxes</h2>
+      <p className="text-stone-500 dark:text-stone-400">
+        Aim for at least {MINIMUM} boxes of each class (the mark), {GOOD} for good results. A
+        guide, not a limit. Only boxes on labelled photos count.
+      </p>
+      <ul className="space-y-2">
+        {project?.classes.map((name) => {
+          const count = project.class_boxes[name] ?? 0
+          return (
+            <li key={name} className="grid grid-cols-[6rem_1fr_19rem] items-center gap-3">
+              <span className="truncate">{name}</span>
+              <Progress boxes={count} className="h-3" />
+              <span className="text-sm">
+                {count} · {readiness(count).text}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 // Suggest boxes, train, tune and pick the champion; the worker on this machine does the work.
 export function ProjectModel({ projectId }: { projectId: number }) {
   const [project, setProject] = useState<Project>()
@@ -74,58 +146,9 @@ export function ProjectModel({ projectId }: { projectId: number }) {
       </p>
       {error && <p className="rounded bg-red-100 dark:bg-red-950 p-2 text-red-800 dark:text-red-200">{error}</p>}
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">
-          Jobs{' '}
-          <a className="text-sm font-normal underline" href={withProject('#/jobs', projectId)}>
-            all jobs
-          </a>
-        </h2>
-        {!worker && (
-          <p role="alert" className="rounded bg-amber-100 p-2 dark:bg-amber-950">
-            Nothing is watching for jobs, so queued ones wait. Set up the timer on this
-            machine: <code>scripts/object-detector-ml.sh install-timer</code>
-          </p>
-        )}
-        {jobs.length === 0 && <p className="text-stone-500 dark:text-stone-400">None yet.</p>}
-        <ul className="max-h-64 space-y-1 overflow-auto">
-          {jobs.map((job) => (
-            <JobRow key={job.id} job={job}>
-              <span className="text-sm">{summary(job)}</span>
-              {typeof job.result?.version === 'string' && (
-                <button
-                  className={`${button} ml-auto`}
-                  onClick={() => start('promote', { version: job.result?.version })}
-                >
-                  Make champion
-                </button>
-              )}
-            </JobRow>
-          ))}
-        </ul>
-      </section>
+      <ProjectJobs projectId={projectId} jobs={jobs} worker={worker} onPromote={(version) => start('promote', { version })} />
 
-      <section className="space-y-2">
-        <h2 className="text-lg font-semibold">Labelled boxes</h2>
-        <p className="text-stone-500 dark:text-stone-400">
-          Aim for at least {MINIMUM} boxes of each class (the mark), {GOOD} for good results. A
-          guide, not a limit. Only boxes on labelled photos count.
-        </p>
-        <ul className="space-y-2">
-          {project?.classes.map((name) => {
-            const count = project.class_boxes[name] ?? 0
-            return (
-              <li key={name} className="grid grid-cols-[6rem_1fr_19rem] items-center gap-3">
-                <span className="truncate">{name}</span>
-                <Progress boxes={count} className="h-3" />
-                <span className="text-sm">
-                  {count} · {readiness(count).text}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      <LabelledBoxes project={project} />
 
       {project && (
         <section className="space-y-2">

@@ -18,6 +18,66 @@ interface Props {
   scoreOf: (annotation: Rectangle) => string
 }
 
+// Where the bar goes beside its box, or null when the box is out of sight.
+function placeBar(annotator: Annotator, { x, y, w, h }: Rectangle['target']['selector']['geometry']) {
+  const viewport = annotator.viewer.viewport
+  const at = (px: number, py: number) =>
+    viewport.imageToViewerElementCoordinates(new OpenSeadragon.Point(px, py))
+  const corner = at(x + w, y)
+  const bottom = at(x + w, y + h)
+  const size = annotator.viewer.viewport.getContainerSize()
+  // Out of sight with its box.
+  if (corner.x < 0 || at(x, y).x > size.x || bottom.y < 0 || corner.y > size.y) return null
+  // Under the box when there is no room over it.
+  const top = corner.y >= ABOVE ? corner.y - ABOVE : Math.min(bottom.y + 10, size.y - ABOVE)
+  const right = Math.max(size.x - corner.x, 0)
+  return { top: Math.max(top, 0), right: Math.min(right, size.x - 150) }
+}
+
+// The selected box's class, or the list to pick another from.
+function BoxClass({
+  box,
+  editing,
+  classes,
+  score,
+  onPick,
+  onDone,
+}: {
+  box: Rectangle
+  editing: boolean
+  classes: string[]
+  score: string
+  onPick: (name: string) => void
+  onDone: () => void
+}) {
+  if (!editing)
+    return (
+      <span className="px-1">
+        {classOf(box)}
+        {isSuggested(box) && '?'}
+        <span className="text-xs text-stone-500 dark:text-stone-400">{score}</span>
+      </span>
+    )
+  return (
+    <select
+      autoFocus
+      aria-label="Class of the selected box"
+      className="h-7 rounded bg-white dark:bg-stone-800"
+      value={classOf(box)}
+      onChange={(e) => {
+        onPick(e.target.value)
+        onDone()
+      }}
+      onBlur={onDone}
+      onKeyDown={(e) => e.key === 'Escape' && onDone()}
+    >
+      {classes.map((name) => (
+        <option key={name}>{name}</option>
+      ))}
+    </select>
+  )
+}
+
 // Accept, change and delete beside the selected box. It lies over the viewer
 // and not in it, so that pressing it draws nothing.
 export function BoxBar({ classes, controls, scoreOf }: Props) {
@@ -45,50 +105,24 @@ export function BoxBar({ classes, controls, scoreOf }: Props) {
     id && (annotator?.getAnnotations() as unknown as Rectangle[]).find((a) => a.id === id)
   if (!annotator || !found || !annotator.viewer.world.getItemCount()) return null
 
-  const { x, y, w, h } = found.target.selector.geometry
-  const viewport = annotator.viewer.viewport
-  const at = (px: number, py: number) =>
-    viewport.imageToViewerElementCoordinates(new OpenSeadragon.Point(px, py))
-  const corner = at(x + w, y)
-  const bottom = at(x + w, y + h)
-  const size = annotator.viewer.viewport.getContainerSize()
-  // Out of sight with its box.
-  if (corner.x < 0 || at(x, y).x > size.x || bottom.y < 0 || corner.y > size.y) return null
-  // Under the box when there is no room over it.
-  const top = corner.y >= ABOVE ? corner.y - ABOVE : Math.min(bottom.y + 10, size.y - ABOVE)
-  const right = Math.max(size.x - corner.x, 0)
+  const place = placeBar(annotator, found.target.selector.geometry)
+  if (!place) return null
 
   return (
     <div
       role="toolbar"
       aria-label="Selected box"
       className="absolute flex items-center gap-1 rounded border border-stone-300 bg-white p-0.5 text-sm shadow dark:border-stone-600 dark:bg-stone-800"
-      style={{ top: Math.max(top, 0), right: Math.min(right, size.x - 150) }}
+      style={place}
     >
-      {editing === id ? (
-        <select
-          autoFocus
-          aria-label="Class of the selected box"
-          className="h-7 rounded bg-white dark:bg-stone-800"
-          value={classOf(found)}
-          onChange={(e) => {
-            controls.current?.setClass(found.id, e.target.value)
-            setEditing(undefined)
-          }}
-          onBlur={() => setEditing(undefined)}
-          onKeyDown={(e) => e.key === 'Escape' && setEditing(undefined)}
-        >
-          {classes.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      ) : (
-        <span className="px-1">
-          {classOf(found)}
-          {isSuggested(found) && '?'}
-          <span className="text-xs text-stone-500 dark:text-stone-400">{scoreOf(found)}</span>
-        </span>
-      )}
+      <BoxClass
+        box={found}
+        editing={editing === id}
+        classes={classes}
+        score={editing === id ? '' : scoreOf(found)}
+        onPick={(name) => controls.current?.setClass(found.id, name)}
+        onDone={() => setEditing(undefined)}
+      />
       {isSuggested(found) && (
         <button
           className={icon}

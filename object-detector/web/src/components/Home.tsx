@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, RequestError, type LabelSummary, type Listing, type Place, type Project } from '../api.ts'
 import { LabelPicker } from './LabelPicker.tsx'
 import { SaveToBoxes, somewhere } from './SaveTo.tsx'
-
-const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
-const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
-const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-2 py-1'
+import { button, input, primary } from '../styles.ts'
 
 export function Home() {
   const [projects, setProjects] = useState<Project[]>([])
@@ -77,94 +74,15 @@ export function Home() {
     }
   }
 
-  const parts = path ? path.split('/') : []
-
   return (
     <main className="mx-auto max-w-3xl space-y-8 p-6">
-      {error && (
-        <p className="rounded bg-red-100 dark:bg-red-950 p-2 text-red-800 dark:text-red-200">
-          {error.message}
-          {error instanceof RequestError && error.project && (
-            <>
-              .{' '}
-              <a className="underline" href={`#/project/${error.project}/0`}>
-                Open that project
-              </a>
-            </>
-          )}
-        </p>
-      )}
+      {error && <Failure error={error} />}
 
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">Projects</h2>
-        {projects.length === 0 && <p className="text-stone-500 dark:text-stone-400">None yet.</p>}
-        <ul className="space-y-1">
-          {projects.map((p) => (
-            <li key={p.id} className="flex items-center gap-3">
-              <a className="font-medium underline" href={`#/project/${p.id}/0`}>
-                {p.name}
-              </a>
-              <span className="text-stone-500 dark:text-stone-400">
-                {p.done} of {p.images} labelled
-                {p.drafts > 0 && `, ${p.drafts} in draft`}
-              </span>
-              <a className="ml-auto underline" href={`#/models?project=${p.id}`}>
-                Models
-              </a>
-              <span className="text-stone-500 dark:text-stone-400">Export</span>
-              <a className="underline" href={api.datasetUrl(p.id, 'coco')}>
-                COCO
-              </a>
-              <a className="underline" href={api.datasetUrl(p.id, 'yolo')}>
-                YOLO
-              </a>
-              <button
-                className={button}
-                onClick={() => {
-                  if (confirm(`Delete "${p.name}" and its boxes? Photos and saved files are kept.`))
-                    api.remove(p.id).then(refresh, setError)
-                }}
-              >
-                Delete
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Projects projects={projects} onRemove={(id) => api.remove(id).then(refresh, setError)} />
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">New project</h2>
-        <div>
-          <h3 className="font-medium">1. Choose a folder</h3>
-          <p className="mb-1">
-            Selected:{' '}
-            <button className="underline" onClick={() => setPath('')}>
-              drives
-            </button>
-            {parts.map((part, i) => (
-              <span key={parts.slice(0, i + 1).join('/')}>
-                {' / '}
-                <button className="underline" onClick={() => setPath(parts.slice(0, i + 1).join('/'))}>
-                  {part}
-                </button>
-              </span>
-            ))}
-            {listing && path && (
-              <span className="text-stone-500 dark:text-stone-400"> ({listing.images} images here)</span>
-            )}
-          </p>
-          <div className="flex max-h-40 flex-wrap gap-2 overflow-auto">
-            {listing?.folders.map((folder) => (
-              <button
-                key={folder}
-                className={button}
-                onClick={() => setPath(path ? `${path}/${folder}` : folder)}
-              >
-                📁 {folder}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Folders path={path} listing={listing} onPath={setPath} />
 
         <p className="text-stone-500 dark:text-stone-400">
           The project gets every photo in it, subfolders included. While labelling you can work through
@@ -172,21 +90,17 @@ export function Home() {
         </p>
 
         <h3 className="font-medium">2. Name the project and its classes</h3>
-        {!reading && (
-          <button className={button} disabled={!path} onClick={() => setReading(true)}>
-            Choose classes from the labels in this folder
-          </button>
-        )}
-        {reading && !summary && !error && <p>Reading label files…</p>}
-        {summary && (
-          <LabelPicker
-            summary={summary}
-            sources={sources}
-            onSources={setSources}
-            labels={classList}
-            onLabels={(chosen) => setClasses(chosen.join(', '))}
-          />
-        )}
+        <Labels
+          path={path}
+          reading={reading}
+          onRead={() => setReading(true)}
+          summary={summary}
+          failed={!!error}
+          sources={sources}
+          onSources={setSources}
+          labels={classList}
+          onLabels={(chosen) => setClasses(chosen.join(', '))}
+        />
         <div className="flex flex-wrap gap-2">
           <input
             className={input}
@@ -213,5 +127,137 @@ export function Home() {
         </button>
       </section>
     </main>
+  )
+}
+
+// What went wrong, with the way to the project in the way when there is one.
+function Failure({ error }: { error: Error }) {
+  return (
+    <p className="rounded bg-red-100 dark:bg-red-950 p-2 text-red-800 dark:text-red-200">
+      {error.message}
+      {error instanceof RequestError && error.project && (
+        <>
+          .{' '}
+          <a className="underline" href={`#/project/${error.project}/0`}>
+            Open that project
+          </a>
+        </>
+      )}
+    </p>
+  )
+}
+
+function Projects({ projects, onRemove }: { projects: Project[]; onRemove: (id: number) => void }) {
+  return (
+    <section>
+      <h2 className="mb-2 text-lg font-semibold">Projects</h2>
+      {projects.length === 0 && <p className="text-stone-500 dark:text-stone-400">None yet.</p>}
+      <ul className="space-y-1">
+        {projects.map((p) => (
+          <li key={p.id} className="flex items-center gap-3">
+            <a className="font-medium underline" href={`#/project/${p.id}/0`}>
+              {p.name}
+            </a>
+            <span className="text-stone-500 dark:text-stone-400">
+              {p.done} of {p.images} labelled
+              {p.drafts > 0 && `, ${p.drafts} in draft`}
+            </span>
+            <a className="ml-auto underline" href={`#/models?project=${p.id}`}>
+              Models
+            </a>
+            <span className="text-stone-500 dark:text-stone-400">Export</span>
+            <a className="underline" href={api.datasetUrl(p.id, 'coco')}>
+              COCO
+            </a>
+            <a className="underline" href={api.datasetUrl(p.id, 'yolo')}>
+              YOLO
+            </a>
+            <button
+              className={button}
+              onClick={() => {
+                if (confirm(`Delete "${p.name}" and its boxes? Photos and saved files are kept.`))
+                  onRemove(p.id)
+              }}
+            >
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// Step 1: down the drives to the folder of photos.
+function Folders({
+  path,
+  listing,
+  onPath,
+}: {
+  path: string
+  listing: Listing | undefined
+  onPath: (path: string) => void
+}) {
+  const parts = path ? path.split('/') : []
+  return (
+    <div>
+      <h3 className="font-medium">1. Choose a folder</h3>
+      <p className="mb-1">
+        Selected:{' '}
+        <button className="underline" onClick={() => onPath('')}>
+          drives
+        </button>
+        {parts.map((part, i) => (
+          <span key={parts.slice(0, i + 1).join('/')}>
+            {' / '}
+            <button className="underline" onClick={() => onPath(parts.slice(0, i + 1).join('/'))}>
+              {part}
+            </button>
+          </span>
+        ))}
+        {listing && path && (
+          <span className="text-stone-500 dark:text-stone-400"> ({listing.images} images here)</span>
+        )}
+      </p>
+      <div className="flex max-h-40 flex-wrap gap-2 overflow-auto">
+        {listing?.folders.map((folder) => (
+          <button
+            key={folder}
+            className={button}
+            onClick={() => onPath(path ? `${path}/${folder}` : folder)}
+          >
+            📁 {folder}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// Classes picked from the labels the folder's photos already have.
+function Labels({
+  path,
+  reading,
+  onRead,
+  summary,
+  failed,
+  ...picker
+}: Omit<Parameters<typeof LabelPicker>[0], 'summary'> & {
+  path: string
+  reading: boolean
+  onRead: () => void
+  summary: LabelSummary | undefined
+  failed: boolean
+}) {
+  return (
+    <>
+      {!reading && (
+        <button className={button} disabled={!path} onClick={onRead}>
+          Choose classes from the labels in this folder
+        </button>
+      )}
+      {reading && !summary && !failed && <p>Reading label files…</p>}
+      {summary && <LabelPicker summary={summary} {...picker} />}
+    </>
   )
 }
