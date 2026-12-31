@@ -18,5 +18,5 @@ local_shared=(--with-editable "$SHARED_PACKAGES_DIR/shared")
 uv run --package ai-tools-shared --isolated pytest shared
 uv run --package asr-svc --isolated "${local_shared[@]}" pytest asr-svc
 uv run --package object-detector --isolated "${local_shared[@]}" pytest object-detector
-uv run --no-project --isolated --with pytest --with pyyaml \
+uv run --frozen --isolated --only-group repo-tests \
   --with-editable "$SHARED_PACKAGES_DIR/shared-testing" pytest tests

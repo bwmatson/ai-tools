@@ -9,6 +9,9 @@ dependencies = []
 members = ["shared", "asr-svc", "object-detector"]
 
 [dependency-groups]
+# All the repo-level tests (tests/) need, without the workspace:
+# `uv run --isolated --only-group repo-tests pytest tests` (CI and `poe test`).
+repo-tests = ["pytest>=8.0.0", "pyyaml", "shared-testing"]
 dev = [
     "pre-commit>=4.6.2",
     "poethepoet>=0.30.0",
@@ -35,8 +38,10 @@ asr-svc = { workspace = true }
 object-detector = { workspace = true }
 # Utilities shared across repositories (auth, logging, OTel): NOT a member of
 # this workspace — a pinned git dependency on the public bwmatson/shared-packages.
-# To pick up a change: bump `rev` to the new commit SHA and run `uv lock`.
+# To pick up a change: bump `rev` to the new commit SHA in both entries below (one
+# repository, two packages: the only places the SHA is written) and run `uv lock`.
 shared = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared", rev = "903649559341591438ba9f0dfcc706b33829dae9" }
+shared-testing = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared-testing", rev = "903649559341591438ba9f0dfcc706b33829dae9" }
 
 [tool.uv]
 package = false
@@ -102,7 +107,7 @@ sequence = [
     # photo-booth is its own npm project (Expo pins its own React), not a workspace.
     { cmd = "npm --prefix photo-booth test" },
     # Repo-level checks (the compose files' merged config) — no member code.
-    { cmd = 'uv run --no-project --isolated --with pytest --with pyyaml --with "shared-testing @ git+https://github.com/bwmatson/shared-packages.git@903649559341591438ba9f0dfcc706b33829dae9#subdirectory=shared-testing" pytest tests' },
+    { cmd = "uv run --frozen --isolated --only-group repo-tests pytest tests" },
 ]
 
 # Runs photo-studio for development on http://localhost:7710. It is a static

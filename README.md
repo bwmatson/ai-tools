@@ -8,11 +8,9 @@ README ([asr-svc](asr-svc/README.md), [object-detector](object-detector/README.m
 
 `shared` and `shared-testing` come from
 [shared-packages](https://github.com/bwmatson/shared-packages) at a pinned commit.
-To move the pin, change the SHA in all of these, then run `uv lock`:
-
-- `pyproject.toml`: `[tool.uv.sources] shared`;
-- `pyproject.toml`: the `shared-testing` URL in the `test` poe task;
-- `.github/workflows/ci.yml`: the `shared-testing` URL in the `dev-stack-config` job.
+To move the pin, change `rev` in `[tool.uv.sources]` in `pyproject.toml` (the
+`shared` and `shared-testing` entries, side by side) and run `uv lock`. CI, the
+poe tasks and the scripts read it from there.
 
 To work against a local checkout without pushing it
 (`SHARED_PACKAGES_DIR`, default `../shared-packages`):

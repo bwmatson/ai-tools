@@ -121,6 +121,11 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "yamllint" },
 ]
+repo-tests = [
+    { name = "pytest" },
+    { name = "pyyaml" },
+    { name = "shared-testing" },
+]
 
 [package.metadata]
 
@@ -135,6 +140,11 @@ dev = [
     { name = "pytest", specifier = ">=8.0.0" },
     { name = "pytest-asyncio", specifier = ">=0.24.0" },
     { name = "yamllint", specifier = ">=1.38.0" },
+]
+repo-tests = [
+    { name = "pytest", specifier = ">=8.0.0" },
+    { name = "pyyaml" },
+    { name = "shared-testing", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=903649559341591438ba9f0dfcc706b33829dae9" },
 ]
 
 [[package]]
@@ -5052,6 +5062,11 @@ logging = [
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-sdk" },
 ]
+
+[[package]]
+name = "shared-testing"
+version = "0.1.0"
+source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=903649559341591438ba9f0dfcc706b33829dae9#903649559341591438ba9f0dfcc706b33829dae9" }
 
 [[package]]
 name = "shellingham"
