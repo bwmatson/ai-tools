@@ -30,6 +30,44 @@ export interface Shot {
   height: number
 }
 
+/** Photographs the live preview where it sits on the screen. */
+async function shootScreen(view: Measurable | null): Promise<Shot> {
+  if (!view) throw new Error('no camera view to photograph')
+  await new Promise((r) => setTimeout(r, CLEAR_MS))
+  const region = await new Promise<{ x: number; y: number; width: number; height: number }>((resolve) =>
+    view.measureInWindow((x, y, width, height) => {
+      const px = PixelRatio.get()
+      resolve({ x: x * px, y: y * px, width: width * px, height: height * px })
+    }),
+  )
+  const file = new File(Paths.cache, `grab-${Date.now()}.jpg`)
+  const size = await withTimeout(grab(region, file.uri, 90), CAPTURE_TIMEOUT_MS)
+  if (!size) throw new Error('no picture')
+  return { uri: file.uri, ...size }
+}
+
+/** Takes one of the camera's raw frames; `pause` stops the preview meanwhile. */
+async function shootRaw(choice: RefObject<PictureChoice | undefined>, facing: string, pause: (paused: boolean) => void): Promise<Shot> {
+  const file = new File(Paths.cache, `raw-${Date.now()}.jpg`)
+  pause(true)
+  try {
+    // A moment for the preview to let go of the camera.
+    await new Promise((r) => setTimeout(r, RELEASE_MS))
+    const size = await withTimeout(captureRaw(facing === 'front' ? 'front' : 'back', choice.current!.size, file.uri, facing === 'front'), CAPTURE_TIMEOUT_MS)
+    if (!size) throw new Error('no picture')
+    return { uri: file.uri, ...size }
+  } finally {
+    pause(false)
+  }
+}
+
+/** The camera's own still. */
+async function shootStill(camera: CameraView | null): Promise<Shot> {
+  const shot = await withTimeout(camera?.takePictureAsync({ quality: 0.9 }), CAPTURE_TIMEOUT_MS)
+  if (!shot) throw new Error('no picture')
+  return { uri: shot.uri, width: shot.width, height: shot.height }
+}
+
 /**
  * Takes the pictures, and finds out how this camera can take them.
  *
@@ -105,37 +143,9 @@ export function useCameraPlan(camera: RefObject<CameraView | null>, area: RefObj
 
   /** One picture the way the current choice takes it. */
   const shoot = useCallback(async (): Promise<Shot> => {
-    if (choiceRef.current?.screen) {
-      const view = area.current
-      if (!view) throw new Error('no camera view to photograph')
-      await new Promise((r) => setTimeout(r, CLEAR_MS))
-      const region = await new Promise<{ x: number; y: number; width: number; height: number }>((resolve) =>
-        view.measureInWindow((x, y, width, height) => {
-          const px = PixelRatio.get()
-          resolve({ x: x * px, y: y * px, width: width * px, height: height * px })
-        }),
-      )
-      const file = new File(Paths.cache, `grab-${Date.now()}.jpg`)
-      const size = await withTimeout(grab(region, file.uri, 90), CAPTURE_TIMEOUT_MS)
-      if (!size) throw new Error('no picture')
-      return { uri: file.uri, ...size }
-    }
-    if (choiceRef.current?.raw) {
-      const file = new File(Paths.cache, `raw-${Date.now()}.jpg`)
-      setPaused(true)
-      try {
-        // A moment for the preview to let go of the camera.
-        await new Promise((r) => setTimeout(r, RELEASE_MS))
-        const size = await withTimeout(captureRaw(facing === 'front' ? 'front' : 'back', choiceRef.current.size, file.uri, facing === 'front'), CAPTURE_TIMEOUT_MS)
-        if (!size) throw new Error('no picture')
-        return { uri: file.uri, ...size }
-      } finally {
-        setPaused(false)
-      }
-    }
-    const shot = await withTimeout(camera.current?.takePictureAsync({ quality: 0.9 }), CAPTURE_TIMEOUT_MS)
-    if (!shot) throw new Error('no picture')
-    return { uri: shot.uri, width: shot.width, height: shot.height }
+    if (choiceRef.current?.screen) return shootScreen(area.current)
+    if (choiceRef.current?.raw) return shootRaw(choiceRef, facing, setPaused)
+    return shootStill(camera.current)
   }, [camera, area, facing])
 
   // The silent test: one picture at the current choice, discarded.

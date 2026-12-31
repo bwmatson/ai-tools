@@ -19,6 +19,60 @@ const touchesOf = (e: GestureResponderEvent): Touch[] => e.nativeEvent.touches.m
 const dist = (a: Touch, b: Touch) => Math.hypot(a.x - b.x, a.y - b.y)
 const mid = (a: Touch, b: Touch): Touch => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
+/** The touch under way, kept between the responder's events. */
+interface Gesture {
+  mode: Mode
+  frameId: string | null
+  start: Touch
+  last: Touch
+  /** The fingers' distance and the photo's zoom when the pinch began. */
+  pinch0: number
+  zoom0: number
+  timer: ReturnType<typeof setTimeout> | undefined
+}
+
+interface Live {
+  review: ReviewState
+  dispatch: (a: ReviewAction) => void
+  /** Screen dp per template pixel. */
+  scale: number
+}
+
+type Lifted = { photoId: string; at: Touch; over: string | null } | null
+
+/** Two fingers: zoom about their midpoint, and pan as it moves. */
+function pinch(s: Gesture, a: Touch, b: Touch, { review, dispatch, scale }: Live, setLifted: (l: Lifted) => void) {
+  clearTimeout(s.timer)
+  if (s.mode !== 'pinch') {
+    // Pinch starts from the photo's current zoom, with its own distance as the baseline.
+    s.mode = 'pinch'
+    s.pinch0 = dist(a, b) || 1
+    s.zoom0 = review.frames.find((f) => f.id === s.frameId)?.zoom ?? 1
+    s.last = mid(a, b)
+    setLifted(null)
+    return
+  }
+  const frame = review.frames.find((f) => f.id === s.frameId)
+  const c = mid(a, b)
+  if (frame) {
+    const origin = { x: frame.x * review.tpl.w, y: frame.y * review.tpl.h }
+    dispatch({ type: 'zoom', id: frame.id, zoom: (s.zoom0 * dist(a, b)) / s.pinch0, cx: c.x / scale - origin.x, cy: c.y / scale - origin.y })
+    dispatch({ type: 'pan', id: frame.id, dx: (c.x - s.last.x) / scale, dy: (c.y - s.last.y) / scale })
+  }
+  s.last = c
+}
+
+/** One finger: past the slop it pans; a lifted photo follows it. */
+function drag(s: Gesture, frameId: string, p: Touch, { review, dispatch, scale }: Live, move: (at: Touch, over: string | null) => void) {
+  if (s.mode === 'pending' && Math.hypot(p.x - s.start.x, p.y - s.start.y) > MOVE_SLOP) {
+    clearTimeout(s.timer)
+    s.mode = 'pan'
+  }
+  if (s.mode === 'pan') dispatch({ type: 'pan', id: frameId, dx: (p.x - s.last.x) / scale, dy: (p.y - s.last.y) / scale })
+  if (s.mode === 'lift') move(p, frameAt(review, p.x / scale, p.y / scale)?.id ?? null)
+  s.last = p
+}
+
 /**
  * The template with the guests' photos in its frames. One finger pans the
  * photo, two fingers pinch it, and holding a photo lifts it so it can be
@@ -43,21 +97,21 @@ export function FrameView({
 }) {
   const scale = width / review.tpl.w
   const height = review.tpl.h * scale
-  const [lifted, setLifted] = useState<{ photoId: string; at: Touch; over: string | null } | null>(null)
+  const [lifted, setLifted] = useState<Lifted>(null)
 
   // The responder is made once, so it reads the latest props through a ref.
   const live = useRef({ review, dispatch, scale, onTap })
   useLayoutEffect(() => {
     live.current = { review, dispatch, scale, onTap }
   })
-  const g = useRef({
-    mode: 'idle' as Mode,
-    frameId: null as string | null,
-    start: { x: 0, y: 0 } as Touch,
-    last: { x: 0, y: 0 } as Touch,
+  const g = useRef<Gesture>({
+    mode: 'idle',
+    frameId: null,
+    start: { x: 0, y: 0 },
+    last: { x: 0, y: 0 },
     pinch0: 0,
     zoom0: 1,
-    timer: undefined as ReturnType<typeof setTimeout> | undefined,
+    timer: undefined,
   })
 
   // The refs are read only inside the touch handlers below, never while rendering.
@@ -103,44 +157,9 @@ export function FrameView({
       onPanResponderMove: (e) => {
         const s = g.current
         const ts = touchesOf(e)
-        const { review, dispatch, scale } = live.current
         if (!s.frameId) return
-
-        if (ts.length >= 2) {
-          const [a, b] = [ts[0]!, ts[1]!]
-          clearTimeout(s.timer)
-          if (s.mode !== 'pinch') {
-            // Pinch starts from the photo's current zoom, with its own distance as the baseline.
-            s.mode = 'pinch'
-            s.pinch0 = dist(a, b) || 1
-            s.zoom0 = review.frames.find((f) => f.id === s.frameId)?.zoom ?? 1
-            s.last = mid(a, b)
-            setLifted(null)
-            return
-          }
-          const frame = review.frames.find((f) => f.id === s.frameId)
-          const c = mid(a, b)
-          if (frame) {
-            const origin = { x: frame.x * review.tpl.w, y: frame.y * review.tpl.h }
-            dispatch({ type: 'zoom', id: frame.id, zoom: (s.zoom0 * dist(a, b)) / s.pinch0, cx: c.x / scale - origin.x, cy: c.y / scale - origin.y })
-            dispatch({ type: 'pan', id: frame.id, dx: (c.x - s.last.x) / scale, dy: (c.y - s.last.y) / scale })
-          }
-          s.last = c
-          return
-        }
-
-        const p = ts[0]!
-        if (s.mode === 'pending' && Math.hypot(p.x - s.start.x, p.y - s.start.y) > MOVE_SLOP) {
-          clearTimeout(s.timer)
-          s.mode = 'pan'
-        }
-        if (s.mode === 'pan') dispatch({ type: 'pan', id: s.frameId, dx: (p.x - s.last.x) / scale, dy: (p.y - s.last.y) / scale })
-        if (s.mode === 'lift') {
-          const t = { x: p.x / scale, y: p.y / scale }
-          const over = frameAt(review, t.x, t.y)?.id ?? null
-          setLifted((l) => (l ? { ...l, at: p, over } : l))
-        }
-        s.last = p
+        if (ts.length >= 2) return pinch(s, ts[0]!, ts[1]!, live.current, setLifted)
+        drag(s, s.frameId, ts[0]!, live.current, (at, over) => setLifted((l) => (l ? { ...l, at, over } : l)))
       },
       onPanResponderRelease: finish,
       onPanResponderTerminate: finish,

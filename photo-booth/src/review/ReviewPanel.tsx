@@ -9,6 +9,148 @@ import type { ReviewAction, ReviewState } from './state.ts'
 
 const QUICK = ['@gmail.com', '@yahoo.com', '.com']
 
+type Kiosk = ReturnType<typeof useKiosk>
+
+/** The two places a guest's own photo can come from. */
+function SourceChoice({ k, onChoose, onCancel }: { k: Kiosk; onChoose: (source: PhotoSource) => void; onCancel: () => void }) {
+  return (
+    <View className="flex-row mt-2" style={{ gap: 12 }}>
+      {([['photos', 'From Photos'], ['files', 'From files / Drive']] as const).map(([source, label]) => (
+        <Pressable
+          key={source}
+          accessibilityRole="button"
+          onPress={() => onChoose(source)}
+          className="rounded-xl bg-accent px-5 items-center justify-center"
+          style={{ minHeight: k.target }}
+        >
+          <Text className="text-white font-semibold" style={{ fontSize: k.text }}>{label}</Text>
+        </Pressable>
+      ))}
+      <Pressable accessibilityRole="button" onPress={onCancel} className="rounded-xl bg-panel border border-line px-5 items-center justify-center" style={{ minHeight: k.target }}>
+        <Text className="text-ink" style={{ fontSize: k.text }}>Cancel</Text>
+      </Pressable>
+    </View>
+  )
+}
+
+/** One of the things to do with the selected frame. */
+function Tool({
+  k,
+  label,
+  disabled,
+  onPress,
+  className = 'rounded-xl bg-panel border border-line px-5 items-center justify-center',
+}: {
+  k: Kiosk
+  label: string
+  disabled: boolean
+  onPress: () => void
+  className?: string
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      className={className}
+      style={{ minHeight: k.target }}
+    >
+      <Text className="text-ink" style={{ fontSize: k.text }}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/** What can be done with the selected frame; nothing without one. */
+function FrameTools({
+  k,
+  selected,
+  selectedEmpty,
+  count,
+  swapping,
+  onSelect,
+  onRetake,
+  onSwap,
+  onFit,
+}: {
+  k: Kiosk
+  /** The selected frame's index, or -1. */
+  selected: number
+  selectedEmpty: boolean
+  count: number
+  swapping: boolean
+  onSelect: () => void
+  onRetake: () => void
+  onSwap: () => void
+  onFit: () => void
+}) {
+  const none = selected < 0
+  return (
+    <View className="flex-row mt-2" style={{ gap: 12 }}>
+      <Tool k={k} label="＋ Select" disabled={none} onPress={onSelect} />
+      <Tool k={k} label={selectedEmpty ? '📷 Take photo' : '↺ Retake'} disabled={none} onPress={onRetake} />
+      <Tool
+        k={k}
+        label={swapping ? 'Tap a photo…' : '⇄ Swap'}
+        disabled={none || count < 2}
+        onPress={onSwap}
+        className={`rounded-xl border px-5 items-center justify-center ${swapping ? 'bg-accent border-accent' : 'bg-panel border-line'}`}
+      />
+      <Tool k={k} label="Fit" disabled={none || selectedEmpty} onPress={onFit} />
+    </View>
+  )
+}
+
+function SendButton({ k, disabled, sending, onPress }: { k: Kiosk; disabled: boolean; sending: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      className={`rounded-2xl bg-accent items-center justify-center w-full mt-2 ${disabled ? 'opacity-40' : ''}`}
+      style={{ height: k.primary }}
+    >
+      <Text className="text-white font-bold" style={{ fontSize: k.title }}>{sending ? 'SENDING…' : 'SEND'}</Text>
+    </Pressable>
+  )
+}
+
+/** A few endings of an address, to save typing on a touch screen. */
+function EmailEntry({ k, email, onEmail }: { k: Kiosk; email: string; onEmail: (v: string) => void }) {
+  return (
+    <>
+      <TextInput
+        value={email}
+        onChangeText={onEmail}
+        placeholder="Email to send to"
+        placeholderTextColor="#5b6374"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        className="w-full rounded-xl bg-panel border border-line px-4 text-ink mt-2"
+        style={{ minHeight: k.target, fontSize: k.text }}
+      />
+      <View className="flex-row justify-center mt-1" style={{ gap: 8 }}>
+        {QUICK.map((q) => (
+          <Pressable
+            key={q}
+            onPress={() => onEmail(email.trim() + q)}
+            className="rounded-lg bg-panel border border-line px-3 items-center justify-center"
+            style={{ minHeight: k.target * 0.8 }}
+          >
+            <Text className="text-accent" style={{ fontSize: k.text * 0.8 }}>{q}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </>
+  )
+}
+
+/** What to do now: fill the empty frames (manual select), or how to adjust. */
+function hint(mode: CaptureMode, empty: number, total: number) {
+  if (mode !== 'select' || empty <= 0) return 'Drag to move · pinch to zoom · hold and drag, or Swap, to trade photos'
+  return `${empty} of ${total} frame${empty === 1 ? '' : 's'} still need a photo`
+}
+
 /**
  * Review (guests): the photos in the template, to adjust, swap, retake or
  * replace with one from Photos or Drive/files, and the address to send to.
@@ -71,104 +213,34 @@ export function ReviewPanel({
       </View>
 
       {choosing ? (
-        <View className="flex-row mt-2" style={{ gap: 12 }}>
-          {([['photos', 'From Photos'], ['files', 'From files / Drive']] as const).map(([source, label]) => (
-            <Pressable
-              key={source}
-              accessibilityRole="button"
-              onPress={() => {
-                setChoosing(false)
-                onSelect(selected, source)
-              }}
-              className="rounded-xl bg-accent px-5 items-center justify-center"
-              style={{ minHeight: k.target }}
-            >
-              <Text className="text-white font-semibold" style={{ fontSize: k.text }}>{label}</Text>
-            </Pressable>
-          ))}
-          <Pressable accessibilityRole="button" onPress={() => setChoosing(false)} className="rounded-xl bg-panel border border-line px-5 items-center justify-center" style={{ minHeight: k.target }}>
-            <Text className="text-ink" style={{ fontSize: k.text }}>Cancel</Text>
-          </Pressable>
-        </View>
+        <SourceChoice
+          k={k}
+          onChoose={(source) => {
+            setChoosing(false)
+            onSelect(selected, source)
+          }}
+          onCancel={() => setChoosing(false)}
+        />
       ) : (
-      <View className="flex-row mt-2" style={{ gap: 12 }}>
-        <Pressable
-          accessibilityRole="button"
-          disabled={selected < 0}
-          onPress={() => setChoosing(true)}
-          className="rounded-xl bg-panel border border-line px-5 items-center justify-center"
-          style={{ minHeight: k.target }}
-        >
-          <Text className="text-ink" style={{ fontSize: k.text }}>＋ Select</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={selected < 0}
-          onPress={() => onRetake(selected)}
-          className="rounded-xl bg-panel border border-line px-5 items-center justify-center"
-          style={{ minHeight: k.target }}
-        >
-          <Text className="text-ink" style={{ fontSize: k.text }}>{selectedEmpty ? '📷 Take photo' : '↺ Retake'}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={selected < 0 || review.frames.length < 2}
-          onPress={() => setSwapFrom(swapFrom ? null : review.selectedId)}
-          className={`rounded-xl border px-5 items-center justify-center ${swapFrom ? 'bg-accent border-accent' : 'bg-panel border-line'}`}
-          style={{ minHeight: k.target }}
-        >
-          <Text className="text-ink" style={{ fontSize: k.text }}>{swapFrom ? 'Tap a photo…' : '⇄ Swap'}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={selected < 0 || selectedEmpty}
-          onPress={() => dispatch({ type: 'fit', id: review.selectedId! })}
-          className="rounded-xl bg-panel border border-line px-5 items-center justify-center"
-          style={{ minHeight: k.target }}
-        >
-          <Text className="text-ink" style={{ fontSize: k.text }}>Fit</Text>
-        </Pressable>
-      </View>
+        <FrameTools
+          k={k}
+          selected={selected}
+          selectedEmpty={selectedEmpty}
+          count={review.frames.length}
+          swapping={!!swapFrom}
+          onSelect={() => setChoosing(true)}
+          onRetake={() => onRetake(selected)}
+          onSwap={() => setSwapFrom(swapFrom ? null : review.selectedId)}
+          onFit={() => dispatch({ type: 'fit', id: review.selectedId! })}
+        />
       )}
       <Text className="text-muted text-center mt-1" style={{ fontSize: k.text * 0.7 }}>
-        {mode === 'select' && empty > 0
-          ? `${empty} of ${review.frames.length} frame${empty === 1 ? '' : 's'} still need a photo`
-          : 'Drag to move · pinch to zoom · hold and drag, or Swap, to trade photos'}
+        {hint(mode, empty, review.frames.length)}
       </Text>
 
-      <TextInput
-        value={email}
-        onChangeText={onEmail}
-        placeholder="Email to send to"
-        placeholderTextColor="#5b6374"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        className="w-full rounded-xl bg-panel border border-line px-4 text-ink mt-2"
-        style={{ minHeight: k.target, fontSize: k.text }}
-      />
-      <View className="flex-row justify-center mt-1" style={{ gap: 8 }}>
-        {QUICK.map((q) => (
-          <Pressable
-            key={q}
-            onPress={() => onEmail(email.trim() + q)}
-            className="rounded-lg bg-panel border border-line px-3 items-center justify-center"
-            style={{ minHeight: k.target * 0.8 }}
-          >
-            <Text className="text-accent" style={{ fontSize: k.text * 0.8 }}>{q}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <EmailEntry k={k} email={email} onEmail={onEmail} />
       {error ? <Text className="text-warn mt-1" style={{ fontSize: k.text * 0.8 }}>{error}</Text> : null}
-      <Pressable
-        accessibilityRole="button"
-        disabled={!valid || sending}
-        onPress={() => onSend(email.trim())}
-        className={`rounded-2xl bg-accent items-center justify-center w-full mt-2 ${!valid || sending ? 'opacity-40' : ''}`}
-        style={{ height: k.primary }}
-      >
-        <Text className="text-white font-bold" style={{ fontSize: k.title }}>{sending ? 'SENDING…' : 'SEND'}</Text>
-      </Pressable>
+      <SendButton k={k} disabled={!valid || sending} sending={sending} onPress={() => onSend(email.trim())} />
     </KeyboardAvoidingView>
   )
 }

@@ -32,6 +32,154 @@ function fieldsOf(a: Account): AccountFields {
   return fields
 }
 
+type Patch = (p: Partial<AccountFields>) => void
+
+function SheetHeader({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <View className="flex-row justify-between items-center mb-3">
+      <Text className="text-ink text-xl font-semibold">{title}</Text>
+      <Pressable accessibilityLabel="Close" onPress={onClose} className="w-11 h-11 items-center justify-center">
+        <Text className="text-muted text-xl">✕</Text>
+      </Pressable>
+    </View>
+  )
+}
+
+/** The saved password as dots, or a field for a new one (`password` null keeps the saved one). */
+function PasswordField({
+  password,
+  saved,
+  onChange,
+  onType,
+}: {
+  password: string | null
+  /** The account already has one. */
+  saved: boolean
+  onChange: (password: string | null) => void
+  onType: (password: string) => void
+}) {
+  if (password === null)
+    return (
+      <View className="mb-3">
+        <Text className="text-muted text-sm mb-1">App password</Text>
+        <View className="flex-row items-center justify-between min-h-12 rounded-xl bg-mirror border border-line px-3">
+          <Text className="text-ink text-base tracking-widest">{MASK}</Text>
+          <Button label="Change password" variant="quiet" onPress={() => onChange('')} />
+        </View>
+      </View>
+    )
+  return (
+    <>
+      <Field
+        label={saved ? 'New app password' : 'App password'}
+        value={password}
+        onChangeText={onType}
+        secret
+        autoCapitalize="none"
+        autoCorrect={false}
+        placeholder={saved ? 'Replaces the saved one' : ''}
+      />
+      {saved ? <Button label="Keep the saved password" variant="quiet" onPress={() => onChange(null)} /> : null}
+    </>
+  )
+}
+
+/** A provider's server and its help, or the fields for any other server. */
+function ServerFields({ fields, patch }: { fields: AccountFields; patch: Patch }) {
+  const preset = fields.provider === 'other' ? null : PRESETS[fields.provider]
+  if (preset)
+    return (
+      <>
+        <Text className="text-muted text-sm mb-2">ⓘ {preset.help}</Text>
+        <Text className="text-muted text-sm mb-3">
+          Server {fields.host}:{fields.port} {fields.security === 'ssl' ? 'SSL' : 'STARTTLS'}
+        </Text>
+      </>
+    )
+  return (
+    <>
+      <Field label="SMTP server" value={fields.host} onChangeText={(host) => patch({ host })} autoCapitalize="none" autoCorrect={false} />
+      <Field
+        label="Port"
+        value={fields.port ? String(fields.port) : ''}
+        onChangeText={(t) => patch({ port: Number(t.replace(/\D/g, '')) || 0 })}
+        keyboardType="number-pad"
+      />
+      <View className="mb-3">
+        <Segmented
+          value={fields.security}
+          onChange={(security) => patch({ security })}
+          options={[
+            { value: 'ssl', label: 'SSL (465)' },
+            { value: 'starttls', label: 'STARTTLS (587)' },
+          ]}
+        />
+      </View>
+      <Field
+        label="Username (if not the address)"
+        value={fields.username}
+        onChangeText={(username) => patch({ username })}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+    </>
+  )
+}
+
+/** The test's outcome, what is still missing and what went wrong. */
+function Outcome({ test, problem, typing, error }: { test: TestResult | null; problem: AccountProblem | null; typing: boolean; error: string }) {
+  return (
+    <>
+      {test ? (
+        <Text className={`mt-2 text-base ${test.ok ? 'text-green-400' : 'text-red-400'}`}>
+          {test.ok ? '✔' : '✖'} {test.message}
+        </Text>
+      ) : null}
+
+      {problem && (problem !== 'password' || typing) ? (
+        <Text className="text-warn mt-3">{PROBLEMS[problem]}</Text>
+      ) : null}
+      {error ? <Text className="text-red-400 mt-3">{error}</Text> : null}
+    </>
+  )
+}
+
+function SaveRow({
+  saving,
+  blocked,
+  busy,
+  onSave,
+  onDelete,
+}: {
+  saving: boolean
+  /** Something is still missing from the account. */
+  blocked: boolean
+  busy: boolean
+  onSave: () => void
+  /** Only for a saved account. */
+  onDelete?: () => void
+}) {
+  return (
+    <View className="flex-row mt-4">
+      <Button
+        label={saving ? 'Saving…' : 'Save'}
+        variant="primary"
+        className="flex-1"
+        disabled={blocked || busy}
+        onPress={onSave}
+      />
+      {onDelete ? <Button label="Delete" variant="danger" className="ml-3" disabled={busy} onPress={onDelete} /> : null}
+    </View>
+  )
+}
+
+/** A fixed login puts this account's stuck emails back in the queue, once the login is known to work. */
+async function requeueIfFixed(before: Account, fields: AccountFields, newPassword: string | null, savedId: string) {
+  if (newPassword === null && !changesLogin(fieldsOf(before), fields)) return
+  const pw = newPassword ?? (await (await accountStore()).password(savedId))
+  if (pw && (await verifyLogin(fields, pw))) void requeueAccount(savedId)
+}
+
 /**
  * Adds or edits a sending account. A saved password is never shown or read
  * back into the form: it shows as dots, and "Change password" replaces it.
@@ -61,7 +209,7 @@ export function AccountSheet({
   }
   const typed = password !== null && password.length > 0
   const problem = accountProblem(fields, typed || !!account)
-  const preset = fields.provider === 'other' ? null : PRESETS[fields.provider]
+  const newPassword = typed ? password : null
 
   const runTest = async () => {
     setBusy('test')
@@ -80,12 +228,8 @@ export function AccountSheet({
     try {
       // App passwords are often shown with spaces (Gmail: "abcd efgh ijkl mnop"); the server takes them either way.
       const store = await accountStore()
-      const saved = await store.save(account?.id ?? null, fields, typed ? password : null, Date.now())
-      // A fixed login puts this account's stuck emails back in the queue, once the login is known to work.
-      if (account && (typed || changesLogin(fieldsOf(account), fields))) {
-        const pw = typed ? password : await store.password(saved.id)
-        if (pw && (await verifyLogin(fields, pw))) void requeueAccount(saved.id)
-      }
+      const saved = await store.save(account?.id ?? null, fields, newPassword, Date.now())
+      if (account) await requeueIfFixed(account, fields, newPassword, saved.id)
       onSaved(saved)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -117,12 +261,7 @@ export function AccountSheet({
       <KeyboardAvoidingView behavior="padding" className="flex-1 bg-black/70 justify-center px-4">
         <View className="rounded-2xl bg-panel border border-line max-h-full">
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20 }}>
-            <View className="flex-row justify-between items-center mb-3">
-              <Text className="text-ink text-xl font-semibold">{account ? 'Sending account' : 'Add sending account'}</Text>
-              <Pressable accessibilityLabel="Close" onPress={onClose} className="w-11 h-11 items-center justify-center">
-                <Text className="text-muted text-xl">✕</Text>
-              </Pressable>
-            </View>
+            <SheetHeader title={account ? 'Sending account' : 'Add sending account'} onClose={onClose} />
 
             <View className="mb-3">
               <Segmented<Provider>
@@ -150,94 +289,32 @@ export function AccountSheet({
               keyboardType="email-address"
             />
 
-            {password === null ? (
-              <View className="mb-3">
-                <Text className="text-muted text-sm mb-1">App password</Text>
-                <View className="flex-row items-center justify-between min-h-12 rounded-xl bg-mirror border border-line px-3">
-                  <Text className="text-ink text-base tracking-widest">{MASK}</Text>
-                  <Button label="Change password" variant="quiet" onPress={() => setPassword('')} />
-                </View>
-              </View>
-            ) : (
-              <>
-                <Field
-                  label={account ? 'New app password' : 'App password'}
-                  value={password}
-                  onChangeText={(p) => {
-                    setPassword(p)
-                    setTest(null)
-                  }}
-                  secret
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder={account ? 'Replaces the saved one' : ''}
-                />
-                {account ? <Button label="Keep the saved password" variant="quiet" onPress={() => setPassword(null)} /> : null}
-              </>
-            )}
+            <PasswordField
+              password={password}
+              saved={!!account}
+              onChange={setPassword}
+              onType={(p) => {
+                setPassword(p)
+                setTest(null)
+              }}
+            />
 
-            {preset ? (
-              <>
-                <Text className="text-muted text-sm mb-2">ⓘ {preset.help}</Text>
-                <Text className="text-muted text-sm mb-3">
-                  Server {fields.host}:{fields.port} {fields.security === 'ssl' ? 'SSL' : 'STARTTLS'}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Field label="SMTP server" value={fields.host} onChangeText={(host) => patch({ host })} autoCapitalize="none" autoCorrect={false} />
-                <Field
-                  label="Port"
-                  value={fields.port ? String(fields.port) : ''}
-                  onChangeText={(t) => patch({ port: Number(t.replace(/\D/g, '')) || 0 })}
-                  keyboardType="number-pad"
-                />
-                <View className="mb-3">
-                  <Segmented
-                    value={fields.security}
-                    onChange={(security) => patch({ security })}
-                    options={[
-                      { value: 'ssl', label: 'SSL (465)' },
-                      { value: 'starttls', label: 'STARTTLS (587)' },
-                    ]}
-                  />
-                </View>
-                <Field
-                  label="Username (if not the address)"
-                  value={fields.username}
-                  onChangeText={(username) => patch({ username })}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-              </>
-            )}
+            <ServerFields fields={fields} patch={patch} />
 
             <Button
               label={busy === 'test' ? 'Sending…' : 'Send test email'}
               disabled={!!problem || busy !== null}
               onPress={runTest}
             />
-            {test ? (
-              <Text className={`mt-2 text-base ${test.ok ? 'text-green-400' : 'text-red-400'}`}>
-                {test.ok ? '✔' : '✖'} {test.message}
-              </Text>
-            ) : null}
+            <Outcome test={test} problem={problem} typing={password !== null} error={error} />
 
-            {problem && (problem !== 'password' || password !== null) ? (
-              <Text className="text-warn mt-3">{PROBLEMS[problem]}</Text>
-            ) : null}
-            {error ? <Text className="text-red-400 mt-3">{error}</Text> : null}
-
-            <View className="flex-row mt-4">
-              <Button
-                label={busy === 'save' ? 'Saving…' : 'Save'}
-                variant="primary"
-                className="flex-1"
-                disabled={!!problem || busy !== null}
-                onPress={save}
-              />
-              {account ? <Button label="Delete" variant="danger" className="ml-3" disabled={busy !== null} onPress={remove} /> : null}
-            </View>
+            <SaveRow
+              saving={busy === 'save'}
+              blocked={!!problem}
+              busy={busy !== null}
+              onSave={save}
+              onDelete={account ? remove : undefined}
+            />
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
