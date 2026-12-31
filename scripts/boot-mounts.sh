@@ -18,8 +18,10 @@
 # forward by however long the VM was suspended, which once put it twenty
 # minutes after the containers it was meant to catch.
 
-# The same file is in ~/shared-infra/scripts, ~/hermes/scripts and ~/ai-tools/scripts: keep them
-# identical — each repo boots on its own, so none may source another's.
+# The canonical copy is shared-ops/shared_ops/scripts/boot-mounts.sh in
+# github.com/bwmatson/shared-packages. Change it there, not in a copy. A copy is
+# committed so that boot needs no Python; refresh it with
+# `uv run python -m shared_ops sync <dir> boot-mounts.sh`.
 
 MOUNT_WAIT_TIMEOUT_S="${MOUNT_WAIT_TIMEOUT_S:-300}"
 MOUNT_POLL_S="${MOUNT_POLL_S:-5}"

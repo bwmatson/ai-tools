@@ -11,7 +11,7 @@ members = ["shared", "asr-svc", "object-detector"]
 [dependency-groups]
 # All the repo-level tests (tests/) need, without the workspace:
 # `uv run --isolated --only-group repo-tests pytest tests` (CI and `poe test`).
-repo-tests = ["pytest>=8.0.0", "pyyaml", "shared-testing"]
+repo-tests = ["pytest>=8.0.0", "pyyaml", "shared-ops", "shared-testing"]
 dev = [
     "pre-commit>=4.6.2",
     "poethepoet>=0.30.0",
@@ -23,6 +23,9 @@ dev = [
     "yamllint>=1.38.0",
     "pytest>=8.0.0",
     "pytest-asyncio>=0.24.0",
+    # The root conftest.py's guard, and `python -m shared_ops sync`.
+    "shared-testing",
+    "shared-ops",
     # Every workspace member, so the shared .venv holds all their third-party
     # packages for pyrefly to resolve imports against. Without these the root is
     # a virtual package with no dependencies, and any plain `uv run` prunes the
@@ -38,10 +41,12 @@ asr-svc = { workspace = true }
 object-detector = { workspace = true }
 # Utilities shared across repositories (auth, logging, OTel): NOT a member of
 # this workspace — a pinned git dependency on the public bwmatson/shared-packages.
-# To pick up a change: bump `rev` to the new commit SHA in both entries below (one
-# repository, two packages: the only places the SHA is written) and run `uv lock`.
-shared = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared", rev = "903649559341591438ba9f0dfcc706b33829dae9" }
-shared-testing = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared-testing", rev = "903649559341591438ba9f0dfcc706b33829dae9" }
+# To pick up a change: bump `rev` to the new commit SHA in the three entries below (one
+# repository, three packages: the only places the SHA is written) and run `uv lock`,
+# then `uv run python -m shared_ops sync scripts boot-mounts.sh`.
+shared = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared", rev = "6b48ae99c66affd0ac370479ca363ba203934489" }
+shared-ops = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared-ops", rev = "6b48ae99c66affd0ac370479ca363ba203934489" }
+shared-testing = { git = "https://github.com/bwmatson/shared-packages.git", subdirectory = "shared-testing", rev = "6b48ae99c66affd0ac370479ca363ba203934489" }
 
 [tool.uv]
 package = false

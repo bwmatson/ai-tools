@@ -1,7 +1,7 @@
 #!/bin/bash
-# Link `shared` and `shared-testing` to a local shared-packages checkout for live
-# iteration, instead of bumping the pinned commit SHA on every edit. Editable
-# installs into .venv only — pyproject.toml and uv.lock keep the pinned SHA.
+# Link `shared`, `shared-testing` and `shared-ops` to a local shared-packages
+# checkout for live iteration, instead of bumping the pinned commit SHA on every
+# edit. Editable installs into .venv only — pyproject.toml and uv.lock keep the pinned SHA.
 #
 #   scripts/dev-link-shared.sh                # link into the .venv as it is
 #   scripts/dev-link-shared.sh --extra cpu    # `uv sync` with these arguments first
@@ -19,7 +19,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SHARED_PACKAGES_DIR="${SHARED_PACKAGES_DIR:-../shared-packages}"
-for dir in "$SHARED_PACKAGES_DIR/shared" "$SHARED_PACKAGES_DIR/shared-testing"; do
+for dir in "$SHARED_PACKAGES_DIR"/{shared,shared-testing,shared-ops}; do
   if [ ! -d "$dir" ]; then
     echo "No checkout at $dir — set SHARED_PACKAGES_DIR if it's elsewhere." >&2
     exit 1
@@ -38,7 +38,8 @@ if [ "$#" -gt 0 ] || ! synced; then
   uv sync --all-packages --group dev "$@"
 fi
 uv pip install --python .venv --no-deps \
-  --editable "$SHARED_PACKAGES_DIR/shared" --editable "$SHARED_PACKAGES_DIR/shared-testing"
+  --editable "$SHARED_PACKAGES_DIR/shared" --editable "$SHARED_PACKAGES_DIR/shared-testing" \
+  --editable "$SHARED_PACKAGES_DIR/shared-ops"
 
 echo "Linked. Use 'uv run --no-sync <cmd>' while iterating — plain 'uv run' reverts this."
 echo "Run scripts/dev-unlink-shared.sh when done."
