@@ -41,21 +41,24 @@ class ProbeService:
         self.url = ""
 
 
+def _answer(service: ProbeService, path: str, key: str | None) -> tuple[int, bytes]:
+    """The status and body the service would give for `path`."""
+    if path == "/health":
+        status = service.health_status or (200 if service.ready else 503)
+        return status, json.dumps({"ready": service.ready}).encode()
+    if path != "/v1/models":
+        return 404, json.dumps({"detail": "Not Found"}).encode()
+    if key != service.accepted_key:
+        return 401, json.dumps({"detail": "Invalid or missing API key"}).encode()
+    listing = json.dumps({"object": "list", "data": MODELS}).encode()
+    return 200, service.models_body or listing
+
+
 def _handler_for(service: ProbeService) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             service.requested.append(self.path)
-            if self.path == "/health":
-                status = service.health_status or (200 if service.ready else 503)
-                self._send(status, json.dumps({"ready": service.ready}).encode())
-            elif self.path == "/v1/models":
-                if self.headers.get("X-Api-Key") != service.accepted_key:
-                    self._send(401, json.dumps({"detail": "Invalid or missing API key"}).encode())
-                else:
-                    listing = json.dumps({"object": "list", "data": MODELS}).encode()
-                    self._send(200, service.models_body or listing)
-            else:
-                self._send(404, json.dumps({"detail": "Not Found"}).encode())
+            self._send(*_answer(service, self.path, self.headers.get("X-Api-Key")))
 
         def _send(self, status: int, payload: bytes) -> None:
             self.send_response(status)

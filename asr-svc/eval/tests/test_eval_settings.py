@@ -76,6 +76,24 @@ def test_a_dotenv_file_in_the_working_directory_is_not_read(monkeypatch, tmp_pat
     assert not Settings().api_key
 
 
+def _reads_environment(node: ast.AST) -> bool:
+    if isinstance(node, ast.Attribute):
+        return node.attr in {"environ", "getenv", "putenv"}
+    if isinstance(node, ast.ImportFrom) and node.module == "os":
+        return bool({a.name for a in node.names} & {"environ", "getenv"})
+    return False
+
+
+def _environment_reads(source: str) -> list[int]:
+    """The lines that reach for the environment."""
+    return [node.lineno for node in ast.walk(ast.parse(source)) if _reads_environment(node)]
+
+
+def test_the_scan_sees_each_way_of_reading_the_environment():
+    source = "import os\nfrom os import getenv\nos.environ\nos.getenv('A')\nos.putenv\nos.path\n"
+    assert sorted(_environment_reads(source)) == [2, 3, 4, 5]
+
+
 def test_nothing_under_eval_reads_the_environment_directly(monkeypatch, tmp_path):
     # The settings must load first: the scan below is only meaningful once they do.
     monkeypatch.chdir(tmp_path)
@@ -84,14 +102,9 @@ def test_nothing_under_eval_reads_the_environment_directly(monkeypatch, tmp_path
 
     readers = []
     for path in sorted(EVAL_DIR.rglob("*.py")):
-        if "tests" in path.relative_to(EVAL_DIR).parts:
-            continue
-        for node in ast.walk(ast.parse(path.read_text())):
-            if isinstance(node, ast.Attribute) and node.attr in {"environ", "getenv", "putenv"}:
-                readers.append(f"{path.relative_to(EVAL_DIR)}:{node.lineno}")
-            if isinstance(node, ast.ImportFrom) and node.module == "os":
-                if {a.name for a in node.names} & {"environ", "getenv"}:
-                    readers.append(f"{path.relative_to(EVAL_DIR)}:{node.lineno}")
+        if "tests" not in path.relative_to(EVAL_DIR).parts:
+            name = path.relative_to(EVAL_DIR)
+            readers += [f"{name}:{line}" for line in _environment_reads(path.read_text())]
 
     assert readers == []
 

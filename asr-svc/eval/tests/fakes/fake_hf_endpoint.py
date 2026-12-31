@@ -36,23 +36,26 @@ class FakeHfEndpoint:
         self.url = ""
 
 
+def _answer(endpoint: FakeHfEndpoint, path: str) -> tuple[int, dict, str | None]:
+    """The status, body and `X-Error-Code` the hub would give for `path`."""
+    match = ROUTE.fullmatch(path.split("?")[0])
+    if endpoint.broken or not match:
+        return 500 if endpoint.broken else 404, {"error": "Not Found"}, None
+    dataset, revision = match["id"], match["rev"]
+    if dataset in endpoint.missing_repos:
+        return 404, {"error": "Repository not found"}, "RepoNotFound"
+    if dataset in endpoint.gated:
+        return 403, {"error": "Access to dataset is restricted"}, "GatedRepo"
+    if revision and (dataset, revision) in endpoint.missing_revisions:
+        return 404, {"error": "Invalid rev id"}, "RevisionNotFound"
+    return 200, {"id": dataset, "sha": revision or "", "private": False}, None
+
+
 def _handler_for(endpoint: FakeHfEndpoint) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             endpoint.requested.append(self.path)
-            match = ROUTE.fullmatch(self.path.split("?")[0])
-            if endpoint.broken or not match:
-                self._send(500 if endpoint.broken else 404, {"error": "Not Found"})
-                return
-            dataset, revision = match["id"], match["rev"]
-            if dataset in endpoint.missing_repos:
-                self._send(404, {"error": "Repository not found"}, "RepoNotFound")
-            elif dataset in endpoint.gated:
-                self._send(403, {"error": "Access to dataset is restricted"}, "GatedRepo")
-            elif revision and (dataset, revision) in endpoint.missing_revisions:
-                self._send(404, {"error": "Invalid rev id"}, "RevisionNotFound")
-            else:
-                self._send(200, {"id": dataset, "sha": revision or "", "private": False})
+            self._send(*_answer(endpoint, self.path))
 
         def _send(self, status: int, body: dict, error_code: str | None = None) -> None:
             payload = json.dumps(body).encode()
