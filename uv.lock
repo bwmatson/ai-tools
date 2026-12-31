@@ -119,11 +119,14 @@ dev = [
     { name = "pyrefly" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
+    { name = "shared-ops" },
+    { name = "shared-testing" },
     { name = "yamllint" },
 ]
 repo-tests = [
     { name = "pytest" },
     { name = "pyyaml" },
+    { name = "shared-ops" },
     { name = "shared-testing" },
 ]
 
@@ -139,12 +142,15 @@ dev = [
     { name = "pyrefly", specifier = ">=1.2.0" },
     { name = "pytest", specifier = ">=8.0.0" },
     { name = "pytest-asyncio", specifier = ">=0.24.0" },
+    { name = "shared-ops", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-ops&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
+    { name = "shared-testing", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
     { name = "yamllint", specifier = ">=1.38.0" },
 ]
 repo-tests = [
     { name = "pytest", specifier = ">=8.0.0" },
     { name = "pyyaml" },
-    { name = "shared-testing", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=903649559341591438ba9f0dfcc706b33829dae9" },
+    { name = "shared-ops", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-ops&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
+    { name = "shared-testing", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
 ]
 
 [[package]]
@@ -469,7 +475,7 @@ requires-dist = [
     { name = "pyannote-metrics", marker = "extra == 'eval'" },
     { name = "pydantic-settings", specifier = ">=2.0.0" },
     { name = "python-multipart", specifier = ">=0.0.20" },
-    { name = "shared", extras = ["auth", "logging"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=903649559341591438ba9f0dfcc706b33829dae9" },
+    { name = "shared", extras = ["auth", "logging"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
     { name = "soundfile", marker = "extra == 'eval'" },
     { name = "soxr", specifier = ">=0.5" },
     { name = "tokenizers" },
@@ -3186,7 +3192,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=11" },
     { name = "pydantic-settings", specifier = ">=2.0.0" },
     { name = "rfdetr", extras = ["train"], marker = "extra == 'ml'", specifier = "==1.14.1" },
-    { name = "shared", extras = ["db"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=903649559341591438ba9f0dfcc706b33829dae9" },
+    { name = "shared", extras = ["db"], git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.52" },
     { name = "torch", marker = "extra == 'ml'", specifier = ">=2.5" },
     { name = "torchvision", marker = "extra == 'ml'" },
@@ -5046,7 +5052,7 @@ wheels = [
 [[package]]
 name = "shared"
 version = "0.1.0"
-source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=903649559341591438ba9f0dfcc706b33829dae9#903649559341591438ba9f0dfcc706b33829dae9" }
+source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared&rev=6b48ae99c66affd0ac370479ca363ba203934489#6b48ae99c66affd0ac370479ca363ba203934489" }
 
 [package.optional-dependencies]
 auth = [
@@ -5064,9 +5070,17 @@ logging = [
 ]
 
 [[package]]
+name = "shared-ops"
+version = "0.1.0"
+source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-ops&rev=6b48ae99c66affd0ac370479ca363ba203934489#6b48ae99c66affd0ac370479ca363ba203934489" }
+
+[[package]]
 name = "shared-testing"
 version = "0.1.0"
-source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=903649559341591438ba9f0dfcc706b33829dae9#903649559341591438ba9f0dfcc706b33829dae9" }
+source = { git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=6b48ae99c66affd0ac370479ca363ba203934489#6b48ae99c66affd0ac370479ca363ba203934489" }
+dependencies = [
+    { name = "pytest" },
+]
 
 [[package]]
 name = "shellingham"

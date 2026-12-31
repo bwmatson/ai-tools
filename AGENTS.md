@@ -82,7 +82,10 @@ shared-infra: it comes from the public
 [shared-packages](https://github.com/bwmatson/shared-packages) repo, a git
 dependency pinned to a commit in the root `pyproject.toml`, fetched over HTTPS
 by `uv sync`, Docker builds and CI with no key. Bump the SHA and `uv lock` to
-pick up a change.
+pick up a change. `shared-testing` (test
+helpers, including the root `conftest.py`'s guard) and `shared-ops` come from the
+same commit; `scripts/boot-mounts.sh` is shared-ops' script, committed here — change
+it there and refresh it with `uv run python -m shared_ops sync scripts boot-mounts.sh`.
 
 ## Conventions
 

@@ -6,11 +6,14 @@ README ([asr-svc](asr-svc/README.md), [object-detector](object-detector/README.m
 
 ## Working on the shared packages
 
-`shared` and `shared-testing` come from
+`shared`, `shared-testing` and `shared-ops` come from
 [shared-packages](https://github.com/bwmatson/shared-packages) at a pinned commit.
 To move the pin, change `rev` in `[tool.uv.sources]` in `pyproject.toml` (the
-`shared` and `shared-testing` entries, side by side) and run `uv lock`. CI, the
-poe tasks and the scripts read it from there.
+three `shared*` entries, side by side), run `uv lock`, then refresh the committed
+copy of `boot-mounts.sh` with
+`uv run python -m shared_ops sync scripts boot-mounts.sh`
+(`tests/test_boot_mounts.py` fails while it is stale). CI, the poe tasks and the
+scripts read the pin from `pyproject.toml`.
 
 To work against a local checkout without pushing it
 (`SHARED_PACKAGES_DIR`, default `../shared-packages`):

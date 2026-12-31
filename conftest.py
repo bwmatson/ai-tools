@@ -9,8 +9,6 @@ path (`pytest shared`, `poe test`'s per-member runs) or a cwd inside a member
 (CI's per-member job) bypasses this entirely.
 """
 
-import pytest
-
 _MESSAGE = (
     "Bare `pytest` at the ai-tools root does not run tests: workspace members "
     "share one .venv and may each own a top-level `src` package, so collecting "
@@ -19,10 +17,11 @@ _MESSAGE = (
     "`cd <member> && pytest` for a single member."
 )
 
-
-def pytest_collection(session: pytest.Session) -> object:
-    invocation = session.config.invocation_params
-    explicit_paths = [arg for arg in invocation.args if not arg.startswith("-")]
-    if explicit_paths or invocation.dir != session.config.rootpath:
-        return None
-    pytest.exit(_MESSAGE, returncode=1)
+# Isolated environments without shared-testing only run explicit paths, which
+# the guard lets through anyway, so they must not fail to load this file.
+try:
+    from shared_testing import bare_pytest_guard
+except ImportError:
+    pass
+else:
+    pytest_collection = bare_pytest_guard(_MESSAGE)
