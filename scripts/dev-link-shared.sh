@@ -13,6 +13,7 @@
 # Isolated runs (`poe test`) never see .venv: use scripts/dev-test-shared.sh.
 # SHARED_PACKAGES_DIR says where the checkout is (default ../shared-packages).
 # Run scripts/dev-unlink-shared.sh when done.
+# `uv pip` follows an activated VIRTUAL_ENV (`uv sync` doesn't), hence --python .venv.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -29,14 +30,14 @@ done
 synced() {
   local package
   for package in ai-tools-shared asr-svc object-detector shared; do
-    uv pip show "$package" >/dev/null 2>&1 || return 1
+    uv pip show --python .venv "$package" >/dev/null 2>&1 || return 1
   done
 }
 
 if [ "$#" -gt 0 ] || ! synced; then
   uv sync --all-packages --group dev "$@"
 fi
-uv pip install --no-deps \
+uv pip install --python .venv --no-deps \
   --editable "$SHARED_PACKAGES_DIR/shared" --editable "$SHARED_PACKAGES_DIR/shared-testing"
 
 echo "Linked. Use 'uv run --no-sync <cmd>' while iterating — plain 'uv run' reverts this."

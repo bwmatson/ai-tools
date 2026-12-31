@@ -1,7 +1,8 @@
 #!/bin/bash
 # Undo scripts/dev-link-shared.sh: put `shared` back to the commit pinned in
-# pyproject.toml and remove shared-testing (not a project dependency). Nothing
-# else in .venv is touched, so its extras stay.
+# pyproject.toml and remove shared-testing (only in the `repo-tests` group, which
+# .venv doesn't hold). Nothing else in .venv is touched, so its extras stay.
+# `uv pip` follows an activated VIRTUAL_ENV, hence --python .venv.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -12,8 +13,8 @@ if [ -z "$rev" ]; then
   exit 1
 fi
 
-uv pip install --no-deps --reinstall-package shared \
+uv pip install --python .venv --no-deps --reinstall-package shared \
   "shared @ git+https://github.com/bwmatson/shared-packages.git@${rev}#subdirectory=shared"
-uv pip uninstall shared-testing
+uv pip uninstall --python .venv shared-testing
 
 echo "Unlinked — shared is back to its pinned commit."
