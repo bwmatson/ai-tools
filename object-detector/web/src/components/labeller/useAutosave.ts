@@ -72,7 +72,7 @@ export function useAutosave({
         })
     }
     return saving.current
-  }, [projectId, heard])
+  }, [projectId, heard, setFindings, setFiling, setProject, setStatus])
 
   const change = useCallback(
     (next: Box[], nextDone: boolean) => {
@@ -85,7 +85,7 @@ export function useAutosave({
       clearTimeout(timer.current)
       timer.current = window.setTimeout(flush, 300)
     },
-    [position, flush],
+    [position, flush, setBoxes, setDone, setWarned, setStatus],
   )
 
   const boxesChanged = useCallback(
@@ -104,7 +104,7 @@ export function useAutosave({
       if (!kept.current) setDone(false)
       return kept.current
     },
-    [change, flush],
+    [change, flush, setDone],
   )
 
   return { saved, shown, flush, boxesChanged, confirmBoxes }

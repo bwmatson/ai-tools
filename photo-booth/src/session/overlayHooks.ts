@@ -1,5 +1,5 @@
 /** What a session on screen does beside drawing itself. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { CaptureMode } from '../events/config.ts'
 import { photosToPlace, type ReviewAction } from '../review/state.ts'
 import type { Phase, Session } from './machine.ts'
@@ -37,7 +37,7 @@ export function usePlacedPhotos(
       placed.current[index] = photo.uri
       dispatch({ type: 'retaken', index, photo, advance: mode === 'select' && wasEmpty })
     }
-  }, [session.photos, sizes, mode])
+  }, [session.photos, sizes, mode, dispatch])
 }
 
 /** Saved after every change (a moment later, so a burst of drags is one write), and forgotten when the session ends. */
@@ -68,11 +68,9 @@ export function useSavedSession({
   }, [session, sizes, review, email, sessionId, eventId])
 }
 
-/** Tells the event when the session ends; the returned ref holds what to tell the next guest. */
-export function useEnded(phase: Phase, onEnded: (note: string) => void) {
-  const note = useRef('')
+/** Tells the event when the session ends, with what `note` holds for the next guest. */
+export function useEnded(phase: Phase, note: RefObject<string>, onEnded: (note: string) => void) {
   useEffect(() => {
     if (phase === 'ended') onEnded(note.current)
-  }, [phase, onEnded])
-  return note
+  }, [phase, note, onEnded])
 }

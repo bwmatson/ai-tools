@@ -91,6 +91,6 @@ export function useFiles({
       live = false
       clearInterval(every)
     }
-  }, [waiting, projectId, position])
+  }, [waiting, projectId, position, setFiling])
   return files
 }

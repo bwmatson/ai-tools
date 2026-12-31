@@ -53,7 +53,7 @@ function useResume(event: EventConfig, open: (sessionId: string) => void) {
         }
       })
       .finally(() => setChecked(true))
-  }, [event.id, event.mode])
+  }, [event.id, event.mode, open])
   return { resume, checked }
 }
 
@@ -192,7 +192,8 @@ function SessionOverlay({
     }
   }
   useSavedSession({ sessionId, eventId: event.id, session, sizes, review, email })
-  const note = useEnded(session.phase, onEnded)
+  const note = useRef('')
+  useEnded(session.phase, note, onEnded)
 
   return (
     <View className="absolute inset-0 justify-end">
