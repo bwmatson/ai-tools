@@ -29,4 +29,6 @@ def document(classes: list[str], images: list[tuple[ImageRecord, str]]) -> dict:
 
 def export(classes: list[str], images: list[ImageRecord]) -> dict:
     """The annotations alone: `file_name` is the path under the images root."""
-    return document(classes, [(i, i.path) for i in images])
+    found = document(classes, [(i, i.path) for i in images if i.usable])
+    left_out = [f"{i.path}: {i.read_error}" for i in images if not i.usable]
+    return {"info": {"left_out": left_out}, **found} if left_out else found

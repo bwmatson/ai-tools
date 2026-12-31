@@ -224,7 +224,7 @@ def suggest(context: Context, params: SuggestParams) -> dict:
     champion = registry.champion(params.project_id)
     # With a champion, people's own boxes get its confidence too, and it says what
     # they may have missed, also on photos said to have nothing.
-    check = [i for i in images if i.done] if champion else []
+    check = [i for i in images if i.usable] if champion else []
     if not params.trial and not check and not to_search(images, ""):
         return {"images": 0, "boxes": 0, "model": "none needed"}
     source = _source(context, project, params, registry, champion)
@@ -408,6 +408,8 @@ def train_and_register(
 def take_snapshot(context: Context, project_id: int) -> dataset.Snapshot:
     project = context.api.project(project_id)
     images = context.api.images(project_id)
+    if left_out := sum(bool(i.read_error) for i in images):
+        context.say(f"{left_out} labelled photos left out: their boxes' files can't be read")
     return dataset.snapshot(
         context.root, context.settings.data_dir, project_id, project.classes, images
     )

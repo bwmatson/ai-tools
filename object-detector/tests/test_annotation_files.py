@@ -4,73 +4,11 @@ import json
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 from PIL import Image
 from src.annotation_files import place_of
-from src.ml import filing
-from src.ml.api import Api
-from src.ml.settings import MlSettings
 
 BOX = {"class_name": "cat", "x": 10, "y": 5, "width": 20, "height": 10}
 YOLO = "0 0.200000 0.200000 0.200000 0.200000\n"
-
-
-class Labelling:
-    """A project of a folder, a person labelling it and the worker writing."""
-
-    def __init__(self, client: TestClient, root: Path, layout: str) -> None:
-        self.client, self.root = client, root
-        self.base = root / "set"
-        self.photos = self.base / layout
-        for name in ("a.jpg", "trip/b.jpg", "trip/c.jpg"):
-            (self.photos / name).parent.mkdir(parents=True, exist_ok=True)
-            Image.new("RGB", (100, 50)).save(self.photos / name)
-        (self.photos / "a.txt").write_text("cat, indoor")
-
-    def start(self, folder: str = "set", **save_to: bool) -> dict:
-        body = {"name": "p", "folder": folder, "classes": ["cat", "dog"], "save_to": save_to}
-        made = self.client.post("/api/projects", json=body)
-        assert made.status_code == 201, made.text
-        self.url = f"/api/projects/{made.json()['id']}"
-        return made.json()
-
-    def save(self, position: int, *boxes: dict, done: bool = True) -> dict:
-        body = {"boxes": list(boxes), "done": done}
-        saved = self.client.put(f"{self.url}/images/{position}", json=body)
-        assert saved.status_code == 200, saved.text
-        return saved.json()
-
-    def image(self, position: int) -> dict:
-        return self.client.get(f"{self.url}/images/{position}").json()
-
-    def write(self) -> bool:
-        settings = MlSettings(OBJECT_DETECTOR_IMAGES_DIR=self.root, _env_file=None)
-        return filing.write_files(settings, Api("", self.client))
-
-    def files(self) -> dict[str, str]:
-        """Everything in the folder but the photos."""
-        return {
-            path.relative_to(self.base).as_posix(): path.read_text()
-            for path in self.base.rglob("*")
-            if path.is_file() and path.suffix not in (".jpg", ".png")
-        }
-
-    def coco(self, name: str = "confirmed") -> dict[str, list]:
-        found = json.loads((self.base / f"annotations/{name}.json").read_text())
-        names = {row["id"]: row["name"] for row in found["categories"]}
-        return {
-            image["file_name"]: [
-                (names[a["category_id"]], a["bbox"])
-                for a in found["annotations"]
-                if a["image_id"] == image["id"]
-            ]
-            for image in found["images"]
-        }
-
-
-@pytest.fixture(params=["", "images"], ids=["photos at the root", "photos in images"])
-def work(request, client: TestClient, root: Path) -> Labelling:
-    return Labelling(client, root, request.param)
 
 
 @pytest.mark.parametrize(
@@ -89,7 +27,7 @@ def test_where_the_files_go(folder: str, paths: list[str], expected: tuple) -> N
     assert (place.base, place.photos) == expected
 
 
-def test_a_draft_becomes_confirmed_files(work: Labelling) -> None:
+def test_a_draft_becomes_confirmed_files(work) -> None:
     before = (work.photos / "a.txt").read_bytes()
     work.start()
 
@@ -118,7 +56,7 @@ def test_a_draft_becomes_confirmed_files(work: Labelling) -> None:
     assert (work.photos / "a.txt").read_bytes() == before
 
 
-def test_editing_a_confirmed_photo_leaves_its_file_until_confirmed_again(work: Labelling) -> None:
+def test_editing_a_confirmed_photo_leaves_its_file_until_confirmed_again(work) -> None:
     work.start()
     work.save(0, BOX)
     work.write()
@@ -136,7 +74,7 @@ def test_editing_a_confirmed_photo_leaves_its_file_until_confirmed_again(work: L
     assert work.coco() == {"a.jpg": []}
 
 
-def test_a_draft_taken_back_leaves_no_file(work: Labelling) -> None:
+def test_a_draft_taken_back_leaves_no_file(work) -> None:
     work.start()
     work.save(0, BOX, done=False)
     work.write()
@@ -145,7 +83,7 @@ def test_a_draft_taken_back_leaves_no_file(work: Labelling) -> None:
     assert not any("draft" in name for name in work.files())
 
 
-def test_suggestions_are_not_written_or_confirmed(work: Labelling) -> None:
+def test_suggestions_are_not_written_or_confirmed(work) -> None:
     work.start()
     suggested = {**BOX, "x": 50, "suggested": True}
     kept = work.save(0, BOX, suggested)
@@ -156,7 +94,7 @@ def test_suggestions_are_not_written_or_confirmed(work: Labelling) -> None:
     assert work.client.put(url, json={"boxes": [], "by": "m"}).status_code == 409
 
 
-def test_other_photos_and_what_other_tools_added_stay(work: Labelling) -> None:
+def test_other_photos_and_what_other_tools_added_stay(work) -> None:
     work.start()
     work.save(0, BOX)
     work.write()
@@ -177,7 +115,7 @@ def test_other_photos_and_what_other_tools_added_stay(work: Labelling) -> None:
     assert len({a["id"] for a in after["annotations"]}) == 3
 
 
-def test_an_unreadable_file_is_left_alone_and_tried_again_later(work: Labelling) -> None:
+def test_an_unreadable_file_is_left_alone_and_tried_again_later(work) -> None:
     work.start(yolo=False)
     work.save(0, BOX)
     work.write()
@@ -196,7 +134,7 @@ def test_an_unreadable_file_is_left_alone_and_tried_again_later(work: Labelling)
     assert work.image(1)["write_error"] is None and "trip/b.jpg" in work.coco()
 
 
-def test_an_older_write_does_not_hide_newer_work(work: Labelling) -> None:
+def test_an_older_write_does_not_hide_newer_work(work) -> None:
     work.start()
     first = work.save(0, BOX)
     work.save(0, {**BOX, "x": 30})
@@ -215,9 +153,7 @@ def test_an_older_write_does_not_hide_newer_work(work: Labelling) -> None:
         ("annotations/confirmed.json", "coco"),
     ],
 )
-def test_files_the_app_did_not_make_are_never_replaced(
-    work: Labelling, name: str, format: str
-) -> None:
+def test_files_the_app_did_not_make_are_never_replaced(work, name: str, format: str) -> None:
     (work.base / name).parent.mkdir(exist_ok=True)
     (work.base / name).write_text("mine")
     body = {"name": "p", "folder": "set", "classes": ["cat"]}
@@ -236,7 +172,7 @@ def test_files_the_app_did_not_make_are_never_replaced(
     assert (work.base / name).read_text() == "mine"
 
 
-def test_nothing_is_written_through_a_link(work: Labelling, tmp_path: Path) -> None:
+def test_nothing_is_written_through_a_link(work, tmp_path: Path) -> None:
     work.start(coco=False)
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -246,7 +182,7 @@ def test_nothing_is_written_through_a_link(work: Labelling, tmp_path: Path) -> N
     assert list(outside.iterdir()) == [] and "link" in work.image(0)["write_error"]
 
 
-def test_two_photos_yolo_would_give_one_file(work: Labelling) -> None:
+def test_two_photos_yolo_would_give_one_file(work) -> None:
     Image.new("RGB", (100, 50)).save(work.photos / "a.png")
     work.start()
     work.save(0, BOX)
@@ -257,11 +193,11 @@ def test_two_photos_yolo_would_give_one_file(work: Labelling) -> None:
     }
 
 
-def test_a_photo_added_outside_the_images_folder(client: TestClient, root: Path) -> None:
-    work = Labelling(client, root, "images")
+@pytest.mark.parametrize("work", ["images"], indirect=True)
+def test_a_photo_added_outside_the_images_folder(work) -> None:
     work.start()
     Image.new("RGB", (100, 50)).save(work.base / "new.jpg")
-    assert client.post(f"{work.url}/refresh", json={}).json()["added"] == 1
+    assert work.client.post(f"{work.url}/refresh", json={}).json()["added"] == 1
     work.save(3, BOX)
     work.save(0, BOX)
     assert work.write() and not work.write()
@@ -269,7 +205,7 @@ def test_a_photo_added_outside_the_images_folder(client: TestClient, root: Path)
     assert list(work.coco()) == ["a.jpg"]
 
 
-def test_ticking_a_format_later_writes_what_is_done(work: Labelling) -> None:
+def test_ticking_a_format_later_writes_what_is_done(work) -> None:
     work.start(coco=False, yolo=False)
     work.save(0, BOX)
     work.save(1, BOX, done=False)
@@ -277,7 +213,9 @@ def test_ticking_a_format_later_writes_what_is_done(work: Labelling) -> None:
         (work.photos / "a.txt").relative_to(work.base).as_posix()
     ]
 
-    now = work.client.put(f"{work.url}/save-to", json={"coco": False, "yolo": True}).json()
+    now = work.client.put(
+        f"{work.url}/save-to", json={"db": True, "coco": False, "yolo": True}
+    ).json()["project"]
     assert now["saving"]["to"] == {"db": True, "coco": False, "yolo": True}
     work.write()
     assert {"labels/a.txt", "labels_draft/trip/b.txt"} <= set(work.files())
@@ -285,12 +223,12 @@ def test_ticking_a_format_later_writes_what_is_done(work: Labelling) -> None:
 
     # Unticking leaves the files; ticking again may use them.
     for yolo in (False, True):
-        body = {"coco": False, "yolo": yolo}
+        body = {"db": True, "coco": False, "yolo": yolo}
         assert work.client.put(f"{work.url}/save-to", json=body).status_code == 200
         assert "labels/a.txt" in work.files()
 
 
-def test_removing_a_class_keeps_the_numbers_in_files_already_written(work: Labelling) -> None:
+def test_removing_a_class_keeps_the_numbers_in_files_already_written(work) -> None:
     work.start()
     work.save(0, {**BOX, "class_name": "dog"})
     work.write()
@@ -304,7 +242,7 @@ def test_removing_a_class_keeps_the_numbers_in_files_already_written(work: Label
 
 
 def test_projects_sharing_a_folder_cannot_both_save_to_it(
-    work: Labelling, monkeypatch: pytest.MonkeyPatch
+    work, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from src import folders
 
@@ -314,8 +252,3 @@ def test_projects_sharing_a_folder_cannot_both_save_to_it(
         work.start(coco=False, yolo=False)
     refused = work.client.put(f"{work.url}/save-to", json={"coco": True, "yolo": False})
     assert refused.status_code == 409 and "same folder" in refused.json()["detail"]
-
-
-def test_turning_the_database_off_is_refused_for_now(work: Labelling) -> None:
-    work.start()
-    assert work.client.put(f"{work.url}/save-to", json={"db": False}).status_code == 422

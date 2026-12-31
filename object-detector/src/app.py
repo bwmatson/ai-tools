@@ -5,6 +5,7 @@ import io
 import os
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Annotated
 
@@ -18,6 +19,7 @@ from shared.db import retry_db_call
 from starlette.background import BackgroundTask
 
 from src import annotation_files, coco, exporting, folders
+from src.annotation_reader import Found, Reader, same_boxes
 from src.db.database import Database, Repositories
 from src.models import (
     JOB_PARAMS,
@@ -46,10 +48,12 @@ from src.models import (
     Priorities,
     Project,
     Refreshed,
+    Saved,
     SaveTo,
     Saving,
     SimilarParams,
     Suggestions,
+    Unread,
     Worker,
     same_box,
 )
@@ -147,8 +151,6 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     def start_saving(saving: Saving, to: SaveTo, folder: str, paths: list[str]) -> Saving:
         """The project's saving with this choice, if nothing is in its way. Reads
         the drive, so runs off the loop."""
-        if not to.db:
-            raise HTTPException(422, "the database can't be turned off yet")
         place = saving.place or annotation_files.place_of(folder, paths)
         outside = [p for p in paths if not Path(p).is_relative_to(place.photos)]
         if to.formats and outside:
@@ -172,11 +174,111 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             raise HTTPException(404, "no such project")
         return found
 
+    reader = Reader(root)
+
+    async def read_files(
+        one: Project, format: DatasetFormat, images: list[ImageRecord]
+    ) -> dict[int, Found]:
+        return await asyncio.to_thread(reader.read, one.saving, format, one.classes, images)
+
+    async def filled(one: Project, images: list[ImageRecord]) -> list[ImageRecord]:
+        """The photos, with the boxes only files have read from there."""
+        found: dict[int, Found] = {}
+        for format in DatasetFormat:
+            if kept := [i for i in images if i.kept_in == format]:
+                found |= await read_files(one, format, kept)
+        return [
+            i.model_copy(
+                update={
+                    "boxes": [Box(**b.model_dump()) for b in found[i.id].boxes],
+                    "read_error": found[i.id].error,
+                }
+            )
+            if i.id in found
+            else i
+            for i in images
+        ]
+
     async def image(db: Repositories, project_id: int, position: int) -> ImageRecord:
         found = await db.images.get(project_id, position)
         if not found:
             raise HTTPException(404, "no such image")
+        if found.kept_in:
+            [found] = await filled(await project(db, project_id), [found])
         return found
+
+    async def labelled_photos(
+        db: Repositories, project_id: int
+    ) -> tuple[list[str], list[ImageRecord]]:
+        """The classes and confirmed photos, to export."""
+        one = await project(db, project_id)
+        images = await filled(one, await db.images.of_project(project_id, done_only=True))
+        return one.classes, images
+
+    async def release(db: Repositories, reports: list[FileReport]) -> list[FileReport]:
+        """Drop from the database the boxes just written, where the project keeps
+        them only in files: once they have been read back and are the same. The
+        reports, with those that weren't as not written."""
+        written = {r.image_id: r for r in reports if r.written}
+        by_project: dict[int, list[ImageRecord]] = {}
+        for project_id, record in await db.images.by_ids(list(written)):
+            if record.done and record.revision == written[record.id].revision:
+                by_project.setdefault(project_id, []).append(record)
+        failed: dict[int, str] = {}
+        for project_id, images in by_project.items():
+            one = await project(db, project_id)
+            to = one.saving.to
+            if to.db or not to.main:
+                continue
+            moving = [i for i in await filled(one, images) if i.kept_in != to.main and i.usable]
+            found = await read_files(one, to.main, moving)
+            for record in moving:
+                there = found[record.id]
+                if not there.error and same_boxes(record.boxes, there.boxes, record):
+                    counts = Counter(b.class_name for b in record.boxes)
+                    await db.images.keep_in_files(record, to.main, dict(counts))
+                elif not written[record.id].error:
+                    why = there.error or "its file has other boxes"
+                    failed[record.id] = f"{why}, so they stay in the database for now"
+        return [
+            r.model_copy(update={"written": False, "error": failed[r.image_id]})
+            if r.image_id in failed
+            else r
+            for r in reports
+        ]
+
+    async def sync(db: Repositories, before: Project) -> Saved:
+        """Bring the files' boxes of confirmed photos into the database. Drafts are
+        newer work, and photos with a change still to be written are too."""
+        images = await db.images.of_project(before.id, done_only=True)
+        created = updated = 0
+        unread, unknown = [], set()
+        for record, now in zip(images, await filled(before, images), strict=True):
+            if not record.kept_in:
+                continue
+            if now.read_error:
+                unread.append(Unread(position=now.position, path=now.path, error=now.read_error))
+            else:
+                created += await db.images.take_back(record, now.boxes)
+        for format in DatasetFormat:
+            kept = [i for i in images if i.kept_in == format]
+            for there in (await read_files(before, format, kept)).values() if kept else []:
+                unknown |= set(there.unknown)
+        if main := before.saving.to.main:
+            here = [i for i in images if not i.kept_in and i.revision and i.written >= i.revision]
+            found = await read_files(before, main, here)
+            for record in here:
+                there = found[record.id]
+                if not there.error and not same_boxes(record.boxes, there.boxes, record):
+                    boxes = [_remembered(Box(**b.model_dump()), record.boxes) for b in there.boxes]
+                    updated += await db.images.take_back(record, boxes)
+        return Saved(
+            project=await project(db, before.id),
+            created=created,
+            updated=updated,
+            unread=unread,
+            classes=sorted(unknown),
+        )
 
     async def measured(db: Repositories, project_id: int, position: int) -> ImageRecord:
         """The image, with its size read from the file the first time."""
@@ -282,9 +384,11 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         return await asyncio.to_thread(look)
 
     @app.put("/api/projects/{project_id}/save-to")
-    async def save_to(project_id: int, new: SaveTo) -> Project:
+    async def save_to(project_id: int, new: SaveTo) -> Saved:
         """Where the boxes are kept. Files already written stay when a format is
-        unticked; ticking one writes everything done so far."""
+        unticked; ticking one writes everything done so far. Turning the database
+        on reads the files' boxes into it; turned off, it drops those of confirmed
+        photos as their files are written and checked."""
         async with database.transaction() as db:
             now = await project(db, project_id)
             for other in await db.projects.all() if new.formats else []:
@@ -295,10 +399,25 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             paths = await db.images.paths(project_id)
             saving = await asyncio.to_thread(start_saving, now.saving, new, now.folder, paths)
             await db.projects.set_saving(project_id, saving.naming(now.classes))
-            if set(new.formats) - set(now.saving.to.formats):
+            old = now.saving.to
+            done = Saved(project=now)
+            if new.db and not old.db:
+                done = await sync(db, now)
+            # Synced ones as well: two formats may have been changed differently.
+            if new.formats and (set(new.formats) != set(old.formats) or new.db != old.db):
                 await db.images.rewrite(project_id)
                 not_before.clear()
-            return await project(db, project_id)
+            return done.model_copy(update={"project": await project(db, project_id)})
+
+    @app.post("/api/projects/{project_id}/sync")
+    async def sync_again(project_id: int, _: dict) -> Saved:
+        """Read those boxes that are still only in files, once what stopped it is
+        put right."""
+        async with database.transaction() as db:
+            now = await project(db, project_id)
+            if not now.saving.to.db:
+                raise HTTPException(409, "the database is off for this project")
+            return await sync(db, now)
 
     async def file_work(db: Repositories, one: Project, images: list[ImageRecord]) -> FileWork:
         photos = one.saving.place.photos
@@ -307,21 +426,26 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         for path in await db.images.paths(one.id):
             sharing.setdefault(annotation_files.yolo_name(path).casefold(), []).append(path)
 
+        def problem(image: ImageRecord) -> str | None:
+            if not Path(image.path).is_relative_to(photos):
+                return f"it is outside {photos}, which the files are for"
+            # Its boxes aren't known, and must not be written as none.
+            return image.read_error
+
         def item(image: ImageRecord) -> FileItem:
             same = sharing[annotation_files.yolo_name(image.path).casefold()]
             other = next((p for p in same if p != image.path), None)
-            inside = Path(image.path).is_relative_to(photos)
             state = FileState.DRAFT if image.draft else FileState.NONE
             return FileItem(
                 image_id=image.id,
                 revision=image.revision,
-                file_name=os.path.relpath(image.path, photos),
+                file_name=annotation_files.name_in(one.saving.place, image.path),
                 width=image.width,
                 height=image.height,
                 state=FileState.CONFIRMED if image.done else state,
                 boxes=[Place(**b.model_dump(include=set(Place.model_fields))) for b in image.boxes],
-                problem=None if inside else f"it is outside {photos}, which the files are for",
-                shares_name_with=other and os.path.relpath(other, photos),
+                problem=problem(image),
+                shares_name_with=other and annotation_files.name_in(one.saving.place, other),
             )
 
         return FileWork(
@@ -329,7 +453,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             place=one.saving.place,
             formats=one.saving.to.formats,
             names=one.saving.names,
-            items=[item(image) for image in images],
+            items=[item(image) for image in await filled(one, images)],
         )
 
     async def files_behind(db: Repositories, limit: int) -> list[FileWork]:
@@ -351,7 +475,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     async def written(reports: list[FileReport]) -> None:
         """How writing them went."""
         async with database.transaction() as db:
-            for report in reports:
+            for report in await release(db, reports):
                 if not report.written:
                     not_before[report.image_id] = time.monotonic() + WRITE_AGAIN_SECONDS
                 await db.images.report(
@@ -481,8 +605,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     async def all_images(project_id: int) -> list[ImageRecord]:
         """Every image with its boxes, for the worker."""
         async with database.transaction() as db:
-            await project(db, project_id)
-            return await db.images.of_project(project_id)
+            one = await project(db, project_id)
+            return await filled(one, await db.images.of_project(project_id))
 
     @app.put("/api/projects/{project_id}/images/{position}/suggestions")
     @retry_db_call()
@@ -526,6 +650,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         """A model's confidence in the boxes already there. Changes nothing else."""
         async with database.transaction() as db:
             record = await measured(db, project_id, position)
+            if record.kept_in:
+                return record  # files have no place for it
             boxes = []
             for box in record.boxes:
                 found = next((b for b in scored.boxes if same_box(box, b)), None)
@@ -541,6 +667,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         """A person has looked at this box and it stands."""
         async with database.transaction() as db:
             record = await measured(db, project_id, position)
+            if record.kept_in:
+                return record
             boxes = [
                 b.model_copy(update={"reviewed": True}) if same_box(b, box) else b
                 for b in record.boxes
@@ -554,6 +682,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         async with database.transaction() as db:
             names = set((await project(db, project_id)).classes)
             record = await measured(db, project_id, position)
+            if record.read_error:
+                raise HTTPException(409, f"its boxes can't be read: {record.read_error}")
             unknown = {b.class_name for b in annotations.boxes} - names
             if unknown:
                 raise HTTPException(422, f"unknown class: {', '.join(sorted(unknown))}")
@@ -571,6 +701,17 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             await db.images.settle(record.id, boxes)
             return await image(db, project_id, position)
 
+    @app.post("/api/projects/{project_id}/images/{position}/again")
+    async def label_again(project_id: int, position: int, _: dict) -> ImageRecord:
+        """Give up on boxes that can't be read: the photo is unlabelled again."""
+        async with database.transaction() as db:
+            record = await image(db, project_id, position)
+            if not record.read_error:
+                raise HTTPException(409, "its boxes can be read")
+            await db.images.save(record.id, [], False)
+            await db.images.changed(record.id, draft=False, confirmed=False)
+            return await image(db, project_id, position)
+
     @app.put("/api/projects/{project_id}/images/{position}/findings")
     async def set_findings(project_id: int, position: int, new: Findings) -> ImageRecord:
         """What the champion is sure of that a labelled photo doesn't have. Those a
@@ -582,7 +723,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             found = [
                 _clamp(f, record.width, record.height)
                 for f in new.findings
-                if record.done and f.class_name in names and not f.settled(record.boxes)
+                if record.usable and f.class_name in names and not f.settled(record.boxes)
             ]
             await db.images.set_findings(record.id, found)
             return await image(db, project_id, position)
@@ -622,8 +763,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     @retry_db_call()
     async def export(project_id: int) -> JSONResponse:
         async with database.transaction() as db:
-            classes_ = (await project(db, project_id)).classes
-            images = await db.images.of_project(project_id, done_only=True)
+            classes_, images = await labelled_photos(db, project_id)
         return JSONResponse(
             coco.export(classes_, images),
             headers={
@@ -635,10 +775,11 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
     @retry_db_call()
     async def dataset(project_id: int, format: DatasetFormat) -> FileResponse:
         async with database.transaction() as db:
-            classes_ = (await project(db, project_id)).classes
-            images = await db.images.of_project(project_id, done_only=True)
+            classes_, images = await labelled_photos(db, project_id)
         if not images:
             raise HTTPException(422, "nothing is labelled yet")
+        if not any(i.usable for i in images):
+            raise HTTPException(422, f"no boxes can be read: {images[0].read_error}")
         handle, name = tempfile.mkstemp(suffix=".zip")
         os.close(handle)
         target = Path(name)
@@ -669,6 +810,13 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
                 await project(db, project_id)
             if isinstance(params, SimilarParams):
                 boxes = await db.images.boxes_on(params.examples, params.classes)
+                for owner, record in await db.images.in_files_on(params.examples):
+                    [record] = await filled(await project(db, owner), [record])
+                    for box in record.boxes:
+                        where = (box.x, box.y, box.width, box.height)
+                        if not params.classes or box.class_name in params.classes:
+                            if where not in boxes.setdefault(record.path, []):
+                                boxes[record.path].append(where)
                 params = params.model_copy(update={"example_boxes": boxes})
             return await db.jobs.create(new.kind, params.model_dump(mode="json"))
 

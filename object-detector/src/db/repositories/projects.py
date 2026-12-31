@@ -18,6 +18,7 @@ COUNTED = (
         ProjectRow.mode,
         ProjectRow.saving,
         func.count(ImageRow.id).filter(ImageRow.draft).label("drafts"),
+        func.count(ImageRow.kept_in).label("in_files"),
         func.count(ImageRow.id).label("images"),
         func.count(ImageRow.id).filter(ImageRow.done).label("done"),
         func.count(ImageRow.priority).filter(~ImageRow.done).label("prioritised"),
@@ -62,6 +63,12 @@ class ProjectRepository:
         found: dict[int, dict[str, int]] = {p.id: {} for p in projects}
         for project_id, class_name, number in await self._session.execute(counts):
             found[project_id][class_name] = number
+        kept = select(ImageRow.project_id, ImageRow.class_counts).where(
+            ImageRow.kept_in.is_not(None), ImageRow.project_id.in_(found.keys())
+        )
+        for project_id, in_files in await self._session.execute(kept):
+            for class_name, number in in_files.items():
+                found[project_id][class_name] = found[project_id].get(class_name, 0) + number
         unsure = (
             select(ImageRow.project_id, func.count())
             .join(BoxRow, BoxRow.image_id == ImageRow.id)
@@ -157,4 +164,8 @@ class ProjectRepository:
             .where(ImageRow.project_id == project_id)
             .distinct()
         )
-        return set(await self._session.scalars(used))
+        kept = select(ImageRow.class_counts).where(
+            ImageRow.project_id == project_id, ImageRow.kept_in.is_not(None)
+        )
+        in_files = {name for counts in await self._session.scalars(kept) for name in counts}
+        return set(await self._session.scalars(used)) | in_files

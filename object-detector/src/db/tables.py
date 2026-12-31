@@ -62,6 +62,10 @@ class ImageRow(Base):
     revision: Mapped[int] = mapped_column(server_default=text("0"))
     written: Mapped[int] = mapped_column(server_default=text("0"))
     write_error: Mapped[str | None] = mapped_column(Text)
+    # The format of the files that have its boxes, and how many there are of each
+    # class, when the database doesn't have them.
+    kept_in: Mapped[str | None] = mapped_column(Text)
+    class_counts: Mapped[dict | None] = mapped_column(Document)
     suggested_by: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[int | None]
     # {label: the sources that give it}, from the files beside the photo.

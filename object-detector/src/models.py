@@ -93,9 +93,21 @@ class SaveTo(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    db: bool = True
+    # Confirmed boxes too: drafts and suggestions always are.
+    db: bool = False
     coco: bool = True
     yolo: bool = True
+
+    @model_validator(mode="after")
+    def _somewhere(self) -> "SaveTo":
+        if not (self.db or self.coco or self.yolo):
+            raise ValueError("boxes have to be saved somewhere: tick at least one")
+        return self
+
+    @property
+    def main(self) -> DatasetFormat | None:
+        """The format boxes are read from when only files have them. COCO is exact."""
+        return next(iter(self.formats), None)
 
     @property
     def formats(self) -> list[DatasetFormat]:
@@ -107,7 +119,7 @@ class Saving(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    to: SaveTo = SaveTo(coco=False, yolo=False)
+    to: SaveTo = SaveTo(db=True, coco=False, yolo=False)
     place: DatasetPlace | None = None
     # Formats it has had files in: those there are its own.
     made: list[DatasetFormat] = []
@@ -254,6 +266,8 @@ class Project(BaseModel):
     saving: Saving = Saving()
     # Photos with boxes a person has yet to confirm.
     drafts: int = 0
+    # Confirmed photos whose boxes are only in files.
+    in_files: int = 0
     mode: Mode = Mode()
     # Photos in the mode, and how many of them are labelled.
     mode_images: int = 0
@@ -295,6 +309,10 @@ class ImageRecord(BaseModel):
     revision: int = 0
     written: int = 0
     write_error: str | None = None
+    # The format its boxes are kept in, when the database doesn't have them.
+    kept_in: DatasetFormat | None = None
+    # Why they couldn't be read: `boxes` is empty then, but not for having no objects.
+    read_error: str | None = None
     boxes: list[Box] = []
     # What last looked for boxes to suggest here, and how; also when it found none.
     suggested_by: str | None = None
@@ -306,6 +324,30 @@ class ImageRecord(BaseModel):
     labels: dict[str, list[str]] = {}
     # Its place in the project's mode, unless that is every photo.
     mode_rank: int | None = None
+
+    @property
+    def usable(self) -> bool:
+        """Labelled, with boxes that could be read: to train on and export."""
+        return self.done and not self.read_error
+
+
+class Unread(BaseModel):
+    """A photo whose boxes couldn't be read from its file."""
+
+    position: int
+    path: str
+    error: str
+
+
+class Saved(BaseModel):
+    """A project after changing where it saves, and what was read from its files."""
+
+    project: Project
+    created: int = 0  # photos whose boxes the database didn't have
+    updated: int = 0  # photos whose boxes were changed in the files since
+    unread: list[Unread] = []
+    # Classes to add before some of those can be read.
+    classes: list[str] = []
 
 
 class Annotations(BaseModel):

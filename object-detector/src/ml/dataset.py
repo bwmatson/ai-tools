@@ -77,7 +77,7 @@ def _file_name(record: ImageRecord) -> str:
 def snapshot(
     root: folders.Root, data_dir: Path, project_id: int, classes: list[str], images: list
 ) -> Snapshot:
-    labelled = sorted((i for i in images if i.done), key=lambda i: i.path)
+    labelled = sorted((i for i in images if i.usable), key=lambda i: i.path)
     if len(labelled) < 3 or not any(i.boxes for i in labelled):
         raise ValueError("label at least 3 images, some with boxes, before training")
     sources = {i.id: folders.image_path(root, i.path) for i in labelled}

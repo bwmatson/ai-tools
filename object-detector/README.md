@@ -237,10 +237,11 @@ an optional `category:` prefix. JSON is a list of strings, or an object with the
 list under `labels` or `tags`. Other layouts are counted as unreadable. They only
 choose photos; they don't create boxes.
 
-## Files with the photos
+## Where boxes are saved
 
-A project can save its boxes in files too: COCO, YOLO or both, ticked when it is
-created or later on its Models page (**Where boxes are saved**).
+In COCO files with the photos, YOLO files, the database, or any of them together:
+ticked when a project is created (COCO and YOLO are, the database isn't) or later on
+its Models page. Projects from before there was a choice are in the database only.
 
 ```
 my-photos/
@@ -269,6 +270,23 @@ my-photos/
   are, and takes every photo not confirmed yet as having no objects.
 - Deleting the project, or unticking a format, leaves the files.
 
+**With the database off**, a confirmed photo's boxes are only in its files: COCO's if
+ticked, as it is exact, else YOLO's. They leave the database once the app has read the
+file back and found the same boxes. Drafts and suggestions always stay in it, as do the
+photos and how many boxes of each class they have. So:
+
+- Moving, changing or deleting the files moves, changes or loses the labels. A file
+  that is missing or can't be read is an error on its photos, never "no objects":
+  they are left out of training and exports (`LEFT_OUT.txt` lists them) until it is
+  put right, or you choose to label them again.
+- The model's confidence in a box and your ✓ on it aren't kept, so **To review** stops
+  only at findings, and **Measure** can't tell which boxes began as suggestions.
+
+**Turning it on again** reads every confirmed photo's boxes into the database, with
+what other tools changed in the files, and leaves drafts alone. It lists the photos it
+couldn't read, to try again, and classes to add first. After that the database is
+the main copy: changes made to the files are overwritten when they are next written.
+
 ## API
 
 | Route | What |
@@ -279,6 +297,7 @@ my-photos/
 | `POST /api/projects/{id}/refresh` | add the folder's new photos and read its label files again |
 | `GET`, `POST /api/projects`; `GET`, `DELETE /api/projects/{id}`; `PUT .../classes` | projects |
 | `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes; `done` confirms them |
+| `POST /api/projects/{id}/sync`; `POST .../images/{position}/again` | read the files' boxes into the database again; give up on boxes that can't be read |
 | `PUT /api/projects/{id}/save-to`; `GET /api/folders/place` | where boxes are kept; where a folder's files would go, and what is in the way |
 | `GET`, `PUT /api/files/behind` | what the worker is to write, and how it went |
 | `PUT /api/projects/{id}/hints` | how to look for each class: a description, and thresholds by model |

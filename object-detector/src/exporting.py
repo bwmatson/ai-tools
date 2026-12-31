@@ -60,7 +60,10 @@ def write(
     classes: list[str],
     images: list[ImageRecord],
 ) -> None:
-    """Zip the dataset into `target`. `images` are the labelled ones."""
+    """Zip the dataset into `target`. `images` are the labelled ones; those whose
+    boxes couldn't be read are left out, and listed in it."""
+    unread = [i for i in images if not i.usable]
+    images = [i for i in images if i.usable]
     sources = {i.id: folders.image_path(root, i.path) for i in images}
     looks = {i.id: look(sources[i.id]) for i in images}
     splits = assign(list(looks.values()), {})
@@ -86,5 +89,8 @@ def write(
                 if format == DatasetFormat.COCO:
                     document = coco.document(classes, [(i, file_name(i)) for i in members])
                     archive.writestr(f"{split}/{ANNOTATIONS}", json.dumps(document))
+        if unread:
+            listed = "".join(f"{i.path}: {i.read_error}\n" for i in unread)
+            archive.writestr("LEFT_OUT.txt", f"Labelled, but not in this export:\n{listed}")
         if format == DatasetFormat.YOLO:
             archive.writestr("data.yaml", data_yaml(classes, set(parts)))
