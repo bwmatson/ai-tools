@@ -65,16 +65,21 @@ def fetch_weights(data_dir: Path) -> None:
         model(device="cpu")
 
 
+def _add_row(rows: dict[int, dict[str, float]], row: dict[str, str]) -> None:
+    """Gather a CSV row's figures under its epoch."""
+    values = rows.setdefault(int(float(row.pop("epoch", 0) or 0)), {})
+    for name, value in row.items():
+        if value and name != "step":
+            values[name] = float(value)
+
+
 def epoch_metrics(output: Path) -> dict[int, dict[str, float]]:
     path = output / "metrics.csv"
     rows: dict[int, dict[str, float]] = {}
     if path.exists():
         with path.open() as file:
             for row in csv.DictReader(file):
-                values = rows.setdefault(int(float(row.pop("epoch", 0) or 0)), {})
-                for name, value in row.items():
-                    if value and name != "step":
-                        values[name] = float(value)
+                _add_row(rows, row)
     return rows
 
 

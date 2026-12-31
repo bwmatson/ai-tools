@@ -6,12 +6,13 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 from src.ml.api import Api
 from src.ml.filing import write_files
 from src.ml.gpu import Gpu, GpuBusyError
 from src.ml.settings import MlSettings
-from src.models import Embedder, Finder, JobStatus, JobUpdate
+from src.models import Embedder, Finder, Job, JobStatus, JobUpdate
 
 IDLE_SECONDS = 3
 # What a stopped job gets to give its GPU lease back, before it is killed.
@@ -64,6 +65,17 @@ def stop(child: subprocess.Popen) -> None:
         child.wait()
 
 
+def _cancelled(api: Api, job_id: int, meanwhile: Callable[[], object]) -> bool:
+    """Has the job been stopped? If not, `meanwhile` is done."""
+    try:
+        cancelled = api.job(job_id).status == JobStatus.CANCELLED
+        if not cancelled:
+            meanwhile()
+    except Exception:  # the app may be restarting
+        return False
+    return cancelled
+
+
 def wait_for(
     child: subprocess.Popen, api: Api, job_id: int, meanwhile: Callable[[], object] = lambda: None
 ) -> int:
@@ -73,16 +85,54 @@ def wait_for(
         try:
             return child.wait(timeout=IDLE_SECONDS)
         except subprocess.TimeoutExpired:
-            try:
-                cancelled = api.job(job_id).status == JobStatus.CANCELLED
-                if not cancelled:
-                    meanwhile()
-            except Exception:  # the app may be restarting
-                continue
-            if cancelled:
+            if _cancelled(api, job_id, meanwhile):
                 print(f"job {job_id}: stopping", flush=True)
                 stop(child)
                 return child.returncode
+
+
+class _Files:
+    """Writing the files the app asks for, between and during jobs."""
+
+    def __init__(self, settings: MlSettings, api: Api) -> None:
+        self.settings, self.api = settings, api
+        # An idle worker that is to leave stays until then.
+        self.stay_until = 0.0
+
+    def write(self) -> None:
+        """Never keeps a job waiting: what fails here is tried again."""
+        try:
+            if write_files(self.settings, self.api):
+                self.stay_until = time.monotonic() + STAY_SECONDS
+        except Exception as error:
+            print(f"files not written: {error}", flush=True)
+
+
+def _fail_interrupted(api: Api) -> None:
+    """Jobs still marked running are of a worker that is gone."""
+    for job in api.jobs():
+        if job.status == JobStatus.RUNNING:
+            failed = JobUpdate(status=JobStatus.FAILED, message="the worker was restarted")
+            api.update_job(job.id, failed)
+
+
+def _run_claimed(api: Api, job: Job, logs: Path, meanwhile: Callable[[], object]) -> None:
+    """Run a claimed job in a process of its own, failing it if that dies."""
+    print(f"job {job.id}: {job.kind}", flush=True)
+    with open(logs / f"{job.id}.log", "w") as log:
+        child = subprocess.Popen(
+            [sys.executable, "-m", "src.ml.main", "job", str(job.id)],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+        try:
+            code = wait_for(child, api, job.id, meanwhile)
+        except KeyboardInterrupt:
+            stop(child)
+            raise
+    if code and api.job(job.id).status == JobStatus.RUNNING:
+        message = f"the job's process ended with {code}; see data/jobs/{job.id}.log"
+        api.update_job(job.id, JobUpdate(status=JobStatus.FAILED, message=message))
 
 
 def worker(settings: MlSettings, until_idle: bool = False) -> None:
@@ -91,51 +141,25 @@ def worker(settings: MlSettings, until_idle: bool = False) -> None:
     signal.signal(signal.SIGTERM, _stop)
     logs = settings.data_dir / "jobs"
     logs.mkdir(parents=True, exist_ok=True)
-    for job in api.jobs():
-        if job.status == JobStatus.RUNNING:
-            failed = JobUpdate(status=JobStatus.FAILED, message="the worker was restarted")
-            api.update_job(job.id, failed)
+    _fail_interrupted(api)
     print("worker ready", flush=True)
-    stay_until = 0.0
-
-    def files() -> None:
-        """Never keeps a job waiting: what fails here is tried again."""
-        nonlocal stay_until
-        try:
-            if write_files(settings, api):
-                stay_until = time.monotonic() + STAY_SECONDS
-        except Exception as error:
-            print(f"files not written: {error}", flush=True)
+    files = _Files(settings, api)
 
     while True:
-        files()
+        files.write()
         try:
             job = api.claim()
         except Exception as error:  # the app may be restarting
             print(f"waiting for {settings.api_url}: {error}", flush=True)
             time.sleep(10)
             continue
-        if not job:
-            if until_idle and time.monotonic() >= stay_until:
-                print("nothing due: stopping", flush=True)
-                return
+        if job:
+            _run_claimed(api, job, logs, files.write)
+        elif until_idle and time.monotonic() >= files.stay_until:
+            print("nothing due: stopping", flush=True)
+            return
+        else:
             time.sleep(IDLE_SECONDS)
-            continue
-        print(f"job {job.id}: {job.kind}", flush=True)
-        with open(logs / f"{job.id}.log", "w") as log:
-            child = subprocess.Popen(
-                [sys.executable, "-m", "src.ml.main", "job", str(job.id)],
-                stdout=log,
-                stderr=subprocess.STDOUT,
-            )
-            try:
-                code = wait_for(child, api, job.id, files)
-            except KeyboardInterrupt:
-                stop(child)
-                raise
-        if code and api.job(job.id).status == JobStatus.RUNNING:
-            message = f"the job's process ended with {code}; see data/jobs/{job.id}.log"
-            api.update_job(job.id, JobUpdate(status=JobStatus.FAILED, message=message))
 
 
 def main() -> None:

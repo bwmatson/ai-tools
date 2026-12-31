@@ -72,15 +72,16 @@ def stamp_of(path: Path) -> str:
     return f"{stat.st_mtime_ns}:{stat.st_size}"
 
 
-def vectors(
-    root: folders.Root,
-    paths: list[str],
-    cache: Cache,
-    embed: Embed,
-    looked: Callable[[int, int], None] | None = None,
-) -> dict:
+# A photo still to embed: its path relative to the root, its stamp, and its file.
+Missing = tuple[str, str, Path]
+
+
+def _kept(
+    root: folders.Root, paths: list[str], cache: Cache
+) -> tuple[dict[str, list[float]], list[Missing]]:
+    """The vectors kept already, and the readable photos without one."""
     found: dict[str, list[float]] = {}
-    missing: list[tuple[str, str, Path]] = []
+    missing: list[Missing] = []
     for relative in paths:
         try:
             path = folders.image_path(root, relative)
@@ -91,18 +92,38 @@ def vectors(
             missing.append((relative, stamp, path))
         else:
             found[relative] = vector
-    for start in range(0, len(missing), BATCH):
-        batch = missing[start : start + BATCH]
+    return found, missing
+
+
+def _embed_batch(batch: list[Missing], embed: Embed) -> list[tuple[Missing, list[float]]]:
+    """Each photo of the batch that could be embedded, with its vector."""
+    try:
+        results = embed([path for _, _, path in batch])
+    except OSError:  # one unreadable file must not lose the batch
+        return _embed_singly(batch, embed)
+    return list(zip(batch, results, strict=True))
+
+
+def _embed_singly(batch: list[Missing], embed: Embed) -> list[tuple[Missing, list[float]]]:
+    done = []
+    for item in batch:
         try:
-            results = embed([path for _, _, path in batch])
-        except OSError:  # one unreadable file must not lose the batch
-            results = []
-            for item in list(batch):
-                try:
-                    results.append(embed([item[2]])[0])
-                except OSError:
-                    batch.remove(item)
-        for (relative, stamp, _), vector in zip(batch, results, strict=True):
+            done.append((item, embed([item[2]])[0]))
+        except OSError:
+            continue
+    return done
+
+
+def vectors(
+    root: folders.Root,
+    paths: list[str],
+    cache: Cache,
+    embed: Embed,
+    looked: Callable[[int, int], None] | None = None,
+) -> dict:
+    found, missing = _kept(root, paths, cache)
+    for start in range(0, len(missing), BATCH):
+        for (relative, stamp, _), vector in _embed_batch(missing[start : start + BATCH], embed):
             cache.put(relative, stamp, vector)
             found[relative] = vector
         if looked:

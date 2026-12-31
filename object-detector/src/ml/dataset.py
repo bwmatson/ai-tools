@@ -74,48 +74,80 @@ def _file_name(record: ImageRecord) -> str:
     return f"{record.id}{suffix if suffix == '.png' else '.jpg'}"
 
 
-def snapshot(
-    root: folders.Root, data_dir: Path, project_id: int, classes: list[str], images: list
-) -> Snapshot:
+def _labelled(images: list) -> list[ImageRecord]:
+    """The photos to train on, by path; refused if they are too few."""
     labelled = sorted((i for i in images if i.usable), key=lambda i: i.path)
     if len(labelled) < 3 or not any(i.boxes for i in labelled):
         raise ValueError("label at least 3 images, some with boxes, before training")
+    return labelled
+
+
+def _splits(splits_file: Path, looks: list[str]) -> dict[str, Split]:
+    """Each look's split, keeping those decided before and remembering the rest."""
+    known = json.loads(splits_file.read_text()) if splits_file.exists() else {}
+    splits = assign(looks, {k: Split(v) for k, v in known.items()})
+    splits_file.parent.mkdir(parents=True, exist_ok=True)
+    splits_file.write_text(json.dumps(splits, sort_keys=True, indent=1))
+    return splits
+
+
+def _name(
+    classes: list[str],
+    labelled: list[ImageRecord],
+    sources: dict[int, Path],
+    split_of: dict[int, Split],
+) -> str:
+    """The hash of what is in the snapshot."""
+    digest = hashlib.sha256(json.dumps(classes).encode())
+    for image in labelled:
+        content = hashlib.sha256(sources[image.id].read_bytes()).hexdigest()
+        boxes = [b.model_dump(exclude={"suggested", "from_label"}) for b in image.boxes]
+        entry = [split_of[image.id], image.id, content, image.width, image.height, boxes]
+        digest.update(json.dumps(entry, sort_keys=True).encode())
+    return digest.hexdigest()[:16]
+
+
+def _build(
+    target: Path,
+    classes: list[str],
+    parts: dict[Split, list[ImageRecord]],
+    sources: dict[int, Path],
+) -> None:
+    """Write the snapshot's folder: all of it, read-only, or none."""
+    building = target.with_name(f".{target.name}")
+    shutil.rmtree(building, ignore_errors=True)
+    for split, members in parts.items():
+        if not members:
+            continue
+        (building / split).mkdir(parents=True)
+        for image in members:
+            copy_upright(sources[image.id], building / split / _file_name(image))
+        annotations = coco.document(classes, [(i, _file_name(i)) for i in members])
+        (building / split / ANNOTATIONS).write_text(json.dumps(annotations))
+    for file in building.rglob("*"):
+        if file.is_file():
+            file.chmod(0o444)
+    building.rename(target)
+
+
+def snapshot(
+    root: folders.Root, data_dir: Path, project_id: int, classes: list[str], images: list
+) -> Snapshot:
+    labelled = _labelled(images)
     sources = {i.id: folders.image_path(root, i.path) for i in labelled}
     looks = {i.id: look(sources[i.id]) for i in labelled}
     if len(set(looks.values())) < 2:
         raise ValueError("the labelled images all look the same; label different ones")
 
     splits_file = data_dir / "projects" / str(project_id) / "splits.json"
-    known = json.loads(splits_file.read_text()) if splits_file.exists() else {}
-    splits = assign(list(looks.values()), {k: Split(v) for k, v in known.items()})
-    splits_file.parent.mkdir(parents=True, exist_ok=True)
-    splits_file.write_text(json.dumps(splits, sort_keys=True, indent=1))
+    splits = _splits(splits_file, list(looks.values()))
+    split_of = {i.id: splits[looks[i.id]] for i in labelled}
+    name = _name(classes, labelled, sources, split_of)
 
-    digest = hashlib.sha256(json.dumps(classes).encode())
-    for image in labelled:
-        content = hashlib.sha256(sources[image.id].read_bytes()).hexdigest()
-        boxes = [b.model_dump(exclude={"suggested", "from_label"}) for b in image.boxes]
-        entry = [splits[looks[image.id]], image.id, content, image.width, image.height, boxes]
-        digest.update(json.dumps(entry, sort_keys=True).encode())
-    name = digest.hexdigest()[:16]
-
-    parts = {s: [i for i in labelled if splits[looks[i.id]] == s] for s in Split}
+    parts = {s: [i for i in labelled if split_of[i.id] == s] for s in Split}
     target = data_dir / "snapshots" / name
     if not target.exists():
-        building = target.with_name(f".{name}")
-        shutil.rmtree(building, ignore_errors=True)
-        for split, members in parts.items():
-            if not members:
-                continue
-            (building / split).mkdir(parents=True)
-            for image in members:
-                copy_upright(sources[image.id], building / split / _file_name(image))
-            annotations = coco.document(classes, [(i, _file_name(i)) for i in members])
-            (building / split / ANNOTATIONS).write_text(json.dumps(annotations))
-        for file in building.rglob("*"):
-            if file.is_file():
-                file.chmod(0o444)
-        building.rename(target)
+        _build(target, classes, parts, sources)
     return Snapshot(
         path=target, hash=name, classes=classes, counts={s: len(m) for s, m in parts.items()}
     )
