@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from shared.db import retry_db_call
 from starlette.background import BackgroundTask
 
-from src import coco, exporting, folders
+from src import annotation_files, coco, exporting, folders
 from src.db.database import Database, Repositories
 from src.models import (
     JOB_PARAMS,
@@ -27,6 +27,10 @@ from src.models import (
     Classes,
     DatasetFormat,
     Due,
+    FileItem,
+    FileReport,
+    FileState,
+    FileWork,
     Findings,
     Hints,
     ImageRecord,
@@ -42,6 +46,8 @@ from src.models import (
     Priorities,
     Project,
     Refreshed,
+    SaveTo,
+    Saving,
     SimilarParams,
     Suggestions,
     Worker,
@@ -54,6 +60,9 @@ SCAN_KEPT_SECONDS = 300
 # An idle worker asks for work every few seconds, and the timer that starts one
 # looks for due jobs every minute.
 WORKER_QUIET_SECONDS = 150
+# How long files that couldn't be written are left before trying again.
+WRITE_AGAIN_SECONDS = 300
+FILES_AT_ONCE = 200
 
 
 def _clamp[P: Place](box: P, width: int, height: int) -> P:
@@ -125,6 +134,37 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             scans.clear()
             scans[path] = found = (time.monotonic(), result)
         return found[1]
+
+    # Photos whose files couldn't be written, and when to try again.
+    not_before: dict[int, float] = {}
+
+    def waiting() -> set[int]:
+        now = time.monotonic()
+        for image_id in [i for i, at in not_before.items() if at <= now]:
+            del not_before[image_id]
+        return set(not_before)
+
+    def start_saving(saving: Saving, to: SaveTo, folder: str, paths: list[str]) -> Saving:
+        """The project's saving with this choice, if nothing is in its way. Reads
+        the drive, so runs off the loop."""
+        if not to.db:
+            raise HTTPException(422, "the database can't be turned off yet")
+        place = saving.place or annotation_files.place_of(folder, paths)
+        outside = [p for p in paths if not Path(p).is_relative_to(place.photos)]
+        if to.formats and outside:
+            raise HTTPException(409, f"{outside[0]} is outside {place.photos}")
+        for format in to.formats:
+            if format in saving.made:
+                continue
+            if found := annotation_files.in_the_way(root, place, format):
+                name = format.value.upper()
+                raise HTTPException(
+                    409,
+                    f"{place.base} already has {' and '.join(found)}, which saving as "
+                    f"{name} would replace. Move it away, or untick {name}.",
+                )
+        made = list(dict.fromkeys([*saving.made, *to.formats]))
+        return saving.model_copy(update={"to": to, "place": place, "made": made})
 
     async def project(db: Repositories, project_id: int) -> Project:
         found = await db.projects.get(project_id)
@@ -223,7 +263,100 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             if not found.images:
                 raise HTTPException(422, "no images in that folder")
             photos = folders.by_label(found)
-            return await db.projects.create(new.name, new.folder, new.classes, photos)
+            saving = await asyncio.to_thread(
+                start_saving, Saving(), new.save_to, new.folder, list(photos)
+            )
+            return await db.projects.create(
+                new.name, new.folder, new.classes, photos, saving.naming(new.classes)
+            )
+
+    @app.get("/api/folders/place")
+    async def place(path: str) -> dict:
+        """Where a project of this folder would save files, and what is in the way."""
+
+        def look() -> dict:
+            where = annotation_files.place_of(path, list(scan(chosen(path)).images))
+            there = {f: annotation_files.in_the_way(root, where, f) for f in DatasetFormat}
+            return {**where.model_dump(), "in_the_way": there}
+
+        return await asyncio.to_thread(look)
+
+    @app.put("/api/projects/{project_id}/save-to")
+    async def save_to(project_id: int, new: SaveTo) -> Project:
+        """Where the boxes are kept. Files already written stay when a format is
+        unticked; ticking one writes everything done so far."""
+        async with database.transaction() as db:
+            now = await project(db, project_id)
+            for other in await db.projects.all() if new.formats else []:
+                if other.id != project_id and folders.same_dataset(root, other.folder, now.folder):
+                    raise HTTPException(
+                        409, f"{other.name} has the same folder: delete one of them first"
+                    )
+            paths = await db.images.paths(project_id)
+            saving = await asyncio.to_thread(start_saving, now.saving, new, now.folder, paths)
+            await db.projects.set_saving(project_id, saving.naming(now.classes))
+            if set(new.formats) - set(now.saving.to.formats):
+                await db.images.rewrite(project_id)
+                not_before.clear()
+            return await project(db, project_id)
+
+    async def file_work(db: Repositories, one: Project, images: list[ImageRecord]) -> FileWork:
+        photos = one.saving.place.photos
+        # Photos YOLO would give one file. Windows drives ignore case.
+        sharing: dict[str, list[str]] = {}
+        for path in await db.images.paths(one.id):
+            sharing.setdefault(annotation_files.yolo_name(path).casefold(), []).append(path)
+
+        def item(image: ImageRecord) -> FileItem:
+            same = sharing[annotation_files.yolo_name(image.path).casefold()]
+            other = next((p for p in same if p != image.path), None)
+            inside = Path(image.path).is_relative_to(photos)
+            state = FileState.DRAFT if image.draft else FileState.NONE
+            return FileItem(
+                image_id=image.id,
+                revision=image.revision,
+                file_name=os.path.relpath(image.path, photos),
+                width=image.width,
+                height=image.height,
+                state=FileState.CONFIRMED if image.done else state,
+                boxes=[Place(**b.model_dump(include=set(Place.model_fields))) for b in image.boxes],
+                problem=None if inside else f"it is outside {photos}, which the files are for",
+                shares_name_with=other and os.path.relpath(other, photos),
+            )
+
+        return FileWork(
+            project_id=one.id,
+            place=one.saving.place,
+            formats=one.saving.to.formats,
+            names=one.saving.names,
+            items=[item(image) for image in images],
+        )
+
+    async def files_behind(db: Repositories, limit: int) -> list[FileWork]:
+        work = []
+        for one in await db.projects.all():
+            if one.saving.to.formats and one.saving.place:
+                if images := await db.images.behind(one.id, waiting(), limit):
+                    work.append(await file_work(db, one, images))
+        return work
+
+    @app.get("/api/files/behind")
+    @retry_db_call()
+    async def behind() -> list[FileWork]:
+        """What the worker is to write, a project at a time."""
+        async with database.transaction() as db:
+            return await files_behind(db, FILES_AT_ONCE)
+
+    @app.put("/api/files/behind")
+    async def written(reports: list[FileReport]) -> None:
+        """How writing them went."""
+        async with database.transaction() as db:
+            for report in reports:
+                if not report.written:
+                    not_before[report.image_id] = time.monotonic() + WRITE_AGAIN_SECONDS
+                await db.images.report(
+                    report.image_id, report.revision, report.written, report.error
+                )
 
     async def project_labels(db: Repositories, project_id: int) -> folders.LabelScan:
         """What the project's photos are labelled with, by the files beside them as
@@ -305,6 +438,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             if in_use:
                 raise HTTPException(409, f"boxes still use: {', '.join(sorted(in_use))}")
             await db.projects.set_classes(project_id, new.classes)
+            now = await project(db, project_id)
+            await db.projects.set_saving(project_id, now.saving.naming(new.classes))
             return await project(db, project_id)
 
     @app.put("/api/projects/{project_id}/hints")
@@ -356,7 +491,7 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         async with database.transaction() as db:
             names = set((await project(db, project_id)).classes)
             record = await measured(db, project_id, position)
-            if record.done or any(not b.suggested for b in record.boxes):
+            if record.done or record.draft or any(not b.suggested for b in record.boxes):
                 raise HTTPException(409, "already labelled")
             boxes = [
                 _clamp(b, record.width, record.height).model_copy(update={"suggested": True})
@@ -428,8 +563,13 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             boxes = [_remembered(b, record.boxes) for b in boxes]
             done = annotations.done and not any(b.suggested for b in boxes)
             await db.images.save(record.id, boxes, done)
-            findings = await db.images.settle(record.id, boxes)
-            return record.model_copy(update={"boxes": boxes, "done": done, "findings": findings})
+            # Removing everything from a photo that was confirmed is a change to
+            # confirm too; from one that never was, it leaves nothing.
+            draft = not done and (record.confirmed or any(not b.suggested for b in boxes))
+            await db.images.changed(record.id, draft, record.confirmed or done)
+            not_before.pop(record.id, None)
+            await db.images.settle(record.id, boxes)
+            return await image(db, project_id, position)
 
     @app.put("/api/projects/{project_id}/images/{position}/findings")
     async def set_findings(project_id: int, position: int, new: Findings) -> ImageRecord:
@@ -569,7 +709,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
         nonlocal worker_seen
         worker_seen = time.monotonic()
         async with database.transaction() as db:
-            return Due(due=await db.jobs.due())
+            # Files to write are work for it too.
+            return Due(due=await db.jobs.due() + bool(await files_behind(db, 1)))
 
     @app.get("/api/jobs/{job_id}")
     @retry_db_call()

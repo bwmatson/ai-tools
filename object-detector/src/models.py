@@ -72,6 +72,94 @@ def _clean_classes(classes: list[str]) -> list[str]:
     return cleaned
 
 
+class DatasetFormat(StrEnum):
+    COCO = "coco"
+    YOLO = "yolo"
+
+
+class DatasetPlace(BaseModel):
+    """Folders relative to the images root."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # Where the files go.
+    base: str
+    # What photos' names in them are relative to.
+    photos: str
+
+
+class SaveTo(BaseModel):
+    """Where boxes are kept. The files are written by the worker."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    db: bool = True
+    coco: bool = True
+    yolo: bool = True
+
+    @property
+    def formats(self) -> list[DatasetFormat]:
+        return [f for f in DatasetFormat if getattr(self, f.value)]
+
+
+class Saving(BaseModel):
+    """A project's choice, with what its files need to stay the same."""
+
+    model_config = ConfigDict(frozen=True)
+
+    to: SaveTo = SaveTo(coco=False, yolo=False)
+    place: DatasetPlace | None = None
+    # Formats it has had files in: those there are its own.
+    made: list[DatasetFormat] = []
+    # YOLO's class numbers. A class is only ever added, at the end, so files
+    # written before still mean the same.
+    names: list[str] = []
+
+    def naming(self, classes: list[str]) -> "Saving":
+        new = [name for name in classes if name not in self.names]
+        return self.model_copy(update={"names": [*self.names, *new]})
+
+
+class FileState(StrEnum):
+    CONFIRMED = "confirmed"
+    DRAFT = "draft"
+    NONE = "none"  # nothing of a person's is on it
+
+
+class FileItem(BaseModel):
+    """One photo to bring up to date in the files."""
+
+    image_id: int
+    revision: int
+    file_name: str
+    width: int
+    height: int
+    state: FileState
+    boxes: list[Place]
+    # Why it can't be in the files at all.
+    problem: str | None = None
+    # Another photo YOLO would give the same file.
+    shares_name_with: str | None = None
+
+
+class FileWork(BaseModel):
+    project_id: int
+    place: DatasetPlace
+    formats: list[DatasetFormat]
+    names: list[str]
+    items: list[FileItem]
+
+
+class FileReport(BaseModel):
+    """How writing one photo went."""
+
+    image_id: int
+    revision: int
+    # Not when it is worth trying again.
+    written: bool
+    error: str | None = None
+
+
 class ModeKind(StrEnum):
     """Which of a project's photos to work through."""
 
@@ -112,6 +200,7 @@ class NewProject(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     folder: str = ""
     classes: list[str]
+    save_to: SaveTo = SaveTo()
 
     _classes = field_validator("classes")(_clean_classes)
 
@@ -162,6 +251,9 @@ class Project(BaseModel):
     unsearched: int = 0
     # Unlabelled photos with a place in the order to label them in.
     prioritised: int = 0
+    saving: Saving = Saving()
+    # Photos with boxes a person has yet to confirm.
+    drafts: int = 0
     mode: Mode = Mode()
     # Photos in the mode, and how many of them are labelled.
     mode_images: int = 0
@@ -193,7 +285,16 @@ class ImageRecord(BaseModel):
     path: str
     width: int | None = None
     height: int | None = None
+    # A person confirmed its boxes. Only such photos are trained on and exported.
     done: bool = False
+    # A person changed its boxes and hasn't confirmed them.
+    draft: bool = False
+    # It was confirmed at some time, so there may be a confirmed version in files.
+    confirmed: bool = False
+    # Goes up with every change by a person; `written` is the last one in files.
+    revision: int = 0
+    written: int = 0
+    write_error: str | None = None
     boxes: list[Box] = []
     # What last looked for boxes to suggest here, and how; also when it found none.
     suggested_by: str | None = None
@@ -209,6 +310,7 @@ class ImageRecord(BaseModel):
 
 class Annotations(BaseModel):
     boxes: list[Box]
+    # The person confirms them; otherwise they are a draft.
     done: bool
 
 
@@ -233,11 +335,6 @@ class JobStatus(StrEnum):
     DONE = "done"
     FAILED = "failed"
     CANCELLED = "cancelled"  # a person stopped it
-
-
-class DatasetFormat(StrEnum):
-    COCO = "coco"
-    YOLO = "yolo"
 
 
 class Backend(StrEnum):

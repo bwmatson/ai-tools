@@ -17,3 +17,10 @@ test('one outside the mode says so', () => {
   const outside = { place: null, previous: null, next: 4 }
   expect(whereabouts(project('similar'), outside)).toMatch(/^not one of 85 in this mode/)
 })
+
+test('drafts are counted when there are any', () => {
+  const around = { place: 3, previous: 1, next: 9 }
+  const drafts = (n: number) => ({ ...project('all'), drafts: n })
+  expect(whereabouts(drafts(2), around)).toBe('3 of 638 · 520 labelled, 2 in draft')
+  expect(whereabouts(drafts(0), around)).not.toMatch(/draft/)
+})

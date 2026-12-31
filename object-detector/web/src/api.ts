@@ -16,10 +16,28 @@ export interface Project {
   unsearched: number
   // Unlabelled photos with a place in the order to label them in.
   prioritised: number
+  saving: { to: SaveTo; place: Place | null }
+  // Photos with boxes a person has yet to confirm.
+  drafts: number
   mode: Mode
   // Photos in the mode, and how many of them are labelled.
   mode_images: number
   mode_done: number
+}
+
+// Where boxes are kept.
+export interface SaveTo {
+  db: boolean
+  coco: boolean
+  yolo: boolean
+}
+
+// `base` is the folder the files go in. What is there already that a format would
+// replace is only known for a new project.
+export interface Place {
+  base: string
+  photos: string
+  in_the_way?: { coco: string[]; yolo: string[] }
 }
 
 export type ModeKind = 'all' | 'label' | 'similar' | 'review'
@@ -65,7 +83,15 @@ export interface ImageRecord {
   path: string
   width: number
   height: number
+  // A person confirmed its boxes.
   done: boolean
+  draft: boolean
+  // It was confirmed at some time.
+  confirmed: boolean
+  // The last change, and the last one that is in files.
+  revision: number
+  written: number
+  write_error: string | null
   boxes: Box[]
   findings: Finding[]
 }
@@ -137,7 +163,9 @@ export const api = {
     ),
   projects: () => request<Project[]>('/api/projects'),
   project: (id: number) => request<Project>(project(id)),
-  create: (body: { name: string; folder: string; classes: string[] }) =>
+  place: (path: string) => request<Place>(`/api/folders/place?${new URLSearchParams({ path })}`),
+  saveTo: (id: number, to: SaveTo) => request<Project>(`${project(id)}/save-to`, 'PUT', to),
+  create: (body: { name: string; folder: string; classes: string[]; save_to: SaveTo }) =>
     request<Project>('/api/projects', 'POST', body),
   setMode: (id: number, mode: NewMode) => request<Project>(`${project(id)}/mode`, 'PUT', mode),
   projectLabels: (id: number, sources: string[]) =>

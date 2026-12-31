@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { api, RequestError, type LabelSummary, type Listing, type Project } from '../api.ts'
+import { api, RequestError, type LabelSummary, type Listing, type Place, type Project } from '../api.ts'
 import { LabelPicker } from './LabelPicker.tsx'
+import { SaveToBoxes } from './SaveTo.tsx'
 
 const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
 const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
@@ -15,6 +16,8 @@ export function Home() {
   const [reading, setReading] = useState(false)
   const [name, setName] = useState('')
   const [classes, setClasses] = useState('')
+  const [saveTo, setSaveTo] = useState({ db: true, coco: true, yolo: true })
+  const [place, setPlace] = useState<Place>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<RequestError | Error>()
 
@@ -29,6 +32,7 @@ export function Home() {
     setSources([])
     setReading(false)
     setError(undefined)
+    setPlace(undefined)
     api.folders(path).then(setListing, setError)
   }, [path])
 
@@ -46,11 +50,25 @@ export function Home() {
 
   const classList = classes.split(',').map((c) => c.trim()).filter(Boolean)
 
+  // It reads the whole folder, so not while still looking for the right one.
+  const chosen = !!path && (reading || classList.length > 0)
+  useEffect(() => {
+    if (!chosen) return
+    let current = true
+    api.place(path).then(
+      (found) => current && setPlace(found),
+      (e: Error) => current && setError(e),
+    )
+    return () => {
+      current = false
+    }
+  }, [path, chosen])
+
   async function create() {
     setBusy(true)
     setError(undefined)
     try {
-      const made = await api.create({ name: name.trim() || path, folder: path, classes: classList })
+      const made = await api.create({ name: name.trim() || path, folder: path, classes: classList, save_to: saveTo })
       location.hash = `#/project/${made.id}/0`
     } catch (e) {
       setError(e as Error)
@@ -88,6 +106,7 @@ export function Home() {
               </a>
               <span className="text-stone-500 dark:text-stone-400">
                 {p.done} of {p.images} labelled
+                {p.drafts > 0 && `, ${p.drafts} in draft`}
               </span>
               <a className="ml-auto underline" href={`#/models?project=${p.id}`}>
                 Models
@@ -102,7 +121,7 @@ export function Home() {
               <button
                 className={button}
                 onClick={() => {
-                  if (confirm(`Delete "${p.name}" and its boxes? Photos are kept.`))
+                  if (confirm(`Delete "${p.name}" and its boxes? Photos and saved files are kept.`))
                     api.remove(p.id).then(refresh, setError)
                 }}
               >
@@ -181,14 +200,17 @@ export function Home() {
             value={classes}
             onChange={(e) => setClasses(e.target.value)}
           />
-          <button
-            className={primary}
-            disabled={busy || !path || classList.length === 0}
-            onClick={create}
-          >
-            Start labelling
-          </button>
         </div>
+
+        <h3 className="font-medium">3. Choose where the boxes are saved</h3>
+        <SaveToBoxes value={saveTo} place={place} onChange={setSaveTo} />
+        <button
+          className={primary}
+          disabled={busy || !path || classList.length === 0}
+          onClick={create}
+        >
+          Start labelling
+        </button>
       </section>
     </main>
   )

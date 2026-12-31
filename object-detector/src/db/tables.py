@@ -40,6 +40,8 @@ class ProjectRow(Base):
     folder: Mapped[str] = mapped_column(Text)
     classes: Mapped[list[str]] = mapped_column(TextList)
     class_hints: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
+    # Where its boxes are saved (`models.Saving`); only in the database when empty.
+    saving: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
     mode: Mapped[dict] = mapped_column(Document, server_default=text("'{}'"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -55,6 +57,11 @@ class ImageRow(Base):
     width: Mapped[int | None]
     height: Mapped[int | None]
     done: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    draft: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    confirmed: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    revision: Mapped[int] = mapped_column(server_default=text("0"))
+    written: Mapped[int] = mapped_column(server_default=text("0"))
+    write_error: Mapped[str | None] = mapped_column(Text)
     suggested_by: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[int | None]
     # {label: the sources that give it}, from the files beside the photo.

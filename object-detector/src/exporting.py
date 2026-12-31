@@ -11,7 +11,7 @@ from pathlib import Path
 
 from src import coco, folders
 from src.ml.dataset import ANNOTATIONS, Split, assign, copy_upright, look
-from src.models import DatasetFormat, ImageRecord
+from src.models import DatasetFormat, ImageRecord, Place
 
 # YOLO calls the middle split "val".
 YOLO_SPLITS = {Split.TRAIN: "train", Split.VALID: "val", Split.TEST: "test"}
@@ -24,19 +24,21 @@ def file_name(record: ImageRecord) -> str:
     return f"{record.id}-{source.stem}{suffix}"
 
 
+def yolo_line(classes: list[str], box: Place, width: int, height: int) -> str:
+    """Class number, centre and size as fractions of the image."""
+    values = (
+        (box.x + box.width / 2) / width,
+        (box.y + box.height / 2) / height,
+        box.width / width,
+        box.height / height,
+    )
+    numbers = " ".join(f"{v:.6f}" for v in values)
+    return f"{classes.index(box.class_name)} {numbers}\n"
+
+
 def yolo_labels(classes: list[str], image: ImageRecord) -> str:
-    """One line a box: class number, centre and size as fractions of the image."""
-    lines = []
-    for box in image.boxes:
-        values = (
-            (box.x + box.width / 2) / image.width,
-            (box.y + box.height / 2) / image.height,
-            box.width / image.width,
-            box.height / image.height,
-        )
-        numbers = " ".join(f"{v:.6f}" for v in values)
-        lines.append(f"{classes.index(box.class_name)} {numbers}\n")
-    return "".join(lines)
+    """One line a box."""
+    return "".join(yolo_line(classes, box, image.width, image.height) for box in image.boxes)
 
 
 def data_yaml(classes: list[str], splits: set[Split]) -> str:

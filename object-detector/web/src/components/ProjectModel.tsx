@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { api, type Job, type JobKind, type Project } from '../api.ts'
+import { api, type Job, type JobKind, type Project, type SaveTo } from '../api.ts'
 import { active, useJobs } from '../jobs.ts'
 import { GOOD, MINIMUM, readiness } from '../readiness.ts'
 import { withProject } from '../route.ts'
 import { Progress } from './Progress.tsx'
 import { Explained, Fixed } from './Hyperparameters.tsx'
 import { JobRow } from './JobRow.tsx'
+import { SaveToBoxes } from './SaveTo.tsx'
 import { Suggest } from './Suggest.tsx'
 
 const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
@@ -37,6 +38,10 @@ export function ProjectModel({ projectId }: { projectId: number }) {
     api.project(projectId).then(setProject, (e: Error) => setError(e.message))
   }, [projectId, finished])
 
+  const saveTo = (to: SaveTo) => {
+    setError('')
+    api.saveTo(projectId, to).then(setProject, (e: Error) => setError(e.message))
+  }
   const add = (kind: JobKind, params: object) => {
     setError('')
     return api.addJob(kind, { project_id: projectId, ...params }).then(refresh)
@@ -109,6 +114,22 @@ export function ProjectModel({ projectId }: { projectId: number }) {
           })}
         </ul>
       </section>
+
+      {project && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Where boxes are saved</h2>
+          <p className="text-stone-500 dark:text-stone-400">
+            Files are written with the photos, for other tools. Ticking one also writes what is
+            labelled already; unticking leaves its files. To train YOLO elsewhere, use the export on
+            the Projects page.
+          </p>
+          <SaveToBoxes
+            value={project.saving.to}
+            place={project.saving.place}
+            onChange={saveTo}
+          />
+        </section>
+      )}
 
       {project && (
         <Suggest

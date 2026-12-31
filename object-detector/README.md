@@ -95,17 +95,19 @@ remembers the choice.
    buttons to change its class (✎) or delete it (🗑).
    A model's suggestion is dashed, with a `?` on its class, and stays that way
    through moving, resizing and relabelling until you accept it (✓, or
-   **Accept all**). A photo with any left isn't labelled, so it is not trained
-   on or exported.
+   **Accept all**). A photo with any left can't be confirmed.
    A box's edges and corners drag while it is selected. **Tighten box** (`t`)
    fits it to the thing inside, and **Tighten as I draw** does so to each new
    box: Segment Anything 2.1 tiny outlines what is in the box, without needing
    to know what it is. It runs on the CPU in the app (about a second a box); the
    image downloads the model when built (`SAM_DIR` when run outside it).
-   Every change is saved as you make it. Boxes are drawn with
+   Every change is saved as you make it, as a draft. **Confirm** (`c`) says the boxes
+   are right and complete, and goes on to the next photo: only confirmed photos count
+   as labelled, and are trained on and exported. Changing one makes it a draft again.
+   Leaving a draft asks whether to confirm it first; you can go on without. Boxes are
+   drawn with
    [Annotorious](https://annotorious.dev) on an OpenSeadragon viewer.
-4. A photo with none of your classes: **No objects here**, so it counts as
-   labelled.
+4. A photo with none of your classes: **No objects here**, which confirms it as it is.
 5. **Export** on the home page downloads the labelled photos as a zip, in COCO
    layout (`train/`, `valid/`, `test/`, each with `_annotations.coco.json`) or
    YOLO layout (`images/`, `labels/` and `data.yaml`). Photos are upright copies
@@ -157,7 +159,7 @@ scripts/object-detector-litellm-key.sh         # once, only to tune with local o
   labeller's mode. One that boxes
   nothing on 10 photos spread across the folder stops there. Suggestions show
   in the labeller to fix and accept; they never replace your work, and are not
-  exported or trained on until accepted.
+  exported or trained on until accepted and confirmed.
 - **Choose what to label next** puts the unlabelled photos in the order that should
   teach the model most: the ones the champion is least sure of first, and within
   those, the ones least like any labelled photo (DINO), so near copies come last.
@@ -235,6 +237,38 @@ an optional `category:` prefix. JSON is a list of strings, or an object with the
 list under `labels` or `tags`. Other layouts are counted as unreadable. They only
 choose photos; they don't create boxes.
 
+## Files with the photos
+
+A project can save its boxes in files too: COCO, YOLO or both, ticked when it is
+created or later on its Models page (**Where boxes are saved**).
+
+```
+my-photos/
+  a.jpg, trip/b.jpg          the photos: here, or in images/ (images/trip/b.jpg)
+  labels/trip/b.txt          YOLO, a confirmed photo
+  labels_draft/trip/b.txt    YOLO, a draft
+  annotations/confirmed.json COCO, every confirmed photo
+  annotations/draft.json     COCO, every draft
+  data.yaml                  YOLO's class names
+```
+
+- A photo's draft files go when it is confirmed. Its confirmed ones stay as they were
+  while you change it, until you confirm it again. No objects is an empty YOLO file, and
+  a COCO image without annotations. Suggestions are never written.
+- COCO's `file_name` is relative to the folder holding the photos. Entries for photos
+  you didn't change are left as they are, so what another tool added stays.
+- YOLO's class numbers never change once used: a class you remove keeps its line in
+  `data.yaml`.
+- Files the app didn't make are never replaced: a format whose files or folders are
+  already there can't be ticked. Nothing is written through a link, and two photos YOLO
+  would give the same file (`a.jpg`, `a.png`) get none. The labeller says why.
+- The worker writes them, within a minute for the first photo and a few seconds after
+  that; the app itself may only read the drives. Set up its timer (above).
+- **To train YOLO elsewhere, use the export**, not this folder. A trainer looks for
+  the labels of a photo kept outside `images/` beside it, where your image-level labels
+  are, and takes every photo not confirmed yet as having no objects.
+- Deleting the project, or unticking a format, leaves the files.
+
 ## API
 
 | Route | What |
@@ -244,14 +278,16 @@ choose photos; they don't create boxes.
 | `PUT /api/projects/{id}/mode`; `GET .../labels`; `GET .../images/{position}/around` | which photos to work through, the labels to pick them by, and a photo's place among them |
 | `POST /api/projects/{id}/refresh` | add the folder's new photos and read its label files again |
 | `GET`, `POST /api/projects`; `GET`, `DELETE /api/projects/{id}`; `PUT .../classes` | projects |
-| `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes |
+| `GET`, `PUT /api/projects/{id}/images/{position}`; `GET .../file` | one photo and its boxes; `done` confirms them |
+| `PUT /api/projects/{id}/save-to`; `GET /api/folders/place` | where boxes are kept; where a folder's files would go, and what is in the way |
+| `GET`, `PUT /api/files/behind` | what the worker is to write, and how it went |
 | `PUT /api/projects/{id}/hints` | how to look for each class: a description, and thresholds by model |
 | `GET /api/projects/{id}/next-unlabelled` | navigation |
 | `GET /api/projects/{id}/next-unsure` | next photo with a box or a finding to review |
 | `PUT /api/projects/{id}/priorities` | the order to label photos in, by position |
 | `PUT /api/projects/{id}/images/{position}/findings`, `POST .../findings/{id}/dismissed` | what the champion is sure of that isn't labelled; a person's ✕ |
 | `PUT /api/projects/{id}/images/{position}/scores`, `POST .../reviewed` | the worker's confidence; a person's ✓ |
-| `GET /api/jobs/due` | how many jobs may run now |
+| `GET /api/jobs/due` | how much the worker has to do: jobs that may run now, and files to write |
 | `GET /api/worker` | whether a worker is there to run jobs |
 | `POST /api/projects/{id}/images/{position}/tighten` | the given box fitted to what is in it |
 | `GET /api/projects/{id}/dataset?format=coco\|yolo`, `/export` | dataset zip, COCO annotations |
@@ -266,8 +302,7 @@ Projects, boxes and jobs are in Postgres on pi-server, database `objectdetector`
 (in the platform's daily backup). The app reaches it through async SQLAlchemy
 repositories (`src/db/`) and brings it up to date at startup with Alembic
 (`src/migrations/`). Photos stay where they are: nothing is uploaded, copied
-elsewhere or changed (a training snapshot holds copies under `data/`). A project
-lists the files it found when it was made; files added later aren't in it.
+elsewhere or changed (a training snapshot holds copies under `data/`).
 
 After changing `src/db/tables.py`, add a revision from `object-detector/`, with
 the database settings in the environment:

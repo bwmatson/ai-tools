@@ -29,6 +29,11 @@ def _record(row: ImageRow, boxes: list[Box], findings: list[Finding]) -> ImageRe
         width=row.width,
         height=row.height,
         done=row.done,
+        draft=row.draft,
+        confirmed=row.confirmed,
+        revision=row.revision,
+        written=row.written,
+        write_error=row.write_error,
         boxes=boxes,
         suggested_by=row.suggested_by,
         findings=findings,
@@ -159,6 +164,47 @@ class ImageRepository:
         if boxes:
             rows = [{"image_id": image_id, **box.model_dump()} for box in boxes]
             await self._session.execute(insert(BoxRow), rows)
+
+    async def changed(self, image_id: int, draft: bool, confirmed: bool) -> None:
+        """A person changed or confirmed the boxes, so the files are behind."""
+        values = {"draft": draft, "confirmed": confirmed, "revision": ImageRow.revision + 1}
+        await self._session.execute(update(ImageRow).where(ImageRow.id == image_id).values(values))
+
+    async def rewrite(self, project_id: int) -> None:
+        """Every photo a person has worked on is to be written to the files again."""
+        worked_on = or_(ImageRow.done, ImageRow.draft)
+        await self._session.execute(
+            update(ImageRow)
+            .where(ImageRow.project_id == project_id, worked_on)
+            .values(revision=ImageRow.revision + 1, write_error=None)
+        )
+
+    async def behind(self, project_id: int, skip: set[int], limit: int) -> list[ImageRecord]:
+        """Photos with a newer revision than is in the files, but for `skip`."""
+        query = select(ImageRow).where(
+            ImageRow.project_id == project_id,
+            ImageRow.revision > ImageRow.written,
+            ImageRow.width.is_not(None),
+            ImageRow.id.not_in(skip),
+        )
+        rows = list(await self._session.scalars(query.order_by(ImageRow.position).limit(limit)))
+        boxes = await self._boxes(BoxRow.image_id.in_([row.id for row in rows]), ~BoxRow.suggested)
+        return [_record(row, boxes.get(row.id, []), []) for row in rows]
+
+    async def report(self, image_id: int, revision: int, written: bool, error: str | None) -> None:
+        """How writing that revision went. A later one may be waiting already."""
+        values: dict = {"write_error": error}
+        if written:
+            values["written"] = revision
+        await self._session.execute(
+            update(ImageRow)
+            .where(ImageRow.id == image_id, ImageRow.written < revision)
+            .values(values)
+        )
+
+    async def paths(self, project_id: int) -> list[str]:
+        query = select(ImageRow.path).where(ImageRow.project_id == project_id)
+        return list(await self._session.scalars(query.order_by(ImageRow.position)))
 
     async def next_unsure(self, project_id: int, after: int) -> int | None:
         """The first photo after `after`, wrapping round, with a box to review."""
