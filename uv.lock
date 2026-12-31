@@ -96,17 +96,13 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
-    { name = "shared-testing" },
 ]
 
 [package.metadata]
 requires-dist = [{ name = "pydantic", specifier = ">=2.0.0" }]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = ">=8.0.0" },
-    { name = "shared-testing", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
-]
+dev = [{ name = "pytest", specifier = ">=8.0.0" }]
 
 [[package]]
 name = "ai-tools-workspace"
@@ -463,7 +459,6 @@ dev = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pyyaml" },
-    { name = "shared-testing" },
     { name = "websockets" },
 ]
 
@@ -499,7 +494,6 @@ dev = [
     { name = "pytest", specifier = ">=8.0.0" },
     { name = "pytest-asyncio", specifier = ">=0.24.0" },
     { name = "pyyaml", specifier = ">=6" },
-    { name = "shared-testing", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
     { name = "websockets", specifier = ">=13" },
 ]
 
@@ -3184,7 +3178,6 @@ dev = [
     { name = "aiosqlite" },
     { name = "httpx" },
     { name = "pytest" },
-    { name = "shared-testing" },
 ]
 
 [package.metadata]
@@ -3213,7 +3206,6 @@ dev = [
     { name = "aiosqlite", specifier = ">=0.21" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "pytest", specifier = ">=8.0.0" },
-    { name = "shared-testing", git = "https://github.com/bwmatson/shared-packages.git?subdirectory=shared-testing&rev=6b48ae99c66affd0ac370479ca363ba203934489" },
 ]
 
 [[package]]

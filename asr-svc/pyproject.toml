@@ -50,8 +50,6 @@ explicit = true
 [dependency-groups]
 dev = [
     "pytest>=8.0.0",
-    # The root conftest.py, which pytest loads in this member's run too.
-    "shared-testing",
     "pytest-asyncio>=0.24.0",
     # starlette.testclient.TestClient needs real httpx — same test-only
     # exception stealth-browser's dev group documents.

@@ -40,8 +40,6 @@ aideml = { git = "https://github.com/WecoAI/aideml.git", rev = "b39bb0e145e7785b
 [dependency-groups]
 dev = [
     "pytest>=8.0.0",
-    # The root conftest.py, which pytest loads in this member's run too.
-    "shared-testing",
     # starlette.testclient.TestClient needs real httpx.
     "httpx>=0.28.1",
     # The unit tests run the repositories and migrations on SQLite.

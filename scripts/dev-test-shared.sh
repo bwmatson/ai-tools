@@ -13,12 +13,11 @@ for dir in "$SHARED_PACKAGES_DIR"/{shared,shared-testing,shared-ops}; do
     exit 1
   fi
 done
-# Every member run loads the root conftest.py, which imports shared-testing.
-local_testing=(--with-editable "$SHARED_PACKAGES_DIR/shared-testing")
-local_shared=(--with-editable "$SHARED_PACKAGES_DIR/shared" "${local_testing[@]}")
+local_shared=(--with-editable "$SHARED_PACKAGES_DIR/shared")
 
-uv run --package ai-tools-shared --isolated "${local_testing[@]}" pytest shared
+uv run --package ai-tools-shared --isolated pytest shared
 uv run --package asr-svc --isolated "${local_shared[@]}" pytest asr-svc
 uv run --package object-detector --isolated "${local_shared[@]}" pytest object-detector
 uv run --frozen --isolated --only-group repo-tests \
-  "${local_testing[@]}" --with-editable "$SHARED_PACKAGES_DIR/shared-ops" pytest tests
+  --with-editable "$SHARED_PACKAGES_DIR/shared-testing" \
+  --with-editable "$SHARED_PACKAGES_DIR/shared-ops" pytest tests
