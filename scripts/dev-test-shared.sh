@@ -7,10 +7,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SHARED_PACKAGES_DIR="${SHARED_PACKAGES_DIR:-../shared-packages}"
-if [ ! -d "$SHARED_PACKAGES_DIR/shared" ]; then
-  echo "No checkout at $SHARED_PACKAGES_DIR — set SHARED_PACKAGES_DIR if it's elsewhere." >&2
-  exit 1
-fi
+for dir in "$SHARED_PACKAGES_DIR/shared" "$SHARED_PACKAGES_DIR/shared-testing"; do
+  if [ ! -d "$dir" ]; then
+    echo "No checkout at $dir — set SHARED_PACKAGES_DIR if it's elsewhere." >&2
+    exit 1
+  fi
+done
 local_shared=(--with-editable "$SHARED_PACKAGES_DIR/shared")
 
 uv run --package ai-tools-shared --isolated pytest shared

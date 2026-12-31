@@ -6,8 +6,9 @@
 #   scripts/dev-link-shared.sh                # link into the .venv as it is
 #   scripts/dev-link-shared.sh --extra cpu    # `uv sync` with these arguments first
 #
-# The .venv is synced only when there is none or you pass arguments, so the
-# extras already in it (asr-svc's `cpu` torch) stay. While linked, use
+# The .venv is synced only when you pass arguments or it lacks the workspace (none
+# yet, or a sync that failed), so the extras already in it (asr-svc's `cpu` torch)
+# stay. While linked, use
 # `uv run --no-sync <cmd>`: a plain `uv run` re-syncs to the pinned commit.
 # Isolated runs (`poe test`) never see .venv: use scripts/dev-test-shared.sh.
 # SHARED_PACKAGES_DIR says where the checkout is (default ../shared-packages).
@@ -24,8 +25,16 @@ for dir in "$SHARED_PACKAGES_DIR/shared" "$SHARED_PACKAGES_DIR/shared-testing"; 
   fi
 done
 
-if [ ! -d .venv ] || [ "$#" -gt 0 ]; then
-  uv sync --group dev "$@"
+# A .venv directory alone proves nothing: a failed sync leaves an empty one.
+synced() {
+  local package
+  for package in ai-tools-shared asr-svc object-detector shared; do
+    uv pip show "$package" >/dev/null 2>&1 || return 1
+  done
+}
+
+if [ "$#" -gt 0 ] || ! synced; then
+  uv sync --all-packages --group dev "$@"
 fi
 uv pip install --no-deps \
   --editable "$SHARED_PACKAGES_DIR/shared" --editable "$SHARED_PACKAGES_DIR/shared-testing"
