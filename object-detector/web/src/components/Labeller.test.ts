@@ -17,6 +17,9 @@ const h = vi.hoisted(() => ({
   clues: undefined as any,
   fail: {} as Record<string, string>,
   answers: {} as Record<string, unknown>,
+  // The name of a call to leave unanswered, and the way to answer each one later.
+  hold: '',
+  held: [] as ((answer: unknown) => void)[],
 }))
 
 vi.mock('../api.ts', () => ({
@@ -27,6 +30,7 @@ vi.mock('../api.ts', () => ({
         if (name === 'imageUrl') return `/img/${args[0]}/${args[1]}`
         h.log.push([name, ...args])
         if (h.fail[name]) return Promise.reject(new Error(h.fail[name]))
+        if (h.hold === name) return new Promise((resolve) => h.held.push(resolve))
         const answer = h.answers[name]
         return Promise.resolve(structuredClone(answer ?? (name === 'image' || name === 'save' ? h.image : h.project)))
       },
@@ -122,7 +126,7 @@ const done = () => expect(page.steps.join('\n')).toMatchSnapshot('markup')
 
 beforeEach(() => {
   vi.useFakeTimers()
-  Object.assign(h, { log: [], image: image(), project: project(), jobs: [], worker: true, fail: {}, answers: { around: { place: 3, previous: 1, next: 4 } } })
+  Object.assign(h, { log: [], image: image(), project: project(), jobs: [], worker: true, fail: {}, hold: '', held: [], answers: { around: { place: 3, previous: 1, next: 4 } } })
   location.hash = ''
   localStorage.clear()
 })
@@ -375,5 +379,46 @@ it('confirms a photo with no objects', async () => {
   await page.key('c')
   await wait()
   await step('c after the warning')
+  done()
+})
+
+const at = (position: number) => createElement(Labeller, { projectId: 1, position })
+
+it('saves what was drawn when moved to another photo', async () => {
+  await open()
+  await step('loaded')
+  await page.run(() => h.canvas.onChange([box('cat', 1)]))
+  h.image = image({ position: 3, path: 'c/d.jpg', boxes: [box('dog', 100)], absent: ['cat'] })
+  await page.render(at(3))
+  await step('moved before the save was due')
+  await wait()
+  await step('settled')
+  await page.run(() => h.canvas.onChange([box('dog', 100), box('cat', 4)]))
+  await wait()
+  await step('saved on the second photo')
+  done()
+})
+
+it('loads the next photo after a save in flight, and keeps its answer off it', async () => {
+  await open()
+  h.hold = 'save'
+  await page.run(() => h.canvas.onChange([box('cat', 1)]))
+  await wait()
+  expect(h.held).toHaveLength(1)
+  await step('save in flight')
+  h.image = image({ position: 3, path: 'c/d.jpg', boxes: [box('dog', 100)] })
+  await page.render(at(3))
+  await wait()
+  await step('moved while saving')
+  h.hold = ''
+  await page.run(() => h.held[0]!(image({ confirmed: true, revision: 3, boxes: [box('cat', 1)], absent: ['dog'] })))
+  await wait()
+  await step('late answer')
+  expect(h.canvas.url).toBe('/img/1/3')
+  expect(h.clues.absent).toEqual([])
+  expect(h.clues.boxes).toMatchObject([box('dog', 100)])
+  await page.run(() => h.canvas.onChange([box('dog', 100), box('cat', 4)]))
+  await wait()
+  await step('saved on the second photo')
   done()
 })

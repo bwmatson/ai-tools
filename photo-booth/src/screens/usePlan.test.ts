@@ -115,3 +115,60 @@ it.each([
   expect(log).toMatchSnapshot('calls')
   expect([...new Set(states.map((s) => JSON.stringify(s)))]).toMatchSnapshot('states')
 })
+
+it.each([
+  ['still', null],
+  ['raw', 'raw'],
+])('tests while idle and follows a switch of facing: %s', async (_name, remembered) => {
+  h.remembered = remembered
+  h.result = 'ok'
+  h.sizes = ['4000x3000', '2048x1536', '1920x1080']
+  const view = { current: { measureInWindow: (cb: (...n: number[]) => void) => cb(1, 2, 30, 40) } }
+  function Probe({ facing, idle }: { facing: string; idle: boolean }) {
+    api = useCameraPlan(camera, view, facing, idle)
+    states.push([api.choice?.size, api.choice?.raw, api.choice?.screen, api.screen, api.previewActive])
+    return null
+  }
+  const show = (facing: string, idle: boolean) => page.render(createElement(Probe, { facing, idle }))
+  const settle = () => page.run(() => vi.advanceTimersByTimeAsync(30_000))
+  const take = () =>
+    page.run(async () => {
+      const shot = api.capture().then(
+        (s) => log.push(['shot', s]),
+        (e: Error) => log.push(['failed', e.message]),
+      )
+      await vi.advanceTimersByTimeAsync(20_000)
+      await shot
+    })
+  page = await mount(createElement(Probe, { facing: 'front', idle: true }))
+  await settle()
+  expect(log.splice(0)).toMatchSnapshot('idle, front')
+  await take()
+  expect(log.splice(0)).toMatchSnapshot('picture, front')
+  await show('back', false)
+  await settle()
+  await take()
+  expect(log.splice(0)).toMatchSnapshot('switched in a session')
+  await show('back', true)
+  await settle()
+  expect(log.splice(0)).toMatchSnapshot('idle, back')
+  expect([...new Set(states.map((s) => JSON.stringify(s)))]).toMatchSnapshot('states')
+})
+
+it('moves on through the choices while idle until a test picture works', async () => {
+  h.remembered = null
+  h.result = 'throw'
+  h.sizes = ['4000x3000', '2048x1536', '1920x1080']
+  const view = { current: { measureInWindow: (cb: (...n: number[]) => void) => cb(1, 2, 30, 40) } }
+  function Probe() {
+    api = useCameraPlan(camera, view, 'front', true)
+    states.push([api.choice?.size, api.choice?.raw, api.choice?.screen])
+    return null
+  }
+  page = await mount(createElement(Probe))
+  for (let i = 0; i < 3; i++) await page.run(() => vi.advanceTimersByTimeAsync(3_000))
+  h.result = 'ok'
+  for (let i = 0; i < 3; i++) await page.run(() => vi.advanceTimersByTimeAsync(3_000))
+  expect(log).toMatchSnapshot('calls')
+  expect([...new Set(states.map((s) => JSON.stringify(s)))]).toMatchSnapshot('states')
+})

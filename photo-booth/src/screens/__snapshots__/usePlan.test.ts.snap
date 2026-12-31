@@ -1,5 +1,54 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`moves on through the choices while idle until a test picture works > calls 1`] = `
+[
+  [
+    "take",
+    {
+      "quality": 0.9,
+    },
+  ],
+  [
+    "take",
+    {
+      "quality": 0.9,
+    },
+  ],
+  [
+    "take",
+    {
+      "quality": 0.9,
+    },
+  ],
+  [
+    "raw",
+    "front",
+    "2048x1536",
+    "cache/raw-16000.jpg",
+    true,
+  ],
+  [
+    "delete",
+    "cache/raw-16000.jpg",
+  ],
+  [
+    "remember",
+    "camera.size.front",
+    "raw",
+  ],
+]
+`;
+
+exports[`moves on through the choices while idle until a test picture works > states 1`] = `
+[
+  "[null,null,null]",
+  "["2048x1536",null,null]",
+  "["4000x3000",null,null]",
+  "["1920x1080",null,null]",
+  "["2048x1536",true,null]",
+]
+`;
+
 exports[`raw > calls 1`] = `
 [
   [
@@ -495,5 +544,143 @@ exports[`still > states 1`] = `
 [
   "[null,null,null,false,true]",
   "["2048x1536",null,null,false,true]",
+]
+`;
+
+exports[`tests while idle and follows a switch of facing: raw > idle, back 1`] = `[]`;
+
+exports[`tests while idle and follows a switch of facing: raw > idle, front 1`] = `[]`;
+
+exports[`tests while idle and follows a switch of facing: raw > picture, front 1`] = `
+[
+  [
+    "raw",
+    "front",
+    "2048x1536",
+    "cache/raw-35000.jpg",
+    true,
+  ],
+  [
+    "remember",
+    "camera.size.front",
+    "raw",
+  ],
+  [
+    "shot",
+    {
+      "height": 3,
+      "uri": "cache/raw-35000.jpg",
+      "width": 4,
+    },
+  ],
+]
+`;
+
+exports[`tests while idle and follows a switch of facing: raw > states 1`] = `
+[
+  "[null,null,null,false,true]",
+  "["2048x1536",true,null,false,true]",
+]
+`;
+
+exports[`tests while idle and follows a switch of facing: raw > switched in a session 1`] = `
+[
+  [
+    "raw",
+    "back",
+    "2048x1536",
+    "cache/raw-85000.jpg",
+    false,
+  ],
+  [
+    "remember",
+    "camera.size.back",
+    "raw",
+  ],
+  [
+    "shot",
+    {
+      "height": 3,
+      "uri": "cache/raw-85000.jpg",
+      "width": 4,
+    },
+  ],
+]
+`;
+
+exports[`tests while idle and follows a switch of facing: still > idle, back 1`] = `[]`;
+
+exports[`tests while idle and follows a switch of facing: still > idle, front 1`] = `
+[
+  [
+    "take",
+    {
+      "quality": 0.9,
+    },
+  ],
+  [
+    "delete",
+    "still",
+  ],
+  [
+    "remember",
+    "camera.size.front",
+    "2048x1536",
+  ],
+]
+`;
+
+exports[`tests while idle and follows a switch of facing: still > picture, front 1`] = `
+[
+  [
+    "take",
+    {
+      "quality": 0.9,
+    },
+  ],
+  [
+    "remember",
+    "camera.size.front",
+    "2048x1536",
+  ],
+  [
+    "shot",
+    {
+      "height": 6,
+      "uri": "still",
+      "width": 8,
+    },
+  ],
+]
+`;
+
+exports[`tests while idle and follows a switch of facing: still > states 1`] = `
+[
+  "[null,null,null,false,true]",
+  "["2048x1536",null,null,false,true]",
+]
+`;
+
+exports[`tests while idle and follows a switch of facing: still > switched in a session 1`] = `
+[
+  [
+    "take",
+    {
+      "quality": 0.9,
+    },
+  ],
+  [
+    "remember",
+    "camera.size.back",
+    "2048x1536",
+  ],
+  [
+    "shot",
+    {
+      "height": 6,
+      "uri": "still",
+      "width": 8,
+    },
+  ],
 ]
 `;

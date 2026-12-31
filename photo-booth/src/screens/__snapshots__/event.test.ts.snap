@@ -332,6 +332,118 @@ exports[`resumes a saved session > resumed 1`] = `
 ]
 `;
 
+exports[`resumes in review with the arrangement the guest left > markup 1`] = `
+"== resumed @0 -0
+<rn-view data-p="{'className':'flex-1 bg-mirror','style':{'paddingTop':14,'paddingBottom':16,'paddingHorizontal':10}}">
+<rn-view data-p="{'collapsable':false,'className':'flex-1 rounded-2xl overflow-hidden border border-line'}">
+<rn-cameraview data-p="{'style':{'flex':1},'facing':'front','ratio':'1:1','pictureSize':'100x100','onCameraReady':'fn','active':true,'mirror':true,'animateShutter':false}">
+</rn-cameraview>
+<rn-view data-p="{'className':'absolute inset-0 justify-end'}">
+<rn-reviewpanel data-p="{'review':{'tpl':{'w':1000,'h':1000},'frames':[{'id':'f0','x':0,'y':0,'w':0.5,'h':0.5,'photoId':'q','zoom':2,'px':-266.66666666666674,'py':-100.00000000000006},{'id':'f1','x':0.5,'y':0.5,'w':0.5,'h':0.5,'photoId':'p','zoom':1,'px':-83.33333333333337,'py':-2.842170943040401e-14}],'sizes':{'p':{'w':40,'h':30},'q':{'w':40,'h':30}},'selectedId':'f1'},'dispatch':'fn','templateUri':'t.png','onRetake':'fn','onSelect':'fn','mode':'countdown','email':'x@y.z','onEmail':'fn','onSend':'fn','sending':false,'error':''}">
+</rn-reviewpanel>
+<rn-view data-p="{'className':'p-3 items-center'}">
+<rn-text data-p="{'className':'text-ink mt-2','style':{'fontSize':20}}"> </rn-text>
+</rn-view>
+<rn-view data-p="{'className':'absolute top-0 left-0 right-0 flex-row items-center justify-between p-3 bg-black/60'}">
+<rn-text data-p="{'className':'text-ink font-semibold','style':{'fontSize':20},'testID':'progress'}">Your photos</rn-text>
+<rn-pressable data-p="{'accessibilityLabel':'Quit session','onPress':'fn','style':{'minHeight':60},'className':'px-4 justify-center'}">
+<rn-text data-p="{'className':'text-muted','style':{'fontSize':20}}">✕ Quit</rn-text>
+</rn-pressable>
+</rn-view>
+</rn-view>
+</rn-view>
+</rn-view>
+== retaken @5 -1
+<rn-reviewpanel data-p="{'review':{'tpl':{'w':1000,'h':1000},'frames':[{'id':'f0','x':0,'y':0,'w':0.5,'h':0.5,'photoId':'kept-0-shot1','zoom':1,'px':-83.33333333333337,'py':0},{'id':'f1','x':0.5,'y':0.5,'w':0.5,'h':0.5,'photoId':'p','zoom':1,'px':-83.33333333333337,'py':-2.842170943040401e-14}],'sizes':{'p':{'w':40,'h':30},'q':{'w':40,'h':30},'kept-0-shot1':{'w':400,'h':300}},'selectedId':'f0'},'dispatch':'fn','templateUri':'t.png','onRetake':'fn','onSelect':'fn','mode':'countdown','email':'x@y.z','onEmail':'fn','onSend':'fn','sending':false,'error':''}">"
+`;
+
+exports[`resumes in review with the arrangement the guest left > resumed 1`] = `
+[
+  [
+    "events.get",
+    "ev",
+  ],
+  [
+    "sessions.forEvent",
+    "ev",
+  ],
+  [
+    "sessions.save",
+    "review",
+    [
+      "p",
+      "q",
+    ],
+    "x@y.z",
+    "f1",
+    2,
+  ],
+]
+`;
+
+exports[`resumes in review with the arrangement the guest left > retaken 1`] = `
+[
+  [
+    "sessions.save",
+    "countdown",
+    [
+      "kept-0-shot1",
+      "q",
+    ],
+    "x@y.z",
+    "f1",
+    2,
+  ],
+  [
+    "sessions.save",
+    "countdown",
+    [
+      "kept-0-shot1",
+      "q",
+    ],
+    "x@y.z",
+    "f1",
+    2,
+  ],
+  [
+    "capture",
+  ],
+  [
+    "sessions.save",
+    "showing",
+    [
+      "kept-0-shot1",
+      "q",
+    ],
+    "x@y.z",
+    "f0",
+    3,
+  ],
+  [
+    "sessions.save",
+    "showing",
+    [
+      "kept-0-shot1",
+      "q",
+    ],
+    "x@y.z",
+    "f0",
+    3,
+  ],
+  [
+    "sessions.save",
+    "review",
+    [
+      "kept-0-shot1",
+      "q",
+    ],
+    "x@y.z",
+    "f0",
+    3,
+  ],
+]
+`;
+
 exports[`runs a countdown session to a sent picture > address typed 1`] = `
 [
   [

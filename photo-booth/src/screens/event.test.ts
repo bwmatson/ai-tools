@@ -3,6 +3,7 @@
 import { createElement } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import EventScreen from '../../app/event.tsx'
+import { initReview, reduceReview, type ReviewState } from '../review/state.ts'
 import { log, mount } from './rnTest.ts'
 
 const h = vi.hoisted(() => ({
@@ -242,6 +243,34 @@ it('resumes a saved session', async () => {
   await open()
   await wait(300)
   step('resumed')
+  done()
+})
+
+it('resumes in review with the arrangement the guest left', async () => {
+  h.event = eventConfig()
+  const size = { w: 40, h: 30 }
+  const taken = initReview(h.event.template.frames, [{ uri: 'p', ...size }, { uri: 'q', ...size }], { w: 1000, h: 1000 })
+  const swapped = reduceReview(taken, { type: 'swap', a: 'f0', b: 'f1' })
+  const review: ReviewState = reduceReview(swapped, { type: 'zoom', id: 'f0', zoom: 2, cx: 100, cy: 100 })
+  h.saved = {
+    id: 'old',
+    email: 'x@y.z',
+    sizes: { p: size, q: size },
+    review,
+    session: { phase: 'review', mode: 'countdown', countdownSeconds: 2, showSeconds: 2, total: 2, index: 1, photos: ['p', 'q'], remaining: 0, retake: null, confirmingQuit: false },
+  }
+  await open()
+  await wait(300)
+  expect(panel().review).toEqual(review)
+  expect(panel().email).toBe('x@y.z')
+  step('resumed')
+  await page.run(() => panel().onRetake(0))
+  await seconds(4)
+  await wait(300)
+  // Only the retaken frame changes; the other keeps the guest's photo and placing.
+  expect(panel().review.frames[1]).toEqual(review.frames[1])
+  expect(panel().review.frames[0].photoId).toBe('kept-0-shot1')
+  step('retaken')
   done()
 })
 
