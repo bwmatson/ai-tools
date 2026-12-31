@@ -1,0 +1,102 @@
+# ASR evaluation r1
+
+- Profile: quick
+- Service: http://asr
+- Streaming pace: 2
+
+Latency is not comparable: the stream ran at pace 2, not real time.
+
+## Models
+
+| Model | Revision |
+| --- | --- |
+| m | aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa |
+
+## Conditions
+
+| Condition | Streaming | File route |
+| --- | --- | --- |
+| full/wer/all | 10.0% | 20.0% |
+| full/der/all | 30.0% | 40.0% |
+| full/der/2spk | 30.0% | - |
+| full/der/3spk | - | 40.0% |
+| full/der/4spk | 30.0% | 40.0% |
+| file-only/wer/all | - | 20.0% |
+| file-only/der/all | - | 40.0% |
+| file-only/der/2spk | - | 40.0% |
+| blank | - | - |
+
+## Word error rate by duration bucket
+
+| Set | Bucket | Streaming | File route |
+| --- | --- | --- | --- |
+| full | all | 10.0% (1/10 words) | 20.0% (1/10 words) |
+| full | under 10 s | 10.0% (1/10 words) | - |
+| full | over 10 s | 10.0% (1/10 words) | 20.0% (1/10 words) |
+| full | 10-20 s | - | 20.0% (1/10 words) |
+| file-only | all | - | 20.0% (1/10 words) |
+
+## Diarization error rate
+
+DER is scored on the intervals of the transcribed text, not on voice activity, so it includes the effect of gaps and word boundaries; the collar is 0.25 s each side, overlapped speech is scored, and the figures are not comparable with published DERs.
+
+| Set | Route | Group | DER | Missed | False alarm | Confusion | Clips |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| full | streaming | all | 30.0% | 1.0% | 2.0% | 3.0% | 2 |
+| full | streaming | labels as first emitted | 30.0% | 1.0% | 2.0% | 3.0% | 2 |
+| full | streaming | speakers 2spk | 30.0% | 1.0% | 2.0% | 3.0% | 2 |
+| full | streaming | speakers 4spk | 30.0% | 1.0% | 2.0% | 3.0% | 2 |
+| full | streaming | length under 1 min | 30.0% | 1.0% | 2.0% | 3.0% | 2 |
+| full | file | all | 40.0% | 1.0% | 2.0% | 3.0% | 2 |
+| full | file | speakers 3spk | 40.0% | 1.0% | 2.0% | 3.0% | 2 |
+| full | file | speakers 4spk | 40.0% | 1.0% | 2.0% | 3.0% | 2 |
+| full | file | length under 1 min | 40.0% | 1.0% | 2.0% | 3.0% | 2 |
+| file-only | file | all | 40.0% | 1.0% | 2.0% | 3.0% | 2 |
+| file-only | file | speakers 2spk | 40.0% | 1.0% | 2.0% | 3.0% | 2 |
+| file-only | file | length under 1 min | 40.0% | 1.0% | 2.0% | 3.0% | 2 |
+
+## Speakers found against true
+
+| Set | Route | Clips by true and found | Mean absolute error |
+| --- | --- | --- | --- |
+| full | streaming | true 2: found 2 in 2; true 3: found 1 in 1, found 2 in 1 | 0.50 |
+| full | file | true 2: found 1 in 1 | 1.00 |
+
+## Streaming against the file route
+
+Differences are streaming minus file route, over the clips both routes completed.
+
+| Set | Clips | Mean WER difference | Streaming worse (WER) | Mean DER difference | Streaming worse (DER) | Mean speakers error difference | Streaming worse (speakers) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| full | 2 | -10.0% | 1 | - | 0 | 0.50 | 0 |
+
+## Timing and label stability
+
+- full: final latency median 0.50 s, 95th percentile 0.90 s over 4 finals
+- full: 3 relabels, 25.0% of finals relabelled at least once, lateness median 1.00 s, 95th percentile 2.00 s, maximum 3.00 s
+- full: file route real-time factor median 1.00, 95th percentile 2.00, maximum 3.00
+- full: streaming tail, from `end` to `done`: median 1.00 s, 95th percentile 2.00 s, maximum 3.00 s
+- file-only: 0 relabels, 0.0% of finals relabelled at least once
+
+## Clips
+
+| Set | Clip | Cropped | WER streaming | WER file | DER streaming | DER file | Speakers true / streaming / file | Real-time factor | Streaming tail |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| full | a | cropped | 10.0% | - | - | 20.0% | 2 / 2 / - | 0.50 | 1.50 s |
+| full | b | - | - | - | - | - | - / - / - | - | - |
+
+## Cropped
+
+- full a: cropped
+
+## Not run
+
+- gone: it went away
+
+## Measurements that did not complete
+
+- full b, file route, code 500
+
+## Attributions
+
+- full (revision x), licence: y
