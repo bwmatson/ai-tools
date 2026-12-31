@@ -78,7 +78,7 @@ unknown developer: choose to install anyway.
 uv run poe photo-booth-dev-apk           # once per native change: a dev-client APK
 adb install -r photo-booth/dist/photo-booth-dev-*.apk
 uv run poe photo-booth                   # Metro on 7720; the dev client loads JS from it
-npm --prefix photo-booth test            # the pure logic (Vitest)
+npm --prefix photo-booth test            # logic and screen behaviour (Vitest)
 npm --prefix photo-booth run typecheck
 ```
 

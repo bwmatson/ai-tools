@@ -101,8 +101,10 @@ The same as ~/hermes' and ~/shared-infra's:
   photo-studio has none: it is a local tool on the LAN, and a browser app can't
   hold a secret anyway. Don't expose 7710 beyond it.
 - **Web app stack** follows ~/hermes' agui-frontend (React 19, Vite, Tailwind 4,
-  TypeScript, oxlint) plus Vitest for its pure logic; `vite` is a patched
-  release, since 8.2.x (the version hermes pins) has a critical advisory.
+  TypeScript, oxlint) plus Vitest for its pure logic and jsdom screen tests,
+  with functions held to a complexity of 10 (oxlint's cyclomatic `complexity`;
+  complexipy's cognitive complexity for Python); `vite` is a patched release,
+  since 8.2.x (the version hermes pins) has a critical advisory.
 - **Keeping READMEs current**: a change to a service's endpoints, outbound calls
   or core flow updates its README in the same change, and a new edge to
   shared-infra updates the table above.

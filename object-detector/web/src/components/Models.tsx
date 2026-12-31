@@ -4,8 +4,7 @@ import { withProject } from '../route.ts'
 import { Progress } from './Progress.tsx'
 import { ProjectFilter } from './ProjectFilter.tsx'
 import { ProjectModel } from './ProjectModel.tsx'
-
-const muted = 'text-stone-500 dark:text-stone-400'
+import { muted } from '../styles.ts'
 
 // The version last made champion from here.
 const championOf = (jobs: Job[], projectId: number) =>

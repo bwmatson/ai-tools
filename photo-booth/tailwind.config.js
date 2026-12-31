@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
+  // Tests and their stand-in for React Native ship nothing, so their words make no rules.
+  content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}', '!./src/**/*.test.ts', '!./src/screens/rnTest.ts'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {

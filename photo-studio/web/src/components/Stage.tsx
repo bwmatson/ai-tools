@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { placementCss } from 'photo-core'
 import { readTransfer, type Payload } from '../images.ts'
-import type { Action, Studio } from '../studio.ts'
+import { dims, type Action, type Studio } from '../studio.ts'
 import type { Rect } from 'photo-core'
 import { FrameView } from './FrameView.tsx'
 
@@ -23,6 +23,28 @@ interface Draft {
 
 const MIN_DRAWN = 0.02
 
+const pct = (v: number) => `${Math.round(v * 1e4) / 1e2}%`
+
+/** The box between where a drag started and where it is. */
+const rectOf = (d: Draft): Rect => ({
+  x: Math.min(d.x0, d.x1),
+  y: Math.min(d.y0, d.y1),
+  w: Math.abs(d.x1 - d.x0),
+  h: Math.abs(d.y1 - d.y0),
+})
+
+/** The frame being drawn. */
+function DraftBox({ draft }: { draft: Draft | null }) {
+  if (!draft) return null
+  const rect = rectOf(draft)
+  return (
+    <div
+      className="absolute box-border border-2 border-[#2F6FEB] bg-[rgba(47,111,235,0.15)] pointer-events-none"
+      style={{ left: pct(rect.x), top: pct(rect.y), width: pct(rect.w), height: pct(rect.h) }}
+    />
+  )
+}
+
 export function Stage({ studio, dispatch, onPickFileFor, onContextMenu, onDrop }: Props) {
   const { template, frames, photos, selFrame, templateOnTop, drawing } = studio
   const stageRef = useRef<HTMLDivElement>(null)
@@ -35,8 +57,7 @@ export function Stage({ studio, dispatch, onPickFileFor, onContextMenu, onDrop }
     latest.current = studio
   })
 
-  const W = template?.w ?? 1200
-  const H = template?.h ?? 800
+  const { w: W, h: H } = dims(studio)
 
   // Wheel zoom needs a non-passive listener to stop the page scrolling.
   useEffect(() => {
@@ -74,17 +95,10 @@ export function Stage({ studio, dispatch, onPickFileFor, onContextMenu, onDrop }
   const finishDraw = () => {
     drawBox.current = null
     if (!draft) return
-    const rect: Rect = {
-      x: Math.min(draft.x0, draft.x1),
-      y: Math.min(draft.y0, draft.y1),
-      w: Math.abs(draft.x1 - draft.x0),
-      h: Math.abs(draft.y1 - draft.y0),
-    }
+    const rect = rectOf(draft)
     setDraft(null)
     if (rect.w >= MIN_DRAWN && rect.h >= MIN_DRAWN) dispatch({ type: 'addFrame', rect })
   }
-
-  const pct = (v: number) => `${Math.round(v * 1e4) / 1e2}%`
 
   return (
     <div
@@ -177,17 +191,7 @@ export function Stage({ studio, dispatch, onPickFileFor, onContextMenu, onDrop }
           onPointerUp={finishDraw}
           onPointerCancel={finishDraw}
         >
-          {draft && (
-            <div
-              className="absolute box-border border-2 border-[#2F6FEB] bg-[rgba(47,111,235,0.15)] pointer-events-none"
-              style={{
-                left: pct(Math.min(draft.x0, draft.x1)),
-                top: pct(Math.min(draft.y0, draft.y1)),
-                width: pct(Math.abs(draft.x1 - draft.x0)),
-                height: pct(Math.abs(draft.y1 - draft.y0)),
-              }}
-            />
-          )}
+          <DraftBox draft={draft} />
         </div>
       )}
     </div>

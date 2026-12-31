@@ -1,6 +1,6 @@
 import { FIXED, HYPERPARAMETERS, bestTrial, type Settings, type Trial } from '../hyperparameters.ts'
+import { muted } from '../styles.ts'
 
-const muted = 'text-stone-500 dark:text-stone-400'
 const cell = 'px-2 py-1 text-left align-top'
 
 // What each setting does, with the value a run used if there is one.

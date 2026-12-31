@@ -1,0 +1,3129 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`answers the keyboard > blur 1`] = `
+{
+  "calls": [],
+  "hash": "#/project/1/4",
+}
+`;
+
+exports[`answers the keyboard > from the checkbox 1`] = `
+{
+  "calls": [],
+  "hash": "#/project/1/4",
+}
+`;
+
+exports[`answers the keyboard > key   1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > key 2 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > key 9 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > key ArrowLeft 1`] = `
+{
+  "calls": [],
+  "hash": "#/project/1/1",
+}
+`;
+
+exports[`answers the keyboard > key ArrowRight 1`] = `
+{
+  "calls": [],
+  "hash": "#/project/1/4",
+}
+`;
+
+exports[`answers the keyboard > key Delete 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > key Escape 1`] = `
+{
+  "calls": [
+    [
+      "controls.deselect",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > key a 1`] = `
+{
+  "calls": [],
+  "hash": "#/project/1/1",
+}
+`;
+
+exports[`answers the keyboard > key d 1`] = `
+{
+  "calls": [],
+  "hash": "#/project/1/4",
+}
+`;
+
+exports[`answers the keyboard > key e 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > key m 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > key t 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > loaded 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > markup 1`] = `
+"== loaded @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950">Draft</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+</ul>
+</div>
+</div>
+</div>
+== key   @51 -1
+<canvas-stub data-p="{&quot;drawing&quot;:false,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+== key m @51 -1
+<canvas-stub data-p="{&quot;drawing&quot;:false,&quot;hand&quot;:true,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+== key e @51 -1
+<canvas-stub data-p="{&quot;drawing&quot;:false,&quot;hand&quot;:true,&quot;enhanced&quot;:true,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+== key 2 @16 -36
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:false,&quot;hand&quot;:true,&quot;enhanced&quot;:true,&quot;currentClass&quot;:&quot;dog&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+== key 9 @68 -0
+
+== key Delete @68 -0
+
+== key t @68 -0
+
+== key Escape @68 -0
+
+== space up @68 -0
+
+== selected @35 -25
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Box selected: drag its edges or corners to fit it, t tightens it, a class relabels it. Esc to draw more.</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:false,&quot;hand&quot;:true,&quot;enhanced&quot;:true,&quot;currentClass&quot;:&quot;dog&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ring-2 ring-inset ring-stone-800 dark:ring-stone-100">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="true">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+== selected, key 1 @16 -36
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Box selected: drag its edges or corners to fit it, t tightens it, a class relabels it. Esc to draw more.</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:false,&quot;hand&quot;:true,&quot;enhanced&quot;:true,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+== selected, key Delete @68 -0
+
+== selected, key Backspace @68 -0
+
+== selected, key t @9 -2
+<span class="ml-auto" role="status">Tightening…</span>
+== key ArrowRight @67 -0
+
+== key d @67 -0
+
+== key ArrowLeft @67 -0
+
+== key a @67 -0
+
+== from the checkbox @67 -0
+
+== blur @67 -0
+"
+`;
+
+exports[`answers the keyboard > selected 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > selected, key 1 1`] = `
+{
+  "calls": [
+    [
+      "controls.setClass",
+      "id0",
+      "cat",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > selected, key Backspace 1`] = `
+{
+  "calls": [
+    [
+      "controls.remove",
+      "id0",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > selected, key Delete 1`] = `
+{
+  "calls": [
+    [
+      "controls.remove",
+      "id0",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > selected, key t 1`] = `
+{
+  "calls": [
+    [
+      "controls.boxOf",
+      "id0",
+    ],
+    [
+      "tighten",
+      1,
+      2,
+      {
+        "class_name": "cat",
+        "height": 40,
+        "width": 30,
+        "x": 1,
+        "y": 2,
+      },
+    ],
+    [
+      "controls.boxOf",
+      "id0",
+    ],
+    [
+      "controls.replace",
+      "id0",
+      {
+        "class_name": "cat",
+        "height": undefined,
+        "width": undefined,
+        "x": undefined,
+        "y": undefined,
+      },
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`answers the keyboard > space up 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`confirms a photo with no objects > c after the warning 1`] = `
+{
+  "calls": [
+    [
+      "save",
+      1,
+      2,
+      [],
+      true,
+    ],
+    [
+      "project",
+      1,
+    ],
+    [
+      "nextUnlabelled",
+      1,
+      2,
+    ],
+  ],
+  "hash": "#/project/1/3",
+}
+`;
+
+exports[`confirms a photo with no objects > c does nothing on an empty photo 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`confirms a photo with no objects > markup 1`] = `
+"== c does nothing on an empty photo @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="ml-auto" role="status">Draw a box, or use No objects here</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Draw a box, or use No objects here">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[0,[],1]">
+</clues-stub>
+<ul class="space-y-1">
+</ul>
+</div>
+</div>
+</div>
+== warned @40 -7
+<kbd class="mr-1 opacity-70">c</kbd>Confirm anyway</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div role="alert" class="rounded bg-amber-100 px-3 py-1 dark:bg-amber-950">The labels say <strong>dog</strong>, with no box. Draw it, say it is not there, or press the button (or c) again to confirm without: it stays under <em>Missing a label</em>.</div>
+== c after the warning @8 -49
+<span class="rounded px-2 text-sm bg-green-100 dark:bg-green-950">Confirmed</span>
+<span class="ml-auto" role="status">Saved</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Already confirmed">
+<kbd class="mr-1 opacity-70">c</kbd>Confirmed</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[0,[],1]">
+</clues-stub>
+<ul class="space-y-1">
+<li class="text-stone-500 dark:text-stone-400">No objects</li>"
+`;
+
+exports[`confirms a photo with no objects > warned 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`draws boxes, saves them, and confirms with the c key > confirmed and on to the next 1`] = `
+{
+  "calls": [
+    [
+      "save",
+      1,
+      2,
+      [
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 1,
+          "y": 10,
+        },
+      ],
+      true,
+    ],
+    [
+      "project",
+      1,
+    ],
+    [
+      "nextUnlabelled",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`draws boxes, saves them, and confirms with the c key > drawn 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`draws boxes, saves them, and confirms with the c key > loaded 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`draws boxes, saves them, and confirms with the c key > markup 1`] = `
+"== loaded @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Draw a box, or use No objects here">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[0,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+</ul>
+</div>
+</div>
+</div>
+== drawn @8 -49
+<span class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950">Draft</span>
+<span class="ml-auto" role="status">Saving…</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+== saved @9 -1
+<span class="ml-auto" role="status">Saved</span>
+== unchanged boxes are not saved @67 -0
+
+== confirmed and on to the next @8 -34
+<span class="rounded px-2 text-sm bg-green-100 dark:bg-green-950">Confirmed</span>
+<span class="ml-auto" role="status">Saved</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="Already confirmed" disabled="">
+<kbd class="mr-1 opacity-70">c</kbd>Confirmed</button>"
+`;
+
+exports[`draws boxes, saves them, and confirms with the c key > saved 1`] = `
+{
+  "calls": [
+    [
+      "save",
+      1,
+      2,
+      [
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 1,
+          "y": 10,
+        },
+      ],
+      false,
+    ],
+    [
+      "project",
+      1,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`draws boxes, saves them, and confirms with the c key > unchanged boxes are not saved 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`goes to the next of review and missing modes > entered missing 1`] = `
+{
+  "calls": [
+    [
+      "setMode",
+      1,
+      {
+        "kind": "missing",
+      },
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+  ],
+  "hash": "#/project/1/7",
+}
+`;
+
+exports[`goes to the next of review and missing modes > markup 1`] = `
+"== review: nothing left @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 in this mode, 1 labelled · 9 in the project</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes in this mode</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="rounded px-2 text-sm bg-green-100 dark:bg-green-950">Confirmed</span>
+<span class="ml-auto" role="status">Nothing left to review</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="Already confirmed" disabled="">
+<kbd class="mr-1 opacity-70">c</kbd>Confirmed</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next to review</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+</ul>
+</div>
+</div>
+</div>
+== review: next @67 -0
+
+== entered missing @4 -41
+<span class="text-stone-500 dark:text-stone-400">9 of 9 in this mode, 1 labelled · 9 in the project</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes in this mode</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="rounded px-2 text-sm bg-green-100 dark:bg-green-950">Confirmed</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="Already confirmed" disabled="">
+<kbd class="mr-1 opacity-70">c</kbd>Confirmed</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+== missing: last photo @9 -51
+<span class="ml-auto" role="status">That was the last photo of this mode</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="Already confirmed" disabled="">
+<kbd class="mr-1 opacity-70">c</kbd>Confirmed</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(37, 99, 235);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">dog <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+== not in the mode @4 -40
+<span class="text-stone-500 dark:text-stone-400">not one of 9 in this mode, 1 labelled · 9 in the project</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes in this mode</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="rounded px-2 text-sm bg-green-100 dark:bg-green-950">Confirmed</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="Already confirmed" disabled="">
+<kbd class="mr-1 opacity-70">c</kbd>Confirmed</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+== refused @9 -2
+<span class="ml-auto" role="status">no</span>"
+`;
+
+exports[`goes to the next of review and missing modes > missing: last photo 1`] = `
+{
+  "calls": [
+    [
+      "save",
+      1,
+      2,
+      [
+        {
+          "class_name": "dog",
+          "height": 60,
+          "width": 50,
+          "x": 2,
+          "y": 10,
+        },
+      ],
+      true,
+    ],
+    [
+      "project",
+      1,
+    ],
+  ],
+  "hash": "#/project/1/7",
+}
+`;
+
+exports[`goes to the next of review and missing modes > not in the mode 1`] = `
+{
+  "calls": [
+    [
+      "setMode",
+      1,
+      {
+        "kind": "all",
+      },
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+  ],
+  "hash": "#/project/1/5",
+}
+`;
+
+exports[`goes to the next of review and missing modes > refused 1`] = `
+{
+  "calls": [
+    [
+      "setMode",
+      1,
+      {
+        "kind": "label",
+      },
+    ],
+  ],
+  "hash": "#/project/1/5",
+}
+`;
+
+exports[`goes to the next of review and missing modes > review: next 1`] = `
+{
+  "calls": [
+    [
+      "nextUnsure",
+      1,
+      2,
+    ],
+  ],
+  "hash": "#/project/1/7",
+}
+`;
+
+exports[`goes to the next of review and missing modes > review: nothing left 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+    [
+      "save",
+      1,
+      2,
+      [
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 1,
+          "y": 10,
+        },
+      ],
+      true,
+    ],
+    [
+      "project",
+      1,
+    ],
+    [
+      "nextUnsure",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`keeps classes, clues and the folder up to date > absent 1`] = `
+{
+  "calls": [
+    [
+      "controls.idAt",
+      0,
+    ],
+    [
+      "controls.select",
+      "id0",
+    ],
+    [
+      "setClues",
+      1,
+      2,
+      [
+        "cat",
+      ],
+      [
+        "dog",
+      ],
+    ],
+    [
+      "project",
+      1,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`keeps classes, clues and the folder up to date > classes 1`] = `
+{
+  "calls": [
+    [
+      "setClasses",
+      1,
+      [
+        "cat",
+        "dog",
+        "fish",
+      ],
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+    [
+      "setClasses",
+      1,
+      [
+        "cat",
+        "dog",
+        "bird",
+      ],
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+    [
+      "setClasses",
+      1,
+      [
+        "cat",
+        "dog",
+        "fish",
+      ],
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+    [
+      "setHints",
+      1,
+      {
+        "cat": {
+          "aliases": [
+            "kitty",
+          ],
+          "prompt": "p",
+          "thresholds": {},
+        },
+        "dog": {
+          "aliases": [
+            "puppy",
+          ],
+          "prompt": "",
+          "thresholds": {},
+        },
+      },
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`keeps classes, clues and the folder up to date > draw dog 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+    [
+      "controls.deselect",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`keeps classes, clues and the folder up to date > markup 1`] = `
+"== draw dog @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Draw a box, or use No objects here">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;dog&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[0,[],1]">
+</clues-stub>
+<ul class="space-y-1">
+</ul>
+</div>
+</div>
+</div>
+== absent @54 -1
+<clues-stub data-p="[0,[&quot;cat&quot;],0]">
+== said @61 -0
+
+== classes @54 -1
+<clues-stub data-p="[0,[],1]">
+== refreshed @8 -2
+<span class="ml-auto" role="status">2 new photos; 1 are no longer in the folder; 3 label files could not be read</span>
+== refresh failed @8 -1
+<span class="ml-auto" role="status">gone</span>"
+`;
+
+exports[`keeps classes, clues and the folder up to date > refresh failed 1`] = `
+{
+  "calls": [
+    [
+      "refresh",
+      1,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`keeps classes, clues and the folder up to date > refreshed 1`] = `
+{
+  "calls": [
+    [
+      "refresh",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`keeps classes, clues and the folder up to date > said 1`] = `
+{
+  "calls": [
+    [
+      "setClues",
+      1,
+      2,
+      [],
+      [],
+    ],
+    [
+      "project",
+      1,
+    ],
+    [
+      "setClues",
+      1,
+      2,
+      [],
+      [
+        "cat",
+      ],
+    ],
+    [
+      "project",
+      1,
+    ],
+    [
+      "setClues",
+      1,
+      2,
+      [
+        "cat",
+      ],
+      [],
+    ],
+    [
+      "project",
+      1,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > accept and delete 1`] = `
+{
+  "calls": [
+    [
+      "controls.idAt",
+      1,
+    ],
+    [
+      "controls.accept",
+      [
+        "id1",
+      ],
+    ],
+    [
+      "controls.idAt",
+      1,
+    ],
+    [
+      "controls.remove",
+      "id1",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > class button 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > class changed 1`] = `
+{
+  "calls": [
+    [
+      "controls.idAt",
+      0,
+    ],
+    [
+      "controls.setClass",
+      "id0",
+      "dog",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > dismissed 1`] = `
+{
+  "calls": [
+    [
+      "dismiss",
+      1,
+      2,
+      1,
+    ],
+    [
+      "project",
+      1,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > editing 1`] = `
+{
+  "calls": [
+    [
+      "controls.idAt",
+      0,
+    ],
+    [
+      "controls.select",
+      "id0",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > findings agreed 1`] = `
+{
+  "calls": [
+    [
+      "controls.look",
+      {
+        "class_name": "dog",
+        "height": 20,
+        "id": 1,
+        "kind": "missing",
+        "score": 0.8,
+        "width": 20,
+        "x": 300,
+        "y": 10,
+      },
+    ],
+    [
+      "controls.add",
+      {
+        "class_name": "dog",
+        "height": 20,
+        "width": 20,
+        "x": 300,
+        "y": 10,
+      },
+    ],
+    [
+      "controls.idAt",
+      0,
+    ],
+    [
+      "controls.setClass",
+      "id0",
+      "dog",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > loaded 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > looks right 1`] = `
+{
+  "calls": [
+    [
+      "reviewed",
+      1,
+      2,
+      {
+        "class_name": "cat",
+        "height": 60,
+        "width": 50,
+        "x": 1,
+        "y": 10,
+      },
+    ],
+    [
+      "project",
+      1,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > markup 1`] = `
+"== loaded @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950">Draft</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Accept or delete the suggested boxes first">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex items-center gap-2 rounded bg-amber-100 px-3 py-1 dark:bg-amber-950">1 suggested box, dashed. Accept the right ones with ✓ and fix or delete the rest; the photo can't be confirmed until none are left.<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 ml-auto">Accept all</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Discard all</button>
+</div>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[2,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+<span class="ml-1 text-xs font-semibold text-red-700 dark:text-red-400" title="The model's confidence in this box">20%</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Looks right" aria-label="Box 1 looks right">✓</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+<li style="border-left: 6px dashed rgb(37, 99, 235);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">dog? <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+<span class="ml-1 text-xs text-stone-500 dark:text-stone-400" title="The model's confidence in this box">90%</span>
+<span class="ml-1 text-xs text-amber-700 dark:text-amber-400" title="Less sure than usual: suggested because the photo's labels name it">from label</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Accept suggestion" aria-label="Accept box 2">✓</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 2">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 2">🗑</button>
+</li>
+<li class="pt-2 text-sm text-stone-500 dark:text-stone-400">A model disagrees (dotted):</li>
+<li style="border-left: 6px dotted rgb(37, 99, 235);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800">
+<button class="min-w-0 grow truncate py-1 text-left">no box: dog <span class="text-xs text-stone-500 dark:text-stone-400">80%</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Add this box" aria-label="Add a box for the dog">✓</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Dismiss: the labels are right" aria-label="Dismiss the dog">✕</button>
+</li>
+<li style="border-left: 6px dotted rgb(37, 99, 235);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800">
+<button class="min-w-0 grow truncate py-1 text-left">rather: dog <span class="text-xs text-stone-500 dark:text-stone-400">70%</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change the box to dog" aria-label="Change the box to dog">✓</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Dismiss: the labels are right" aria-label="Dismiss the dog">✕</button>
+</li>
+</ul>
+</div>
+</div>
+</div>
+== editing @62 -3
+<select aria-label="Class of this box" class="min-w-0 grow rounded border border-stone-300 bg-white dark:border-stone-600 dark:bg-stone-800">
+<option>cat</option>
+<option>dog</option>
+</select>
+== class changed @62 -4
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+<span class="ml-1 text-xs font-semibold text-red-700 dark:text-red-400" title="The model's confidence in this box">20%</span>
+</button>
+== accept and delete @95 -0
+
+== looks right @95 -0
+
+== class button @54 -1
+<canvas-stub data-p="{&quot;drawing&quot;:false,&quot;hand&quot;:true,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+== show with the hand on @95 -0
+
+== findings agreed @95 -0
+
+== suggestions @95 -0
+
+== dismissed @78 -13
+"
+`;
+
+exports[`lists boxes and findings and acts on them > show with the hand on 1`] = `
+{
+  "calls": [
+    [
+      "controls.idAt",
+      0,
+    ],
+    [
+      "controls.select",
+      "id0",
+    ],
+    [
+      "controls.centre",
+      "id0",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`lists boxes and findings and acts on them > suggestions 1`] = `
+{
+  "calls": [
+    [
+      "controls.suggestions",
+    ],
+    [
+      "controls.accept",
+      [
+        "id1",
+      ],
+    ],
+    [
+      "controls.suggestions",
+    ],
+    [
+      "controls.remove",
+      "id1",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`loads the next photo after a save in flight, and keeps its answer off it > late answer 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "image",
+      1,
+      3,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`loads the next photo after a save in flight, and keeps its answer off it > markup 1`] = `
+"== save in flight @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950">Draft</span>
+<span class="ml-auto" role="status">Saving…</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+</ul>
+</div>
+</div>
+</div>
+== moved while saving @7 -49
+<span class="truncate text-stone-500 dark:text-stone-400">
+</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="Loading" disabled="">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+== late answer @7 -49
+<span class="truncate text-stone-500 dark:text-stone-400">c/d.jpg</span>
+<span class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950">Draft</span>
+<span class="ml-auto" role="status">Saved</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/3&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(37, 99, 235);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">dog <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+== saved on the second photo @54 -8
+<clues-stub data-p="[2,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(37, 99, 235);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">dog <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 2">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 2">🗑</button>"
+`;
+
+exports[`loads the next photo after a save in flight, and keeps its answer off it > moved while saving 1`] = `
+{
+  "calls": [
+    [
+      "around",
+      1,
+      3,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`loads the next photo after a save in flight, and keeps its answer off it > save in flight 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+    [
+      "save",
+      1,
+      2,
+      [
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 1,
+          "y": 10,
+        },
+      ],
+      false,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`loads the next photo after a save in flight, and keeps its answer off it > saved on the second photo 1`] = `
+{
+  "calls": [
+    [
+      "save",
+      1,
+      3,
+      [
+        {
+          "class_name": "dog",
+          "height": 60,
+          "width": 50,
+          "x": 100,
+          "y": 10,
+        },
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 4,
+          "y": 10,
+        },
+      ],
+      false,
+    ],
+    [
+      "project",
+      1,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`offers to try again when the boxes could not be read > again 1`] = `
+{
+  "calls": [
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`offers to try again when the boxes could not be read > label again 1`] = `
+{
+  "calls": [
+    [
+      "labelAgain",
+      1,
+      2,
+    ],
+    [
+      "project",
+      1,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`offers to try again when the boxes could not be read > markup 1`] = `
+"== unreadable @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Loading">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<div role="alert" class="m-4 space-y-2 rounded bg-red-100 p-3 text-red-800 dark:bg-red-950 dark:text-red-200">
+<p>This photo is labelled, but its boxes are only in files and can't be read: bad json.</p>
+<p>Put the file back and try again, or give those boxes up and label it again.</p>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Try again</button> <button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Label it again</button>
+</div>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<ul class="space-y-1">
+</ul>
+</div>
+</div>
+</div>
+== again @62 -0
+
+== label again @62 -0
+"
+`;
+
+exports[`offers to try again when the boxes could not be read > unreadable 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`saves what was drawn when moved to another photo > loaded 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`saves what was drawn when moved to another photo > markup 1`] = `
+"== loaded @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Draw a box, or use No objects here">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[0,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+</ul>
+</div>
+</div>
+</div>
+== moved before the save was due @7 -50
+<span class="truncate text-stone-500 dark:text-stone-400">c/d.jpg</span>
+<span class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950">Draft</span>
+<span class="ml-auto" role="status">Saved</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/3&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[&quot;cat&quot;],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(37, 99, 235);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">dog <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+== settled @67 -0
+
+== saved on the second photo @54 -8
+<clues-stub data-p="[2,[&quot;cat&quot;],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(37, 99, 235);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">dog <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 2">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 2">🗑</button>"
+`;
+
+exports[`saves what was drawn when moved to another photo > moved before the save was due 1`] = `
+{
+  "calls": [
+    [
+      "around",
+      1,
+      3,
+    ],
+    [
+      "save",
+      1,
+      2,
+      [
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 1,
+          "y": 10,
+        },
+      ],
+      false,
+    ],
+    [
+      "project",
+      1,
+    ],
+    [
+      "image",
+      1,
+      3,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`saves what was drawn when moved to another photo > saved on the second photo 1`] = `
+{
+  "calls": [
+    [
+      "save",
+      1,
+      3,
+      [
+        {
+          "class_name": "dog",
+          "height": 60,
+          "width": 50,
+          "x": 100,
+          "y": 10,
+        },
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 4,
+          "y": 10,
+        },
+      ],
+      false,
+    ],
+    [
+      "project",
+      1,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`saves what was drawn when moved to another photo > settled 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`says when a save fails, and keeps it a draft > markup 1`] = `
+"== not saved @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950">Draft</span>
+<span class="ml-auto" role="status">Not saved: disk</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+</ul>
+</div>
+</div>
+</div>
+== no objects is disabled @67 -0
+"
+`;
+
+exports[`says when a save fails, and keeps it a draft > no objects is disabled 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`says when a save fails, and keeps it a draft > not saved 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+    [
+      "save",
+      1,
+      2,
+      [
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 1,
+          "y": 10,
+        },
+      ],
+      true,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`shows the job and offers suggestions, and reads the photo again after a run > asked 1`] = `
+{
+  "calls": [
+    [
+      "addJob",
+      "suggest",
+      {
+        "mode_only": false,
+        "project_id": 1,
+      },
+    ],
+    [
+      "refreshJobs",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`shows the job and offers suggestions, and reads the photo again after a run > asked in the mode 1`] = `
+{
+  "calls": [
+    [
+      "setMode",
+      1,
+      {
+        "kind": "label",
+      },
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "addJob",
+      "suggest",
+      {
+        "mode_only": true,
+        "project_id": 1,
+      },
+    ],
+    [
+      "refreshJobs",
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`shows the job and offers suggestions, and reads the photo again after a run > done: read again 1`] = `
+{
+  "calls": [
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`shows the job and offers suggestions, and reads the photo again after a run > markup 1`] = `
+"== running @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Suggesting…</button>
+<a class="rounded px-2 text-sm bg-stone-200 dark:bg-stone-800" href="#/jobs/4">suggest: running, m (50%)</a>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Draw a box, or use No objects here">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[0,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+</ul>
+</div>
+</div>
+</div>
+== queued, no worker @7 -1
+<a class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950" href="#/jobs/4">suggest: queued (nothing to run it)</a>
+== done: read again @6 -2
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<a class="rounded px-2 text-sm bg-stone-200 dark:bg-stone-800" href="#/jobs/4">suggest: done</a>
+== asked @62 -0
+
+== asked in the mode @4 -3
+<span class="text-stone-500 dark:text-stone-400">3 of 9 in this mode, 1 labelled · 9 in the project</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes in this mode</button>"
+`;
+
+exports[`shows the job and offers suggestions, and reads the photo again after a run > queued, no worker 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;
+
+exports[`shows the job and offers suggestions, and reads the photo again after a run > running 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`tightens as drawn when asked, and says when it cannot > failed 1`] = `
+{
+  "calls": [
+    [
+      "controls.boxOf",
+      "n2",
+    ],
+    [
+      "tighten",
+      1,
+      2,
+      {
+        "class_name": "cat",
+        "height": 40,
+        "width": 30,
+        "x": 1,
+        "y": 2,
+      },
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`tightens as drawn when asked, and says when it cannot > markup 1`] = `
+"== off @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" disabled="" title="Draw a box, or use No objects here">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[0,[],0]">
+</clues-stub>
+<ul class="space-y-1">
+</ul>
+</div>
+</div>
+</div>
+== on @8 -2
+<span class="ml-auto" role="status">Tightening…</span>
+== failed @8 -1
+<span class="ml-auto" role="status">Not tightened: no model</span>"
+`;
+
+exports[`tightens as drawn when asked, and says when it cannot > off 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`tightens as drawn when asked, and says when it cannot > on 1`] = `
+{
+  "calls": [
+    [
+      "controls.boxOf",
+      "n1",
+    ],
+    [
+      "tighten",
+      1,
+      2,
+      {
+        "class_name": "cat",
+        "height": 40,
+        "width": 30,
+        "x": 1,
+        "y": 2,
+      },
+    ],
+    [
+      "controls.boxOf",
+      "n1",
+    ],
+    [
+      "controls.replace",
+      "n1",
+      {
+        "class_name": "cat",
+        "height": 8,
+        "width": 7,
+        "x": 5,
+        "y": 6,
+      },
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`warns about a label with no box before confirming, then goes on > confirmed 1`] = `
+{
+  "calls": [
+    [
+      "save",
+      1,
+      2,
+      [
+        {
+          "class_name": "cat",
+          "height": 60,
+          "width": 50,
+          "x": 1,
+          "y": 10,
+        },
+      ],
+      true,
+    ],
+    [
+      "project",
+      1,
+    ],
+    [
+      "nextUnlabelled",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`warns about a label with no box before confirming, then goes on > loaded draft, files waiting 1`] = `
+{
+  "calls": [
+    [
+      "project",
+      1,
+    ],
+    [
+      "around",
+      1,
+      2,
+    ],
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`warns about a label with no box before confirming, then goes on > looked for the files again 1`] = `
+{
+  "calls": [
+    [
+      "image",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`warns about a label with no box before confirming, then goes on > markup 1`] = `
+"== loaded draft, files waiting @0 -0
+<div class="flex h-full flex-col gap-2 p-3">
+<header class="flex flex-wrap items-center gap-2">
+<a class="underline" href="#/">Projects</a>
+<strong>Pets</strong>
+<span class="text-stone-500 dark:text-stone-400">3 of 9 · 1 labelled</span>
+<a class="underline" href="#/models?project=1">Models</a>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Suggest boxes</button>
+<span class="truncate text-stone-500 dark:text-stone-400">a/b.jpg</span>
+<span class="rounded px-2 text-sm bg-amber-100 dark:bg-amber-950">Draft</span>
+<span class="text-sm text-stone-500 dark:text-stone-400">Files: waiting to be written</span>
+<span class="ml-auto" role="status">
+</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="The boxes are right and complete">
+<kbd class="mr-1 opacity-70">c</kbd>Confirm</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div class="flex min-h-0 grow gap-2">
+<div class="min-w-0 grow bg-stone-800 dark:bg-black">
+<canvas-stub data-p="{&quot;drawing&quot;:true,&quot;hand&quot;:false,&quot;enhanced&quot;:false,&quot;currentClass&quot;:&quot;cat&quot;,&quot;url&quot;:&quot;/img/1/2&quot;}">
+</canvas-stub>
+</div>
+<div class="w-64 space-y-2 overflow-auto">
+<clues-stub data-p="[1,[],2]">
+</clues-stub>
+<ul class="space-y-1">
+<li style="border-left: 6px solid rgb(225, 29, 72);" class="flex items-center gap-1 bg-white px-2 dark:bg-stone-800 ">
+<button class="min-w-0 grow truncate py-1 text-left" aria-pressed="false">cat <span class="text-xs text-stone-500 dark:text-stone-400">50×60</span>
+</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Change class" aria-label="Change the class of box 1">✎</button>
+<button class="rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700" title="Delete box" aria-label="Delete box 1">🗑</button>
+</li>
+</ul>
+</div>
+</div>
+</div>
+== looked for the files again @69 -0
+
+== warned @43 -7
+<kbd class="mr-1 opacity-70">c</kbd>Confirm anyway</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+<div role="alert" class="rounded bg-amber-100 px-3 py-1 dark:bg-amber-950">The labels say <strong>dog</strong>, with no box. Draw it, say it is not there, or press the button (or c) again to confirm without: it stays under <em>Missing a label</em>.</div>
+== confirmed @8 -43
+<span class="rounded px-2 text-sm bg-green-100 dark:bg-green-950">Confirmed</span>
+<span class="text-sm text-stone-500 dark:text-stone-400">Files: waiting to be written</span>
+<span class="ml-auto" role="status">Every photo here is labelled</span>
+</header>
+<modes-stub>
+</modes-stub>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 ring-2 ring-stone-800 dark:ring-stone-100" style="border-left: 6px solid rgb(225, 29, 72);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">1</kbd>cat<span role="meter" aria-valuenow="3" aria-valuemin="0" aria-valuemax="200" title="3 labelled boxes: 47 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 1.5%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40 relative pt-2 " style="border-left: 6px solid rgb(37, 99, 235);">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">2</kbd>dog<span role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="200" title="0 labelled boxes: 50 more to reach the minimum (minimum 50, good 200)" class="relative block overflow-hidden rounded bg-stone-200 dark:bg-stone-700 absolute inset-x-1 top-0.5 h-1">
+<span class="block h-full" style="width: 0%; background: rgb(168, 162, 158);">
+</span>
+<span class="absolute inset-y-0 w-0.5 bg-stone-500 dark:bg-stone-300" style="left: 25%;">
+</span>
+</span>
+</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">+ class</button>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">
+<kbd class="mr-1 text-stone-500 dark:text-stone-400">t</kbd>Tighten box</button>
+<label class="flex items-center gap-1">
+<input type="checkbox">Tighten as I draw</label>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">Delete box</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40" disabled="">No objects here</button>
+<button class="rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40" title="Already confirmed" disabled="">
+<kbd class="mr-1 opacity-70">c</kbd>Confirmed</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">← Previous</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next →</button>
+<button class="rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40">Next unlabelled</button>
+</div>
+</div>
+<p class="text-sm text-stone-500 dark:text-stone-400">Drag to draw a box. Pick the class first; click a box to change it. Wheel or the buttons zoom; to move, hold Space and drag, or turn on ✋ (m).</p>
+== only this one left @10 -1
+<span class="ml-auto" role="status">Only this photo is left to label</span>"
+`;
+
+exports[`warns about a label with no box before confirming, then goes on > only this one left 1`] = `
+{
+  "calls": [
+    [
+      "nextUnlabelled",
+      1,
+      2,
+    ],
+  ],
+  "hash": "",
+}
+`;
+
+exports[`warns about a label with no box before confirming, then goes on > warned 1`] = `
+{
+  "calls": [],
+  "hash": "",
+}
+`;

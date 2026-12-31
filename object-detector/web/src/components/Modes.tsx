@@ -3,9 +3,7 @@ import { api, type LabelSummary, type ModeKind, type NewMode, type Project } fro
 import { MODES } from '../modes.ts'
 import { LabelPicker } from './LabelPicker.tsx'
 import { Similar } from './Similar.tsx'
-
-const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
-const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
+import { button, primary } from '../styles.ts'
 
 // Which of the project's photos to work through. By label and Find similar open a
 // panel to choose them; the others switch at once.
