@@ -3,7 +3,9 @@ wrong, and one can be missing."""
 
 from collections.abc import Iterable
 
-from src.models import ClassHint, Clue
+from pydantic import BaseModel, ConfigDict
+
+from src.models import ClassHint, Clue, ImageRecord
 
 # The source of a label a person added in the labeller.
 ADDED_HERE = "added here"
@@ -25,6 +27,15 @@ def with_added(labels: dict[str, list[str]], added: list[str]) -> dict[str, list
 def _key(name: str) -> str:
     """Labels and classes are the same name whatever their case, spaces, - and _."""
     return "".join(c for c in name.casefold() if c not in " -_") or name
+
+
+class Looked(BaseModel):
+    """By class name: what to look harder for on a photo, and what not to suggest."""
+
+    model_config = ConfigDict(frozen=True)
+
+    wanted: list[str] = []
+    absent: list[str] = []
 
 
 class Matcher:
@@ -58,6 +69,11 @@ class Matcher:
                 sources=sorted({*before.sources, *sources}),
             )
         return [*named.values(), *others]
+
+    def looked_for(self, image: ImageRecord) -> "Looked":
+        """What the photo's labels, and what a person said of it, ask of a search."""
+        named = {self.class_of(label) for label in image.labels} - {None}
+        return Looked(wanted=sorted(named - set(image.absent)), absent=sorted(image.absent))
 
     def unsettled(
         self, labels: dict[str, list[str]], boxed: Iterable[str], absent: Iterable[str]

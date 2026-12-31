@@ -1,6 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
-from src.ml.doubts import doubts
+from src.ml.doubts import doubts, unlabelled
 from src.models import Box, Finding, FindingKind
 
 
@@ -99,3 +99,23 @@ def test_deleting_the_project_takes_its_findings_along(client: TestClient, url: 
     put(client, url, MISSING)
 
     assert client.delete(url).status_code == 204
+
+
+def test_the_surest_place_for_a_label_without_a_box() -> None:
+    def places(labelled: list[Box], *predicted: tuple[Box, float]) -> list[tuple]:
+        sure = {"cat": 0.3, "dog": 0.3}
+        found = unlabelled(labelled, list(predicted), ["cat", "cow"], sure)
+        return [(f.kind, f.class_name, f.x) for f in found]
+
+    two = [(box("cat", 0), 0.4), (box("cat", 40), 0.5), (box("dog", 80), 0.9)]
+    assert places([], *two) == [(FindingKind.MISSING, "cat", 40)]
+    assert places([box("dog", 40)], *two) == [(FindingKind.WRONG_CLASS, "cat", 40)]
+    # Loosely boxed already as something: the next best.
+    assert places([box("dog", 40, width=50)], *two) == [(FindingKind.MISSING, "cat", 0)]
+    assert places([], (box("cat", 0), 0.2)) == []
+
+
+def test_what_looked_at_a_finished_photo_is_kept(client: TestClient, url: str) -> None:
+    client.put(f"{url}/images/0/findings", json={"findings": [], "by": "sam3 1"})
+    [first, *_] = client.get(f"{url}/images").json()
+    assert first["suggested_by"] == "sam3 1"

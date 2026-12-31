@@ -9,13 +9,14 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from src import folders
+from src.clues import Matcher
 from src.ml import dataset, vision
 from src.ml.api import Api
-from src.ml.doubts import doubts
+from src.ml.doubts import doubts, unlabelled
 from src.ml.gpu import Gpu
 from src.ml.merge import confidence
 from src.ml.settings import MlSettings
-from src.ml.sources import CHAMPION_THRESHOLD, ByName, Champion, Source, candidate
+from src.ml.sources import CHAMPION_THRESHOLD, ByName, Champion, Source, candidate, suggestion
 from src.models import (
     JOB_PARAMS,
     ImageRecord,
@@ -148,13 +149,18 @@ def pilot_first(images: list) -> list:
     return [images[i] for i in lead + rest]
 
 
-def to_search(images: list[ImageRecord], by: str) -> list[ImageRecord]:
+def to_search(
+    images: list[ImageRecord], by: Callable[[ImageRecord], str] = lambda _: ""
+) -> list[ImageRecord]:
     """The photos nobody has touched, never searched ones first, without those
-    already searched in just this way."""
+    already searched in just the way `by` gives."""
     waiting = [
         i
         for i in images
-        if not i.done and not i.draft and all(b.suggested for b in i.boxes) and i.suggested_by != by
+        if not i.done
+        and not i.draft
+        and all(b.suggested for b in i.boxes)
+        and i.suggested_by != by(i)
     ]
     # Within those, the order a person labels in, where one has been worked out.
     return sorted(
@@ -169,14 +175,18 @@ def _source(
     hints = project.class_hints if params.hints is None else params.hints
     context.gpu.acquire(context.settings.infer_free_mib)
     if not champion:
-        return ByName(context.settings.finder, project.classes, hints, params.threshold)
+        named = ByName(context.settings.finder, project.classes, hints, params.threshold)
+        named.share = context.settings.clue_share
+        return named
     from src.ml.detector import Detector
 
     fetched = registry.fetch(champion, context.settings.data_dir / "models")
     detector = Detector(fetched.checkpoint, fetched.classes, context.settings.data_dir)
-    return Champion(
+    trained = Champion(
         champion.version, detector, fetched.thresholds, project.classes, hints, params.threshold
     )
+    trained.share = context.settings.clue_share
+    return trained
 
 
 def trial(context: Context, source: Source, images: list[ImageRecord]) -> dict:
@@ -222,16 +232,29 @@ def suggest(context: Context, params: SuggestParams) -> dict:
         images = [i for i in images if i.mode_rank is not None]
     registry = Registry(context.settings.tracking_uri)
     champion = registry.champion(params.project_id)
+    matcher = Matcher(project.classes, project.class_hints)
+    looked = {i.id: matcher.looked_for(i) for i in images}
+    # Labels of finished photos that nothing settles: looked for there as well.
+    unsettled = {
+        i.id: matcher.unsettled(i.labels, {b.class_name for b in i.boxes}, i.absent)
+        for i in images
+        if i.usable
+    }
     # With a champion, people's own boxes get its confidence too, and it says what
     # they may have missed, also on photos said to have nothing.
-    check = [i for i in images if i.usable] if champion else []
-    if not params.trial and not check and not to_search(images, ""):
+    check = [i for i in images if i.usable and (champion or unsettled[i.id])]
+    if not params.trial and not check and not to_search(images):
         return {"images": 0, "boxes": 0, "model": "none needed"}
     source = _source(context, project, params, registry, champion)
     if params.trial:
         return trial(context, source, images)
 
-    waiting = to_search(images, source.signature)
+    def signature(image: ImageRecord) -> str:
+        return source.signature_for(looked[image.id])
+
+    if not champion:
+        check = [i for i in check if i.suggested_by != signature(i)][: params.limit]
+    waiting = to_search(images, signature)
     searching = pilot_first(waiting[: params.limit])
     # Suggesting and checking are one run as far as progress goes.
     searched = len(searching)
@@ -251,12 +274,13 @@ def suggest(context: Context, params: SuggestParams) -> dict:
             )
             break
         try:
-            found = source.find(folders.image_path(context.root, image.path))
+            path = folders.image_path(context.root, image.path)
+            found = source.find(path, looked[image.id])
         except (OSError, folders.OutsideRoot) as error:
             print(f"skipped {image.path}: {error}")
             continue
         hit = hit or bool(found)
-        if context.api.suggest(params.project_id, image.position, found, source.signature):
+        if context.api.suggest(params.project_id, image.position, found, signature(image)):
             total += bool(found)
             boxes += len(found)
         if count % 5 == 0 or count == searched:
@@ -265,20 +289,30 @@ def suggest(context: Context, params: SuggestParams) -> dict:
         raise NothingFoundError(gave_up)
     for count, image in enumerate(check, start=1):
         try:
-            found = source.detector.find(folders.image_path(context.root, image.path), SCORE_FLOOR)
+            path = folders.image_path(context.root, image.path)
+            if champion:
+                found = source.detector.find(path, SCORE_FLOOR)
+            else:
+                candidates = source.candidates(path, source.floor(unsettled[image.id]))
+                found = [(suggestion(c), c.score) for c in candidates]
         except (OSError, folders.OutsideRoot) as error:
             print(f"skipped {image.path}: {error}")
             continue
+        found = [(box, score) for box, score in found if box.class_name not in image.absent]
         predictions = [candidate(box, score) for box, score in found]
         scored = [
             b.model_copy(update={"score": confidence(candidate(b), predictions)})
             for b in image.boxes
         ]
-        if scored:
+        if champion and scored:
             context.api.score(params.project_id, image.position, scored)
         # Not at a threshold given for this run: that is how many suggestions to make.
-        doubted = doubts(image.boxes, found, source.usual)
-        context.api.find(params.project_id, image.position, doubted)
+        doubted = doubts(image.boxes, found, source.usual) if champion else []
+        rest = [n for n in unsettled[image.id] if n not in {d.class_name for d in doubted}]
+        lower = {name: source.share * usual for name, usual in source.usual.items()}
+        doubted += unlabelled(image.boxes, found, rest, lower)
+        by = "" if champion else signature(image)
+        context.api.find(params.project_id, image.position, doubted, by)
         findings += len(doubted)
         if count % 10 == 0 or count == len(check):
             done = (searched + count) / steps

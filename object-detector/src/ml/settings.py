@@ -38,6 +38,10 @@ class MlSettings(BaseSettings):
     matcher: Matcher = Field(Matcher.SIGLIP2, validation_alias="OBJECT_DETECTOR_MATCHER")
     proposer: Proposer = Field(Proposer.OWLV2, validation_alias="OBJECT_DETECTOR_PROPOSER")
 
+    # For a class the photo's labels name, a match this share of the usual confidence
+    # is suggested when nothing better is found. 1 looks no harder than usual.
+    clue_share: float = Field(1, gt=0, le=1, validation_alias="OBJECT_DETECTOR_CLUE_SHARE")
+
     # shared-infra's gpu-broker, which grants the GPU's memory.
     broker_url: str = Field("http://127.0.0.1:7040", validation_alias="GPU_BROKER_URL")
     broker_key: SecretStr = Field(SecretStr(""), validation_alias="GPU_BROKER_API_KEY")

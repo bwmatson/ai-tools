@@ -89,6 +89,7 @@ class BoxRow(Base):
     suggested: Mapped[bool] = mapped_column(Boolean, server_default=false())
     score: Mapped[float | None] = mapped_column(Double)
     reviewed: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    from_label: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
 
 class FindingRow(Base):

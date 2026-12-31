@@ -8,6 +8,8 @@ export interface Box {
   height: number
   // Proposed by a model, not yet accepted.
   suggested?: boolean
+  // Less sure than usual, and suggested because the photo's labels name it.
+  from_label?: boolean
   // A model's confidence, and whether a person has looked since. Read only.
   score?: number | null
   reviewed?: boolean

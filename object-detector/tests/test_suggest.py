@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from src.ml import jobs, sources
 from src.ml.merge import Candidate
-from src.models import ClassHint, Finder, ImageRecord, Mode, ModeKind, Project, SuggestParams
+from src.models import Box, ClassHint, Finder, ImageRecord, Mode, ModeKind, Project, SuggestParams
 
 BOX = {"class_name": "cat", "x": 1, "y": 2, "width": 30, "height": 20}
 
@@ -44,12 +44,19 @@ class Stack:
         )
         self.context = SimpleNamespace(
             api=SimpleNamespace(
-                project=lambda _: self.project, images=lambda _: self.images, suggest=self.put
+                project=lambda _: self.project,
+                images=lambda _: self.images,
+                suggest=self.put,
+                find=self.doubt,
             ),
             root=None,
             gpu=SimpleNamespace(acquire=lambda _: None),
             settings=SimpleNamespace(
-                tracking_uri="", data_dir=tmp_path, infer_free_mib=0, finder=Finder.OWLV2
+                tracking_uri="",
+                data_dir=tmp_path,
+                infer_free_mib=0,
+                finder=Finder.OWLV2,
+                clue_share=1,
             ),
             say=lambda *_: None,
         )
@@ -58,6 +65,10 @@ class Stack:
         changed = {"boxes": boxes, "suggested_by": by}
         self.images[position] = self.images[position].model_copy(update=changed)
         return True
+
+    def doubt(self, _, position, findings, by) -> None:
+        changed = {"findings": findings, "suggested_by": by}
+        self.images[position] = self.images[position].model_copy(update=changed)
 
     def run(self, **params) -> dict:
         return jobs.suggest(self.context, SuggestParams(project_id=1, **params))
@@ -149,3 +160,66 @@ def test_hints_are_kept_and_searched_photos_counted(client: TestClient) -> None:
     assert client.get(f"{url}/images/0").json()["suggested_by"] == "owlv2 abc"
     client.put(f"{url}/images/0", json={"boxes": [BOX], "done": True})
     assert client.get(f"{url}/images/0").json()["suggested_by"] == "owlv2 abc"
+
+
+def label(stack: Stack, position: int, *labels: str, **more) -> None:
+    changed = {"labels": {name: [""] for name in labels}, **more}
+    stack.images[position] = stack.images[position].model_copy(update=changed)
+
+
+def suggested(stack: Stack, position: int) -> list[tuple[str, bool]]:
+    return [(b.class_name, b.from_label) for b in stack.images[position].boxes]
+
+
+def test_a_labelled_class_is_looked_harder_for(stack: Stack) -> None:
+    stack.context.settings.clue_share = 0.7
+    label(stack, 0, "Dog", "indoor")
+    stack.run()
+    # The dog (0.4) is under its threshold (0.5), but over 0.7 of that.
+    assert suggested(stack, 0) == [("cat", False), ("dog", True)]
+    assert suggested(stack, 1) == [("cat", False)]
+
+
+def test_a_label_the_model_sees_nothing_of_is_left_alone(stack: Stack) -> None:
+    stack.context.settings.clue_share = 0.9
+    label(stack, 0, "dog")
+    stack.run()
+    assert suggested(stack, 0) == [("cat", False)]
+
+
+def test_labels_change_nothing_unless_switched_on(stack: Stack) -> None:
+    label(stack, 0, "dog")
+    stack.run()
+    assert suggested(stack, 0) == [("cat", False)]
+    assert stack.images[0].suggested_by == stack.images[1].suggested_by
+
+
+def test_what_is_not_there_is_not_suggested(stack: Stack) -> None:
+    label(stack, 0, "cat", absent=["cat"])
+    stack.run()
+    assert suggested(stack, 0) == [] and suggested(stack, 1) == [("cat", False)]
+
+
+def test_new_labels_make_a_photo_due_again(stack: Stack) -> None:
+    stack.context.settings.clue_share = 0.7
+    stack.run()
+    label(stack, 3, "dog")
+    assert stack.run()["searched"] == 1
+    label(stack, 3, "dog", absent=["cat"])
+    assert stack.run()["searched"] == 1 and suggested(stack, 3) == [("dog", True)]
+    assert stack.run()["searched"] == 0
+
+
+def test_finished_photos_are_looked_at_for_labels_without_a_box(stack: Stack) -> None:
+    mine = Box(class_name="dog", x=50, y=0, width=20, height=20)
+    label(stack, 0, "cat", done=True, boxes=[mine])
+    label(stack, 1, "cat", done=True, absent=["cat"])
+    label(stack, 2, "dog", done=True, boxes=[mine])
+
+    first = stack.run()
+
+    assert (first["checked"], first["findings"]) == (1, 1)
+    [found] = stack.images[0].findings
+    assert (found.kind, found.class_name) == ("missing", "cat")
+    assert stack.images[0].boxes == [mine]
+    assert stack.run()["checked"] == 0

@@ -64,7 +64,7 @@ def test_suggestions_are_made_in_that_order_too() -> None:
         for n, (priority, by) in enumerate([(2, None), (None, None), (0, "old"), (1, None)])
     ]
 
-    assert [i.position for i in jobs.to_search(images, "new")] == [3, 0, 1, 2]
+    assert [i.position for i in jobs.to_search(images, lambda _: "new")] == [3, 0, 1, 2]
 
 
 def test_next_unlabelled_follows_the_order_and_wraps(client: TestClient) -> None:

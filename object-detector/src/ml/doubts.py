@@ -41,3 +41,28 @@ def doubts(
         place = box.model_dump(include={"class_name", "x", "y", "width", "height"})
         found.append(Finding(kind=kind, score=score, **place))
     return found
+
+
+def unlabelled(
+    labelled: list[Box],
+    predicted: list[tuple[Box, float]],
+    wanted: list[str],
+    thresholds: dict[str, float],
+) -> list[Finding]:
+    """For each class in `wanted`, which the photo's labels name and nothing is boxed
+    as, the surest place for it, from its threshold up."""
+    found = []
+    for name in wanted:
+        for box, score in sorted(predicted, key=lambda p: -p[1]):
+            if box.class_name != name:
+                continue
+            if score < thresholds.get(name, 2):
+                break
+            most = max((box.overlap(other) for other in labelled), default=0)
+            if APART <= most < SAME:
+                continue
+            kind = FindingKind.WRONG_CLASS if most >= SAME else FindingKind.MISSING
+            place = box.model_dump(include={"class_name", "x", "y", "width", "height"})
+            found.append(Finding(kind=kind, score=score, **place))
+            break
+    return found

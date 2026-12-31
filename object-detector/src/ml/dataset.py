@@ -94,7 +94,7 @@ def snapshot(
     digest = hashlib.sha256(json.dumps(classes).encode())
     for image in labelled:
         content = hashlib.sha256(sources[image.id].read_bytes()).hexdigest()
-        boxes = [b.model_dump(exclude={"suggested"}) for b in image.boxes]
+        boxes = [b.model_dump(exclude={"suggested", "from_label"}) for b in image.boxes]
         entry = [splits[looks[image.id]], image.id, content, image.width, image.height, boxes]
         digest.update(json.dumps(entry, sort_keys=True).encode())
     name = digest.hexdigest()[:16]
