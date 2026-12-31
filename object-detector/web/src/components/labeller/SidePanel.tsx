@@ -12,6 +12,7 @@ interface Props {
   done: boolean
   boxes: Box[]
   clues: Clue[]
+  context: string[]
   absent: string[]
   known: Box[]
   findings: Finding[]
@@ -31,6 +32,7 @@ export function SidePanel({
   done,
   boxes,
   clues,
+  context,
   absent,
   known,
   findings,
@@ -47,6 +49,7 @@ export function SidePanel({
       {project && loaded && (
         <Clues
           clues={clues}
+          context={context}
           boxes={boxes}
           absent={absent}
           classes={project.classes}

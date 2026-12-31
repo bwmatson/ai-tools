@@ -57,7 +57,7 @@ async def project_labels(db: Repositories, project_id: int) -> folders.LabelScan
 async def unsettled(db: Repositories, project_id: int) -> list[int]:
     """Positions of the photos with a label that has no box yet."""
     one = await lookups.project(db, project_id)
-    matcher = Matcher(one.classes, one.class_hints)
+    matcher = Matcher(one.classes, one.class_hints, one.categories)
     boxed: dict[str, set[str]] = {}
     for path, name in await db.images.boxed_in(project_id):
         boxed.setdefault(path, set()).add(name)

@@ -1,4 +1,12 @@
+from src import labels
 from src.models import ImageRecord
+
+
+def _entry(image: ImageRecord, name: str) -> dict:
+    entry = {"id": image.id, "file_name": name, "width": image.width, "height": image.height}
+    if image.labels:
+        entry["labels"] = labels.entries(image.labels)
+    return entry
 
 
 def document(classes: list[str], images: list[tuple[ImageRecord, str]]) -> dict:
@@ -18,10 +26,7 @@ def document(classes: list[str], images: list[tuple[ImageRecord, str]]) -> dict:
                 }
             )
     return {
-        "images": [
-            {"id": i.id, "file_name": name, "width": i.width, "height": i.height}
-            for i, name in images
-        ],
+        "images": [_entry(i, name) for i, name in images],
         "annotations": annotations,
         "categories": [{"id": number, "name": name} for name, number in category.items()],
     }

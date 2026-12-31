@@ -1,6 +1,10 @@
 import type { Box } from './boxes.ts'
 
+export type CategoryUse = 'box' | 'context' | 'ignore'
+
 export interface Project {
+  // What was chosen for a category of label, where not the usual.
+  categories: Record<string, CategoryUse>
   id: number
   name: string
   folder: string
@@ -118,6 +122,8 @@ export interface ImageRecord {
   read_error: string | null
   labels: Record<string, string[]>
   clues: Clue[]
+  // Its labels that say something of the whole photo.
+  context: string[]
   // Classes a person said aren't there.
   absent: string[]
   boxes: Box[]
@@ -136,6 +142,7 @@ export interface LabelSummary {
   unreadable: number
   sources: string[]
   labels: [string, number][]
+  uses?: Record<string, CategoryUse>
 }
 
 export type JobKind = 'similar' | 'suggest' | 'train' | 'tune' | 'promote' | 'prioritise'
@@ -196,7 +203,15 @@ export const api = {
   sync: (id: number) => request<Saved>(`${project(id)}/sync`, 'POST', {}),
   labelAgain: (id: number, position: number) =>
     request<ImageRecord>(`${project(id)}/images/${position}/again`, 'POST', {}),
-  create: (body: { name: string; folder: string; classes: string[]; save_to: SaveTo }) =>
+  setCategories: (id: number, categories: Record<string, CategoryUse>) =>
+    request<Project>(`${project(id)}/categories`, 'PUT', { categories }),
+  create: (body: {
+    name: string
+    folder: string
+    classes: string[]
+    save_to: SaveTo
+    categories: Record<string, CategoryUse>
+  }) =>
     request<Project>('/api/projects', 'POST', body),
   setMode: (id: number, mode: NewMode) => request<Project>(`${project(id)}/mode`, 'PUT', mode),
   projectLabels: (id: number, sources: string[]) =>

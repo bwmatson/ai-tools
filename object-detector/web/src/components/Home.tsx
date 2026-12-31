@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { api, RequestError, type LabelSummary, type Listing, type Place, type Project } from '../api.ts'
+import { api, RequestError, type CategoryUse, type LabelSummary, type Listing, type Place, type Project } from '../api.ts'
+import { Categories } from './Categories.tsx'
 import { LabelPicker } from './LabelPicker.tsx'
+import { boxable, nameOf } from '../labels.ts'
 import { SaveToBoxes, somewhere } from './SaveTo.tsx'
 import { button, input, primary } from '../styles.ts'
 
@@ -13,6 +15,7 @@ export function Home() {
   const [reading, setReading] = useState(false)
   const [name, setName] = useState('')
   const [classes, setClasses] = useState('')
+  const [chosenUses, setChosenUses] = useState<Record<string, CategoryUse>>({})
   const [saveTo, setSaveTo] = useState({ db: false, coco: true, yolo: true })
   const [place, setPlace] = useState<Place>()
   const [busy, setBusy] = useState(false)
@@ -27,6 +30,7 @@ export function Home() {
   useEffect(() => {
     setSummary(undefined)
     setSources([])
+    setChosenUses({})
     setReading(false)
     setError(undefined)
     setPlace(undefined)
@@ -65,7 +69,7 @@ export function Home() {
     setBusy(true)
     setError(undefined)
     try {
-      const made = await api.create({ name: name.trim() || path, folder: path, classes: classList, save_to: saveTo })
+      const made = await api.create({ name: name.trim() || path, folder: path, classes: classList, save_to: saveTo, categories: chosenUses })
       location.hash = `#/project/${made.id}/0`
     } catch (e) {
       setError(e as Error)
@@ -100,6 +104,8 @@ export function Home() {
           onSources={setSources}
           labels={classList}
           onLabels={(chosen) => setClasses(chosen.join(', '))}
+          chosenUses={chosenUses}
+          onUse={(category, use) => setChosenUses({ ...chosenUses, [category]: use })}
         />
         <div className="flex flex-wrap gap-2">
           <input
@@ -241,14 +247,19 @@ function Labels({
   onRead,
   summary,
   failed,
+  chosenUses,
+  onUse,
   ...picker
-}: Omit<Parameters<typeof LabelPicker>[0], 'summary'> & {
+}: Omit<Parameters<typeof LabelPicker>[0], 'summary' | 'chosenAs'> & {
+  chosenUses: Record<string, CategoryUse>
+  onUse: (category: string, use: CategoryUse) => void
   path: string
   reading: boolean
   onRead: () => void
   summary: LabelSummary | undefined
   failed: boolean
 }) {
+  const uses = { ...summary?.uses, ...chosenUses }
   return (
     <>
       {!reading && (
@@ -257,7 +268,8 @@ function Labels({
         </button>
       )}
       {reading && !summary && !failed && <p>Reading label files…</p>}
-      {summary && <LabelPicker summary={summary} {...picker} />}
+      {summary && Object.keys(uses).length > 0 && <Categories uses={uses} onChange={onUse} />}
+      {summary && <LabelPicker summary={boxable(summary, uses)} chosenAs={nameOf} {...picker} />}
     </>
   )
 }

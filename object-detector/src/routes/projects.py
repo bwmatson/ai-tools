@@ -8,6 +8,7 @@ from shared.db import retry_db_call
 
 from src import annotation_files, folders
 from src.models import (
+    Categories,
     Classes,
     DatasetFormat,
     Hints,
@@ -46,7 +47,12 @@ async def create(state: State, new: NewProject):
             saved_files.start_saving, state, Saving(), new.save_to, new.folder, list(photos)
         )
         return await db.projects.create(
-            new.name, new.folder, new.classes, photos, saving.naming(new.classes)
+            new.name,
+            new.folder,
+            new.classes,
+            photos,
+            saving.naming(new.classes),
+            new.categories,
         )
 
 
@@ -109,6 +115,18 @@ async def classes(state: State, project_id: int, new: Classes) -> Project:
         await db.projects.set_classes(project_id, new.classes)
         now = await lookups.project(db, project_id)
         await db.projects.set_saving(project_id, now.saving.naming(new.classes))
+        return await lookups.project(db, project_id)
+
+
+@router.put("/api/projects/{project_id}/categories")
+async def categories(state: State, project_id: int, new: Categories) -> Project:
+    """What each category of label does. Changes no label and no box."""
+    async with state.database.transaction() as db:
+        await lookups.project(db, project_id)
+        await db.projects.set_categories(project_id, new.categories)
+        now = await lookups.project(db, project_id)
+        if now.mode.kind == ModeKind.MISSING:
+            await labelled.enter(db, project_id, now.mode, [])
         return await lookups.project(db, project_id)
 
 

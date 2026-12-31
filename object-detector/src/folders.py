@@ -9,7 +9,9 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict
 
+from src import labels as naming
 from src import sidecars
+from src.models import CategoryUse
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif"}
 EXIF_ORIENTATION = 0x0112
@@ -150,18 +152,39 @@ def _read(root: Root, path: Path, is_link: bool) -> set[str] | None:
         return None
 
 
-def scan_labels(root: Root, relative: str) -> LabelScan:
+# The source of the labels folders are named for.
+FROM_FOLDER = "folder"
+
+
+def _named_for(below: Path) -> set[str]:
+    """The labels of the folders a photo is in, those below the chosen one."""
+    return {label for part in below.parts if (label := naming.of_folder(part))}
+
+
+# image, source, label file, is a link
+_LabelFile = tuple[str, str, Path, bool]
+
+
+def _gather(root: Root, relative: str) -> tuple[dict[str, dict[str, set[str]]], list[_LabelFile]]:
+    """Every photo with what its folders say, and the label files left to read."""
     base = root.path.resolve()
+    chosen = resolve(root, relative)
     images: dict[str, dict[str, set[str]]] = {}
-    wanted: list[tuple[str, str, Path, bool]] = []  # image, source, label file, is a link
+    wanted: list[_LabelFile] = []
     for directory, files, links in _walk(root, relative):
         names = [f for f in files if is_image(f)]
         matched = sidecars.match(names, files)
+        named = _named_for(directory.relative_to(chosen))
         for name in names:
             image = (directory / name).relative_to(base).as_posix()
-            images[image] = {}
+            images[image] = {FROM_FOLDER: set(named)} if named else {}
             for label_file, source in matched.get(name, []):
                 wanted.append((image, source, directory / label_file, label_file in links))
+    return images, wanted
+
+
+def scan_labels(root: Root, relative: str) -> LabelScan:
+    images, wanted = _gather(root, relative)
     unreadable = 0
     # Each read waits on the drive, so many at once are far faster than one by one.
     with ThreadPoolExecutor(READERS) as pool:
@@ -233,9 +256,17 @@ def _labels_from(by_source: dict[str, set[str]], sources: list[str]) -> set[str]
     return set().union(*(v for k, v in by_source.items() if not sources or k in sources))
 
 
-def select(scan: LabelScan, labels: list[str], sources: list[str]) -> list[str]:
-    wanted = set(labels)
-    return [p for p, by in scan.images.items() if wanted & _labels_from(by, sources)]
+def select(scan: LabelScan, wanted: list[str], sources: list[str]) -> list[str]:
+    """Photos with any of these labels. One with no category means that name in any,
+    but not in those that are context: it was chosen before categories were kept."""
+    exact = set(wanted)
+    bare = {label for label in exact if not naming.split(label)[0]}
+
+    def has(label: str) -> bool:
+        category, name = naming.split(label)
+        return label in exact or (name in bare and naming.use_of(category, {}) == CategoryUse.BOX)
+
+    return [p for p, by in scan.images.items() if any(map(has, _labels_from(by, sources)))]
 
 
 class LabelSummary(BaseModel):
@@ -244,21 +275,37 @@ class LabelSummary(BaseModel):
     unreadable: int
     sources: list[str]
     labels: list[tuple[str, int]]
+    # What the project does with each category among them.
+    uses: dict[str, CategoryUse] = {}
 
 
-def summarise(scan: LabelScan, sources: list[str], limit: int = 500) -> LabelSummary:
+def summarise(
+    scan: LabelScan,
+    sources: list[str],
+    chosen: dict[str, CategoryUse] | None = None,
+    limit: int = 500,
+) -> LabelSummary:
+    """The labels and how many photos have each, at most `limit` of one category."""
     counts: Counter[str] = Counter()
     with_labels = 0
     for by_source in scan.images.values():
         found = _labels_from(by_source, sources)
         with_labels += bool(found)
         counts.update(found)
+    taken: Counter[str] = Counter()
+    listed = []
+    for label, number in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
+        category = naming.split(label)[0]
+        taken[category] += 1
+        if taken[category] <= limit:
+            listed.append((label, number))
     return LabelSummary(
         images=len(scan.images),
         with_labels=with_labels,
         unreadable=scan.unreadable,
         sources=sorted({s for by in scan.images.values() for s in by}),
-        labels=sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:limit],
+        labels=listed,
+        uses={c: naming.use_of(c, chosen or {}) for c in sorted(taken) if c},
     )
 
 

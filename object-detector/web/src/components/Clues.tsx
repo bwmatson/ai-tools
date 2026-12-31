@@ -1,6 +1,7 @@
 import type { Clue } from '../api.ts'
 import type { Box } from '../boxes.ts'
 import { ADDED_HERE, stateOf } from '../clues.ts'
+import { nameOf } from '../labels.ts'
 import { muted } from '../styles.ts'
 
 const small = 'rounded border border-stone-300 px-1 text-sm hover:bg-stone-200 dark:border-stone-600 dark:hover:bg-stone-700'
@@ -9,6 +10,7 @@ const SAYS = { boxed: '✓ boxed', suggested: 'suggested', absent: 'not there', 
 // What the photo's own labels say is on it, and what has been made of each.
 export function Clues({
   clues,
+  context,
   boxes,
   absent,
   classes,
@@ -22,6 +24,8 @@ export function Clues({
   onAlias,
 }: {
   clues: Clue[]
+  // Labels that say something of the whole photo: nothing to do about them.
+  context: string[]
   boxes: Box[]
   absent: string[]
   classes: string[]
@@ -124,7 +128,7 @@ export function Clues({
             {others.map(({ labels: [label] }) => (
               <li key={label} className="flex items-center gap-1">
                 <span className="min-w-0 grow truncate" title={label}>
-                  {label}
+                  {nameOf(label!)}
                 </span>
                 <select
                   aria-label={`What ${label} is`}
@@ -133,8 +137,8 @@ export function Clues({
                   onChange={(e) => {
                     const chosen = e.target.value
                     e.target.blur()
-                    if (chosen === 'add') onClass(label!)
-                    else onAlias(label!, chosen.slice(1))
+                    if (chosen === 'add') onClass(nameOf(label!))
+                    else onAlias(nameOf(label!), chosen.slice(1))
                   }}
                 >
                   <option value="">use as…</option>
@@ -149,6 +153,11 @@ export function Clues({
             ))}
           </ul>
         </details>
+      )}
+      {context.length > 0 && (
+        <p className={`text-sm ${muted}`}>
+          <span className="font-medium">Context:</span> {context.join(', ')}
+        </p>
       )}
     </section>
   )

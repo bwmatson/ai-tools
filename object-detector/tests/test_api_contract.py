@@ -57,6 +57,12 @@ ROUTES = {
     ("GET", "/api/projects/{project_id}"): ("read", 200, "Project", ["project_id"]),
     ("DELETE", "/api/projects/{project_id}"): ("delete", 204, None, ["project_id"]),
     ("PUT", "/api/projects/{project_id}/classes"): ("classes", 200, "Project", ["project_id"]),
+    ("PUT", "/api/projects/{project_id}/categories"): (
+        "categories",
+        200,
+        "Project",
+        ["project_id"],
+    ),
     ("PUT", "/api/projects/{project_id}/hints"): ("hints", 200, "Project", ["project_id"]),
     ("GET", "/api/projects/{project_id}/images/{position}"): (
         "read_image",
@@ -266,8 +272,8 @@ def test_folder_images_and_thumbnails(client: TestClient, root: Path) -> None:
     assert images(path="pets", label="dog") == ["pets/b.png"]
     assert client.get("/api/folders/images", params={"path": ""}).status_code == 422
     assert client.get("/api/folders/classes", params={"path": "pets"}).json() == [
-        ["cat", 1],
         ["dog", 1],
+        ["general:cat", 1],
         ["indoor", 1],
     ]
     small = client.get("/api/thumbnail", params={"path": "pets/a.jpg"})

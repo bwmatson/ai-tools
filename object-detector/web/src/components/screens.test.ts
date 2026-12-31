@@ -421,7 +421,7 @@ describe('Home', () => {
     expect(boxes()).toEqual([true, true, true, false])
 
     await page.click('Start labelling')
-    expect(calls()).toEqual([['create', { name: 'c', folder: 'c', classes: ['cat', 'dog'], save_to: { db: false, coco: true, yolo: true } }]])
+    expect(calls()).toEqual([['create', { name: 'c', folder: 'c', classes: ['cat', 'dog'], save_to: { db: false, coco: true, yolo: true }, categories: {} }]])
     expect(location.hash).toBe('#/project/9/0')
 
     await page.type(input(1), 'My pets')
@@ -478,6 +478,21 @@ describe('ProjectModel', () => {
     job(3, { kind: 'prioritise', status: 'running' }),
   ]
 
+  it('says what each category of label does, and changes it', async () => {
+    h.answers = {
+      project: project({ categories: { junk: 'ignore' } }),
+      projectLabels: { uses: { junk: 'ignore', meta: 'context' } },
+      setCategories: project({ categories: { junk: 'ignore', meta: 'box' } }),
+    }
+    page = await mount(createElement(ProjectModel, { projectId: 1 }))
+    const meta = () => page.all<HTMLSelectElement>('select').find((el) => el.parentElement!.textContent!.startsWith('meta'))!
+    expect(meta().value).toBe('context')
+    calls()
+    await page.type(meta(), 'box')
+    expect(calls()).toEqual([['setCategories', 1, { junk: 'ignore', meta: 'box' }]])
+    expect(meta().value).toBe('box')
+  })
+
   it('loads with nothing yet, and reports failure', async () => {
     h.fail = { project: new Error('no project') }
     h.worker = false
@@ -500,7 +515,7 @@ describe('ProjectModel', () => {
       folderOrder: project(),
     }
     page = await mount(createElement(ProjectModel, { projectId: 1 }))
-    expect(calls()).toEqual([['project', 1]])
+    expect(calls()).toEqual([['project', 1], ['projectLabels', 1, []]])
     expect(headings()).toContain('Where boxes are saved')
     expect(text()).toContain('2 of 5 labelled')
     expect(page.all('[role=alert]')).toHaveLength(0)

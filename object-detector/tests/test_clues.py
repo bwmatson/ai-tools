@@ -70,7 +70,7 @@ def say(client: TestClient, url: str, position: int, **what: list[str]) -> dict:
 
 
 def test_a_label_is_settled_by_a_box_or_a_person(client: TestClient, url: str) -> None:
-    assert clues(client, url, 0) == [("cat", ["cat"]), (None, ["indoor"])]
+    assert clues(client, url, 0) == [("cat", ["general:cat"]), (None, ["indoor"])]
     assert missing(client, url) == 2
     suggested = [{**BOX, "suggested": True}]
     client.put(f"{url}/images/0", json={"boxes": suggested, "done": False})
@@ -106,7 +106,7 @@ def test_a_label_a_person_adds_stays_after_refreshing(client: TestClient, url: s
 
     say(client, url, 2)
     assert clues(client, url, 2) == []
-    assert client.get(f"{url}/images/0").json()["labels"]["cat"] == ["", "added here"]
+    assert client.get(f"{url}/images/0").json()["labels"]["cat"] == ["added here"]
     refused = client.put(f"{url}/images/2/clues", json={"absent": [], "added": ["cow"]})
     assert refused.status_code == 422
 

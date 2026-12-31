@@ -53,8 +53,9 @@ async def labels_of_project(
     state: State, project_id: int, source: Annotated[list[str] | None, Query()] = None
 ) -> folders.LabelSummary:
     async with state.database.transaction() as db:
-        await lookups.project(db, project_id)
-        return folders.summarise(await labelled.project_labels(db, project_id), source or [])
+        uses = (await lookups.project(db, project_id)).categories
+        found = await labelled.project_labels(db, project_id)
+        return folders.summarise(found, source or [], uses)
 
 
 @router.get("/api/projects/{project_id}/next-unsure")
