@@ -81,11 +81,23 @@ Open up RF-DETR's augmentation, early stopping and resolution to people and tuni
 
 ## Look harder for what the labels name, by default
 
-`OBJECT_DETECTOR_CLUE_SHARE` is 1 (off) until measured. Run the benchmark on a project
-whose boxes a person drew.
+`OBJECT_DETECTOR_CLUE_SHARE` stays at 1 (off): measured on 31 December 2026 on an
+aquarium project of 160 photos, it did not help.
 
-- **Worth doing when:** it says it helps with spoiled labels on the half it didn't
-  choose on. Make its share the default, and note the numbers here.
+| Finder | Share chosen | F1 without | F1 with right labels | F1 with spoiled labels |
+|---|---|---|---|---|
+| SAM 3 | 1.0 (off) | 0.649 | 0.649 | 0.649 |
+| OWLv2 | 0.8 | 0.582 | 0.585 | 0.584 |
+
+A second check with SAM 3 on all 160 photos, with no half held back: of 229 labelled
+classes, 51 got no suggestion of their class. Lower shares found few of those and added
+more wrong boxes than right ones (at 0.5: 6 right, 18 wrong, 27 still nothing). A wrong
+label added to each photo brought a false box on 4 of them at 0.7 and 10 at 0.5.
+
+- **Why it waits:** there is no share at which it pays off.
+- **Worth doing when:** the finder changes, or a project's labels name things it misses
+  far more often. **Measure** there, and make the share the default only if it helps
+  with spoiled labels on the half it didn't choose on.
 
 ## Boxes from COCO or YOLO files that are already there
 

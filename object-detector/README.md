@@ -252,9 +252,10 @@ A search can also look harder for what the labels name: with
 `OBJECT_DETECTOR_CLUE_SHARE` in `.env` under 1, a labelled class nothing was found for
 gets its best match from that share of the usual confidence up, marked *from label*
 (0.7 with a threshold of 0.5: from 0.35). Every class is still looked for as usual,
-since labels can lack some. It is off (1) because it hasn't been measured yet;
-**Measure** says whether it helps, and with what share, also when 30% of the labels
-are left out and 20% are wrong.
+since labels can lack some. It is off (1) because it did not help when measured
+([the numbers](docs/follow-on.md#look-harder-for-what-the-labels-name-by-default));
+**Measure** says whether it helps on your project, and with what share, also when 30%
+of the labels are left out and 20% are wrong.
 
 ## Where boxes are saved
 
