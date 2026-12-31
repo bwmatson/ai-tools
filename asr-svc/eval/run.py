@@ -20,6 +20,7 @@ from .metrics.buckets import Bucket
 from .metrics.compare import ClipPair, compare_routes
 from .metrics.der import (
     COLLAR,
+    DerCell,
     DerClip,
     DerReport,
     Turn,
@@ -269,38 +270,50 @@ def _measures(key: str, measured: Sequence[_Measured], edges: Sequence[float]) -
     )
 
 
+def _wer_cell(report: WerReport | None) -> str:
+    return _pct(report.overall.wer) if report and report.overall else ""
+
+
+def _der_cell(cell: DerCell | None) -> str:
+    return _pct(cell.der) if cell else ""
+
+
+def _der_conditions(
+    key: str, streaming: DerReport | None, file_route: DerReport | None
+) -> list[ConditionResult]:
+    """DER over every clip, then by each speaker count either route has."""
+    cells = [
+        (
+            "all",
+            streaming.overall if streaming else None,
+            file_route.overall if file_route else None,
+        ),
+        *(
+            (
+                bucket.name,
+                streaming.by_speaker_count.get(bucket.name) if streaming else None,
+                file_route.by_speaker_count.get(bucket.name) if file_route else None,
+            )
+            for bucket in SPEAKER_BUCKETS
+        ),
+    ]
+    return [
+        ConditionResult(id=f"{key}/der/{name}", streaming=_der_cell(s), file_route=_der_cell(f))
+        for name, s, f in cells
+        if s or f
+    ]
+
+
 def _conditions(key: str, measures: SetMeasures) -> list[ConditionResult]:
     out = []
     wer_s, wer_f = measures.wer_streaming, measures.wer_file
     if wer_s or wer_f:
         out.append(
             ConditionResult(
-                id=f"{key}/wer/all",
-                streaming=_pct(wer_s.overall.wer) if wer_s and wer_s.overall else "",
-                file_route=_pct(wer_f.overall.wer) if wer_f and wer_f.overall else "",
+                id=f"{key}/wer/all", streaming=_wer_cell(wer_s), file_route=_wer_cell(wer_f)
             )
         )
-    der_s, der_f = measures.der_streaming, measures.der_file
-    if der_s or der_f:
-        out.append(
-            ConditionResult(
-                id=f"{key}/der/all",
-                streaming=_pct(der_s.overall.der) if der_s else "",
-                file_route=_pct(der_f.overall.der) if der_f else "",
-            )
-        )
-        for bucket in SPEAKER_BUCKETS:
-            cell_s = der_s.by_speaker_count.get(bucket.name) if der_s else None
-            cell_f = der_f.by_speaker_count.get(bucket.name) if der_f else None
-            if cell_s or cell_f:
-                out.append(
-                    ConditionResult(
-                        id=f"{key}/der/{bucket.name}",
-                        streaming=_pct(cell_s.der) if cell_s else "",
-                        file_route=_pct(cell_f.der) if cell_f else "",
-                    )
-                )
-    return out
+    return out + _der_conditions(key, measures.der_streaming, measures.der_file)
 
 
 def _failures(key: str, m: _Measured) -> list[FailedClip]:

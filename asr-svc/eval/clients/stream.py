@@ -66,6 +66,94 @@ Clock = Callable[[], float]
 Sleep = Callable[[float], Awaitable[None]]
 
 
+class _Exchange:
+    """One stream's two sides, and what has happened on it so far."""
+
+    def __init__(self, clock: Clock, pcm: bytes, pace: float) -> None:
+        self.clock, self.pcm, self.pace = clock, pcm, pace
+        self.clip_s = len(pcm) / _BYTES_PER_SECOND
+        self.events: list[TimedEvent] = []
+        self.frame_times: list[float] = []
+        self.end_sent: list[float] = []
+        self.errors: list[str] = []
+
+    async def read(self, ws: ClientConnection) -> None:
+        try:
+            async for raw in ws:
+                if isinstance(raw, str):
+                    self._record(raw)
+        except ConnectionClosed:
+            return  # the close code is read from the connection
+
+    def _record(self, raw: str) -> None:
+        event = _server_event.validate_json(raw)
+        audio_s = min(len(self.frame_times) * FRAME_S, self.clip_s)
+        self.events.append(TimedEvent(event=event, arrival_s=self.clock(), audio_s=audio_s))
+        if isinstance(event, ErrorEvent):
+            self.errors.append(event.message)
+
+    async def send(self, ws: ClientConnection, latency_ms: int, sleep: Sleep) -> None:
+        try:
+            start = StartMessage(sample_rate=SAMPLE_RATE, latency_ms=latency_ms)
+            await ws.send(start.model_dump_json())
+            await self._send_frames(ws, sleep)
+            await ws.send(EndMessage().model_dump_json())
+            self.end_sent.append(self.clock())
+        except ConnectionClosed:
+            return
+
+    async def _send_frames(self, ws: ClientConnection, sleep: Sleep) -> None:
+        began = self.clock()
+        for i in range(0, len(self.pcm), FRAME_BYTES):
+            delay = began + (i // FRAME_BYTES) * FRAME_S / self.pace - self.clock()
+            if delay > 0:
+                await sleep(delay)
+            await ws.send(self.pcm[i : i + FRAME_BYTES])
+            self.frame_times.append(self.clock())
+
+    def result(self, failure: Failure | None) -> StreamResult:
+        return StreamResult(
+            events=self.events,
+            frame_times_s=self.frame_times,
+            end_sent_s=self.end_sent[0] if self.end_sent else None,
+            pace=self.pace,
+            failure=failure,
+        )
+
+
+async def _cancel(task: asyncio.Task) -> None:
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+
+async def _converse(
+    exchange: _Exchange, ws: ClientConnection, latency_ms: int, sleep: Sleep, budget_s: float
+) -> bool:
+    """Send and read until the server closes; False if that takes over `budget_s`."""
+    reader = asyncio.create_task(exchange.read(ws))
+    sender = asyncio.create_task(exchange.send(ws, latency_ms, sleep))
+    try:
+        async with asyncio.timeout(budget_s):
+            await asyncio.wait({reader, sender}, return_when=asyncio.FIRST_COMPLETED)
+            if reader.done():
+                await _cancel(sender)
+            await reader
+    except TimeoutError:
+        for task in (reader, sender):
+            await _cancel(task)
+        return False
+    return True
+
+
+def _close_failure(code: int, errors: list[str]) -> Failure | None:
+    """What went wrong with a stream that was closed with `code`, if anything."""
+    if code == CloseCode.normal and not errors:
+        return None
+    detail = "; ".join(errors) or f"closed with code {code}"
+    return Failure(code=code if code != CloseCode.normal else None, message=detail)
+
+
 async def stream_clip(
     url: str,
     api_key: str,
@@ -83,77 +171,18 @@ async def stream_clip(
     than 1000, or a stream still open `tail_timeout_s` after the clip should have
     ended, comes back as `failure`, with the events read so far, never as an exception.
     """
-    clock = clock or time.monotonic
-    events: list[TimedEvent] = []
-    frame_times: list[float] = []
-    end_sent: list[float] = []
-    errors: list[str] = []
-    clip_s = len(pcm) / _BYTES_PER_SECOND
+    exchange = _Exchange(clock or time.monotonic, pcm, pace)
     ws_url = "ws" + url.rstrip("/")[4:] + "/v1/stream"
-
-    async def read(ws: ClientConnection) -> None:
-        try:
-            async for raw in ws:
-                if not isinstance(raw, str):
-                    continue
-                event = _server_event.validate_json(raw)
-                audio_s = min(len(frame_times) * FRAME_S, clip_s)
-                events.append(TimedEvent(event=event, arrival_s=clock(), audio_s=audio_s))
-                if isinstance(event, ErrorEvent):
-                    errors.append(event.message)
-        except ConnectionClosed:
-            return  # the close code is read from the connection
-
-    async def send(ws: ClientConnection) -> None:
-        try:
-            start = StartMessage(sample_rate=SAMPLE_RATE, latency_ms=latency_ms)
-            await ws.send(start.model_dump_json())
-            began = clock()
-            for i in range(0, len(pcm), FRAME_BYTES):
-                delay = began + (i // FRAME_BYTES) * FRAME_S / pace - clock()
-                if delay > 0:
-                    await sleep(delay)
-                await ws.send(pcm[i : i + FRAME_BYTES])
-                frame_times.append(clock())
-            await ws.send(EndMessage().model_dump_json())
-            end_sent.append(clock())
-        except ConnectionClosed:
-            return
-
-    def result(failure: Failure | None) -> StreamResult:
-        return StreamResult(
-            events=events,
-            frame_times_s=frame_times,
-            end_sent_s=end_sent[0] if end_sent else None,
-            pace=pace,
-            failure=failure,
-        )
-
-    budget_s = clip_s / pace + tail_timeout_s
+    budget_s = exchange.clip_s / pace + tail_timeout_s
     try:
         async with connect(ws_url, additional_headers={"X-Api-Key": api_key}, max_size=None) as ws:
-            reader = asyncio.create_task(read(ws))
-            sender = asyncio.create_task(send(ws))
-            try:
-                async with asyncio.timeout(budget_s):
-                    await asyncio.wait({reader, sender}, return_when=asyncio.FIRST_COMPLETED)
-                    if reader.done():
-                        sender.cancel()
-                        with contextlib.suppress(asyncio.CancelledError):
-                            await sender
-                    await reader
-            except TimeoutError:
-                for task in (reader, sender):
-                    task.cancel()
-                    with contextlib.suppress(asyncio.CancelledError):
-                        await task
-                return result(Failure(code=None, message=f"timed out after {budget_s:g} s"))
+            if not await _converse(exchange, ws, latency_ms, sleep, budget_s):
+                message = f"timed out after {budget_s:g} s"
+                return exchange.result(Failure(code=None, message=message))
             code = ws.close_code if ws.close_code is not None else 1006
     except InvalidStatus as error:
-        return result(Failure(code=error.response.status_code, message=str(error)))
+        return exchange.result(Failure(code=error.response.status_code, message=str(error)))
     except (InvalidHandshake, OSError, ValueError) as error:
-        return result(Failure(code=None, message=f"{type(error).__name__}: {error}"))
-    if code == CloseCode.normal and not errors:
-        return result(None)
-    detail = "; ".join(errors) or f"closed with code {code}"
-    return result(Failure(code=code if code != CloseCode.normal else None, message=detail))
+        message = f"{type(error).__name__}: {error}"
+        return exchange.result(Failure(code=None, message=message))
+    return exchange.result(_close_failure(code, exchange.errors))
