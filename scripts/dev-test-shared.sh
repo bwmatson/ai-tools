@@ -1,0 +1,20 @@
+#!/bin/bash
+# The Python tests `poe test` runs, against a local shared-packages checkout
+# (SHARED_PACKAGES_DIR, default ../shared-packages) instead of the pinned
+# commit. Each runs isolated as there, so .venv is neither used nor changed.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+SHARED_PACKAGES_DIR="${SHARED_PACKAGES_DIR:-../shared-packages}"
+if [ ! -d "$SHARED_PACKAGES_DIR/shared" ]; then
+  echo "No checkout at $SHARED_PACKAGES_DIR — set SHARED_PACKAGES_DIR if it's elsewhere." >&2
+  exit 1
+fi
+local_shared=(--with-editable "$SHARED_PACKAGES_DIR/shared")
+
+uv run --package ai-tools-shared --isolated pytest shared
+uv run --package asr-svc --isolated "${local_shared[@]}" pytest asr-svc
+uv run --package object-detector --isolated "${local_shared[@]}" pytest object-detector
+uv run --no-project --isolated --with pytest --with pyyaml \
+  --with-editable "$SHARED_PACKAGES_DIR/shared-testing" pytest tests
