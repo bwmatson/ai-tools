@@ -79,13 +79,15 @@ def test_suggesting_with_a_champion_also_scores_labelled_photos(monkeypatch, tmp
         images=lambda _: images,
         suggest=lambda _, position, boxes, by: sent.update({"suggested": boxes}) or True,
         score=lambda _, position, boxes: sent.update({"scored": boxes}),
-        find=lambda _, position, findings: sent.update({"found": findings}),
+        find=lambda _, position, findings, by: sent.update({"found": findings}),
     )
     context = SimpleNamespace(
         api=api,
         root=None,
         gpu=SimpleNamespace(acquire=lambda _: None),
-        settings=SimpleNamespace(tracking_uri="", data_dir=tmp_path, infer_free_mib=0),
+        settings=SimpleNamespace(
+            tracking_uri="", data_dir=tmp_path, infer_free_mib=0, clue_share=1
+        ),
         say=lambda *_: None,
     )
 

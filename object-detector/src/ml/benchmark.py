@@ -21,6 +21,7 @@ from src import coco, folders
 from src.ml import vision
 from src.ml.api import Api
 from src.ml.by_name import MOST_BOXES
+from src.ml.clue_benchmark import compare as compare_clues
 from src.ml.dataset import look
 from src.ml.gpu import Gpu
 from src.ml.merge import RULE, Candidate, Rule, best
@@ -227,13 +228,27 @@ def _finder(finder: Finder, classes: list[str], photos: list[Photo], say) -> lis
             f"   {row.by_class.map50:.3f}   (single: {row.single:.2f})"
         )
     top = max(rows, key=lambda r: r.by_class_f1)
+    learn, test = (truth_of(classes, half) for half in halves(photos))
+    clues = compare_clues(learn, test, found, dict.fromkeys(classes, model.THRESHOLD))
+    say(
+        f"looking harder for labelled classes, from {clues.share} of the threshold: "
+        f"{'helps' if clues.helps else 'does not help'}\n"
+        f"{'':>20} precision  recall     F1"
+    )
+    for name, r in (
+        ("without labels", clues.without),
+        ("right labels", clues.clean),
+        ("spoiled labels", clues.spoiled),
+    ):
+        say(f"{name:>20} {r.precision:9.3f} {r.recall:7.3f} {r.f1:6.3f}")
     say(f"with '{top.rule}', by class:")
     for name, own in top.by_class.classes.items():
         say(
             f"{name:>14} boxes {own.boxes:4} threshold {own.threshold:.2f} precision "
             f"{own.precision:.2f} recall {own.recall:.2f} F1 {own.f1:.2f} AP50 {own.map50 or 0:.2f}"
         )
-    return [{**row.model_dump(mode="json"), **cost} for row in rows]
+    more = {**cost, "clues": clues.model_dump(mode="json")}
+    return [{**row.model_dump(mode="json"), **more} for row in rows]
 
 
 def _embedder(embedder: Embedder, photos: list[Photo], say) -> dict:

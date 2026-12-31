@@ -89,7 +89,11 @@ def _remembered(box: Box, before: list[Box]) -> Box:
     # Accepting a suggestion is a person looking at it.
     accepted = bool(old and old.suggested and not box.suggested)
     return box.model_copy(
-        update={"score": old and old.score, "reviewed": accepted or bool(old and old.reviewed)}
+        update={
+            "score": old and old.score,
+            "reviewed": accepted or bool(old and old.reviewed),
+            "from_label": bool(old and old.from_label),
+        }
     )
 
 
@@ -759,8 +763,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
 
     @app.put("/api/projects/{project_id}/images/{position}/findings")
     async def set_findings(project_id: int, position: int, new: Findings) -> ImageRecord:
-        """What the champion is sure of that a labelled photo doesn't have. Those a
-        person dismissed before stay dismissed."""
+        """What a model says a labelled photo doesn't have. Those a person dismissed
+        before stay dismissed."""
         async with database.transaction() as db:
             names = set((await project(db, project_id)).classes)
             record = await measured(db, project_id, position)
@@ -771,6 +775,8 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
                 if record.usable and f.class_name in names and not f.settled(record.boxes)
             ]
             await db.images.set_findings(record.id, found)
+            if new.by:
+                await db.images.set_suggested_by(record.id, new.by)
             return await image(db, project_id, position)
 
     @app.post("/api/projects/{project_id}/images/{position}/findings/{finding_id}/dismissed")

@@ -213,6 +213,7 @@ UV_PROJECT_ENVIRONMENT=$PWD/.venv-od-ml uv run --frozen --package object-detecto
   --finder owlv2 --finder sam3 --embedder dinov2 --embedder dinov3
 ```
 
+It also tells whether looking harder for labelled classes helps (*Label files*).
 Finders get their thresholds from half the photos and are scored on the other half.
 Photos with a box that came from a suggestion are left out, since they favour the
 model that made it.
@@ -242,8 +243,18 @@ They are **clues**: a label can be wrong, and what is there can lack one. The la
 lists them beside the photo (**Labels say**). A label means a class with the same name,
 whatever its case, spaces, `-` and `_`; for others choose a new class or **same as** one,
 for all photos at once. Each stays listed until it has a box or you say it is
-**Not there**. **There is also…** adds one yourself. Confirming with a label left over
-asks once, and leaves the photo under **Missing a label**.
+**Not there**, and then no longer suggested. **There is also…** adds one yourself. Confirming with a label left over
+asks once, and leaves the photo under **Missing a label**. **Suggest boxes** looks for
+those on confirmed photos too: what it finds is listed as a disagreement, to add or
+dismiss, and changes nothing by itself.
+
+A search can also look harder for what the labels name: with
+`OBJECT_DETECTOR_CLUE_SHARE` in `.env` under 1, a labelled class nothing was found for
+gets its best match from that share of the usual confidence up, marked *from label*
+(0.7 with a threshold of 0.5: from 0.35). Every class is still looked for as usual,
+since labels can lack some. It is off (1) because it hasn't been measured yet;
+**Measure** says whether it helps, and with what share, also when 30% of the labels
+are left out and 20% are wrong.
 
 ## Where boxes are saved
 

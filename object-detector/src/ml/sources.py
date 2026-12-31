@@ -6,15 +6,42 @@ import json
 from abc import ABC, abstractmethod
 from pathlib import Path
 
+from src.clues import Looked
 from src.ml import vision
 from src.ml.by_name import boxes_of
 from src.ml.detector import Detector
-from src.ml.merge import Candidate
+from src.ml.merge import RULE, Candidate
 from src.ml.similar import open_upright
 from src.models import Box, ClassHint, Finder
 
 # For a champion registered without thresholds of its own.
 CHAMPION_THRESHOLD = 0.4
+
+
+def look_harder(
+    found: list[Candidate],
+    boxes: list[Box],
+    wanted: list[str],
+    thresholds: dict[str, float],
+    share: float,
+) -> list[Box]:
+    """For each class in `wanted` with no box, its surest candidate at least `share`
+    of its threshold sure, if nothing is boxed there. One only: a label says
+    something is there, not how much."""
+    more: list[Box] = []
+    for name in wanted:
+        if name not in thresholds or any(b.class_name == name for b in boxes):
+            continue
+        there = [candidate(b) for b in [*boxes, *more]]
+        for c in sorted(found, key=lambda c: -c.score):
+            if c.class_name != name or c.x2 - c.x1 < 4 or c.y2 - c.y1 < 4:
+                continue
+            if c.score < share * thresholds[name]:
+                break
+            if not any(RULE.same_thing(c, other) for other in there):
+                more.append(suggestion(c).model_copy(update={"from_label": True}))
+                break
+    return more
 
 
 class Source(ABC):
@@ -26,6 +53,8 @@ class Source(ABC):
     thresholds: dict[str, float]
     # Without one given for this run alone.
     usual: dict[str, float]
+    # How much less sure it may be of a class the photo's labels name.
+    share: float = 1
 
     def _settle(
         self,
@@ -47,6 +76,14 @@ class Source(ABC):
         said = json.dumps([self.words, self.thresholds], sort_keys=True)
         return f"{self.key} {hashlib.sha256(said.encode()).hexdigest()[:12]}"
 
+    def signature_for(self, looked: Looked) -> str:
+        """The signature, with what this photo's labels change."""
+        wanted = looked.wanted if self.share < 1 else []
+        if not wanted and not looked.absent:
+            return self.signature
+        said = json.dumps([wanted and self.share, wanted, looked.absent])
+        return f"{self.signature} {hashlib.sha256(said.encode()).hexdigest()[:8]}"
+
     @property
     def words(self) -> dict[str, str]:
         return {}
@@ -59,9 +96,21 @@ class Source(ABC):
     def boxes(self, found: list[Candidate]) -> list[Box]:
         """Suggestions from candidates, each thing once."""
 
-    def find(self, path: Path) -> list[Box]:
-        found = self.candidates(path, min(self.thresholds.values(), default=1))
-        return self.boxes([c for c in found if c.score >= self.thresholds.get(c.class_name, 2)])
+    def floor(self, wanted: list[str]) -> float:
+        """The least confidence of use, with these classes looked harder for."""
+        lower = [self.share * self.thresholds[name] for name in wanted if name in self.thresholds]
+        return min([*self.thresholds.values(), *lower], default=1)
+
+    def find(self, path: Path, looked: Looked = Looked()) -> list[Box]:  # noqa: B008 - frozen
+        found = [
+            c
+            for c in self.candidates(path, self.floor(looked.wanted))
+            if c.class_name not in looked.absent
+        ]
+        boxes = self.boxes([c for c in found if c.score >= self.thresholds.get(c.class_name, 2)])
+        if self.share == 1:
+            return boxes
+        return boxes + look_harder(found, boxes, looked.wanted, self.thresholds, self.share)
 
 
 class ByName(Source):

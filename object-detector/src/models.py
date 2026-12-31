@@ -31,6 +31,8 @@ class Box(Place):
     score: float | None = Field(default=None, ge=0, le=1)
     # A person has looked at it despite a low score.
     reviewed: bool = False
+    # Under the usual confidence, and suggested because the photo's labels name it.
+    from_label: bool = False
 
 
 class FindingKind(StrEnum):
@@ -63,6 +65,8 @@ class Priorities(BaseModel):
 
 class Findings(BaseModel):
     findings: list[Finding]
+    # What looked for them, so that it needn't again (as `Suggestions.by`).
+    by: str = ""
 
 
 def _clean_classes(classes: list[str]) -> list[str]:

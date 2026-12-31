@@ -42,7 +42,7 @@ def test_a_search_that_boxes_nothing_in_the_pilot_stops(monkeypatch, tmp_path) -
         root=None,
         gpu=SimpleNamespace(acquire=lambda _: None),
         settings=SimpleNamespace(
-            tracking_uri="", data_dir=tmp_path, infer_free_mib=0, finder=Finder.OWLV2
+            tracking_uri="", data_dir=tmp_path, infer_free_mib=0, clue_share=1, finder=Finder.OWLV2
         ),
         say=lambda *_: None,
     )

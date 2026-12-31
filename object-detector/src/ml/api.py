@@ -48,11 +48,11 @@ class Api:
             json={"boxes": [box.model_dump() for box in boxes]},
         )
 
-    def find(self, project_id: int, position: int, findings: list[Finding]) -> None:
+    def find(self, project_id: int, position: int, findings: list[Finding], by: str = "") -> None:
         self._send(
             "PUT",
             f"/api/projects/{project_id}/images/{position}/findings",
-            json={"findings": [finding.model_dump(mode="json") for finding in findings]},
+            json={"findings": [f.model_dump(mode="json") for f in findings], "by": by},
         )
 
     def prioritise(self, project_id: int, positions: list[int]) -> None:

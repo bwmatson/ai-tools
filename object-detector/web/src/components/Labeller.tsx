@@ -747,6 +747,14 @@ export function Labeller({ projectId, position }: { projectId: number; position:
                       {Math.round(score * 100)}%
                     </span>
                   )}
+                  {box.suggested && about?.from_label && (
+                    <span
+                      className="ml-1 text-xs text-amber-700 dark:text-amber-400"
+                      title="Less sure than usual: suggested because the photo's labels name it"
+                    >
+                      from label
+                    </span>
+                  )}
                 </button>
               )}
               {box.suggested && (
@@ -796,7 +804,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           })}
           {findings.length > 0 && (
             <li className="pt-2 text-sm text-stone-500 dark:text-stone-400">
-              The champion disagrees (dotted):
+              A model disagrees (dotted):
             </li>
           )}
           {findings.map((finding) => (

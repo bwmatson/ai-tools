@@ -78,3 +78,35 @@ Open up RF-DETR's augmentation, early stopping and resolution to people and tuni
   no settled model to improve on, and each new setting makes tuning's search larger.
 - **Worth doing when:** the per-class table shows training scores well above test
   scores (add augmentation), or small objects doing worst (raise the resolution).
+
+## Look harder for what the labels name, by default
+
+`OBJECT_DETECTOR_CLUE_SHARE` is 1 (off) until measured. Run the benchmark on a project
+whose boxes a person drew.
+
+- **Worth doing when:** it says it helps with spoiled labels on the half it didn't
+  choose on. Make its share the default, and note the numbers here.
+
+## Boxes from COCO or YOLO files that are already there
+
+A new project of a folder that has them would start with those boxes.
+
+- **Why it waits:** the app refuses such a folder's formats now, so nothing is lost, and
+  it can only read the layout it writes. Others' differ in names and class numbers.
+- **Worth doing when:** there is a dataset to bring in. `src/annotation_reader.py` reads
+  both formats already.
+
+## Several projects for one folder
+
+- **Why it waits:** two would write different boxes to the same files. Modes cover
+  working through part of a folder.
+- **Worth doing when:** one folder needs two sets of classes. Each project would then
+  need a folder of its own for its files.
+
+## Search one photo again while you wait
+
+After adding a label, look for it on that photo at once, without a run.
+
+- **Why it waits:** the models are loaded for a job and the GPU is lent for one, so a
+  single photo would take most of a minute.
+- **Worth doing when:** the finder can stay loaded, or runs fast enough on the CPU.
