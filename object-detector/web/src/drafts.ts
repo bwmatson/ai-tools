@@ -33,6 +33,8 @@ export function fileStatus(
 export interface Draft {
   // Why it can't be confirmed from the question, if it can't.
   whyNot: string | undefined
+  // Classes its labels name that have no box.
+  missing: string[]
   // False when it couldn't be saved.
   confirm: () => Promise<boolean>
 }

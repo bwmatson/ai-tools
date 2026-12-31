@@ -38,6 +38,11 @@ export function LeaveDraft({
       </h2>
       <p>Its boxes are kept as a draft. They are not trained on or exported until you confirm them.</p>
       {draft.whyNot && <p className="text-stone-500 dark:text-stone-400">{draft.whyNot} to confirm it.</p>}
+      {draft.missing.length > 0 && (
+        <p>
+          Its labels also say <strong>{draft.missing.join(', ')}</strong>, which has no box.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <button className={primary} autoFocus={!draft.whyNot} disabled={busy || !!draft.whyNot} onClick={confirm}>
           Confirm and continue

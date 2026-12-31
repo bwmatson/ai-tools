@@ -54,7 +54,8 @@ export function withChoices(
     classes.map((name) => {
       const before = hints[name]?.thresholds ?? {}
       const own = key && thresholds[name] !== undefined ? { [key]: thresholds[name] } : {}
-      return [name, { prompt: prompts[name] ?? '', thresholds: { ...before, ...own } }]
+      const aliases = hints[name]?.aliases ?? []
+      return [name, { prompt: prompts[name] ?? '', thresholds: { ...before, ...own }, aliases }]
     }),
   )
 }

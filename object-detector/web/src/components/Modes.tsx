@@ -20,6 +20,19 @@ export function Modes({
 }) {
   const [open, setOpen] = useState<ModeKind>()
   const { mode } = project
+  // Photos with a label that has no box, for the button. Looked up again when what
+  // is labelled changes.
+  const [missing, setMissing] = useState(0)
+  useEffect(() => {
+    let live = true
+    api.missing(project.id).then(
+      ({ photos }) => live && setMissing(photos),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [project])
   const choose = (kind: ModeKind) => {
     if (kind === 'label' || kind === 'similar') setOpen(open === kind ? undefined : kind)
     else {
@@ -44,6 +57,7 @@ export function Modes({
           >
             {name}
             {kind === 'review' && project.to_review > 0 && ` (${project.to_review})`}
+            {kind === 'missing' && missing > 0 && ` (${missing})`}
           </button>
         ))}
         {about && <span className="max-w-md truncate text-stone-500 dark:text-stone-400">{about}</span>}

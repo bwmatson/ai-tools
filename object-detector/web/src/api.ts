@@ -52,7 +52,7 @@ export interface Saved {
   classes: string[]
 }
 
-export type ModeKind = 'all' | 'label' | 'similar' | 'review'
+export type ModeKind = 'all' | 'label' | 'similar' | 'review' | 'missing'
 
 // Which of a project's photos to work through.
 export interface Mode {
@@ -76,6 +76,16 @@ export interface Around {
 export interface ClassHint {
   prompt: string
   thresholds: Record<string, number>
+  // Other names photos' labels have for it.
+  aliases: string[]
+}
+
+// What a photo's image-level labels say may be on it; `class_name` is null for a
+// label that is no class here.
+export interface Clue {
+  class_name: string | null
+  labels: string[]
+  sources: string[]
 }
 
 // Where the champion is sure of something the labels don't have.
@@ -106,6 +116,10 @@ export interface ImageRecord {
   write_error: string | null
   // Why its boxes couldn't be read from its file; there are none here then.
   read_error: string | null
+  labels: Record<string, string[]>
+  clues: Clue[]
+  // Classes a person said aren't there.
+  absent: string[]
   boxes: Box[]
   findings: Finding[]
 }
@@ -216,6 +230,9 @@ export const api = {
   imageUrl: (id: number, position: number) => `${project(id)}/images/${position}/file`,
   save: (id: number, position: number, boxes: Box[], done: boolean) =>
     request<ImageRecord>(`${project(id)}/images/${position}`, 'PUT', { boxes, done }),
+  setClues: (id: number, position: number, absent: string[], added: string[]) =>
+    request<ImageRecord>(`${project(id)}/images/${position}/clues`, 'PUT', { absent, added }),
+  missing: (id: number) => request<{ photos: number }>(`${project(id)}/missing`),
   folderOrder: (id: number) =>
     request<Project>(`${project(id)}/priorities`, 'PUT', { positions: [] }),
   nextUnlabelled: (id: number, after: number) =>

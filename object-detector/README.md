@@ -81,6 +81,7 @@ remembers the choice.
    | **By label** | those with any label you tick, from the files beside them and from the classes boxed on them (the source *drawn here*) |
    | **Find similar** | what a search found, best match first |
    | **To review** | those with a box or a finding in doubt when you switched |
+   | **Missing a label** | those with a label that had no box when you switched, confirmed or not |
 3. Drag to draw a box, as many as the photo needs; the class picked at the time
    names it. Click a box to move, resize or relabel it, then `Esc` or an empty
    spot to draw again. The wheel zooms, as do the buttons at the
@@ -231,11 +232,18 @@ photos.
 
 ## Label files
 
-Pick by label reads files beside each image: `<base>.txt|json`, or
+They say what may be on a photo as a whole, without boxes: `<base>.txt|json`, or
 `<base>.<source>.txt|json`. Text is comma or newline separated, each label with
 an optional `category:` prefix. JSON is a list of strings, or an object with the
-list under `labels` or `tags`. Other layouts are counted as unreadable. They only
-choose photos; they don't create boxes.
+list under `labels` or `tags`. Other layouts are counted as unreadable. The files are
+never changed.
+
+They are **clues**: a label can be wrong, and what is there can lack one. The labeller
+lists them beside the photo (**Labels say**). A label means a class with the same name,
+whatever its case, spaces, `-` and `_`; for others choose a new class or **same as** one,
+for all photos at once. Each stays listed until it has a box or you say it is
+**Not there**. **There is also…** adds one yourself. Confirming with a label left over
+asks once, and leaves the photo under **Missing a label**.
 
 ## Where boxes are saved
 
@@ -300,7 +308,8 @@ the main copy: changes made to the files are overwritten when they are next writ
 | `POST /api/projects/{id}/sync`; `POST .../images/{position}/again` | read the files' boxes into the database again; give up on boxes that can't be read |
 | `PUT /api/projects/{id}/save-to`; `GET /api/folders/place` | where boxes are kept; where a folder's files would go, and what is in the way |
 | `GET`, `PUT /api/files/behind` | what the worker is to write, and how it went |
-| `PUT /api/projects/{id}/hints` | how to look for each class: a description, and thresholds by model |
+| `PUT /api/projects/{id}/hints` | how to look for each class: a description, thresholds by model, and other names in labels |
+| `PUT /api/projects/{id}/images/{position}/clues`; `GET /api/projects/{id}/missing` | what a person says is or isn't on a photo; how many photos have a label without a box |
 | `GET /api/projects/{id}/next-unlabelled` | navigation |
 | `GET /api/projects/{id}/next-unsure` | next photo with a box or a finding to review |
 | `PUT /api/projects/{id}/priorities` | the order to label photos in, by position |

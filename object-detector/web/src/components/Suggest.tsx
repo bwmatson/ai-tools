@@ -63,7 +63,8 @@ export function Suggest({
         <summary className="cursor-pointer underline">Describe the classes</summary>
         <p className={`py-1 text-sm ${muted}`}>
           What each looks like, in a few words: “orange clownfish” rather than “fish type 2”. Left
-          empty, the name is used. A champion doesn't read them.
+          empty, the name is used. A champion doesn't read them. To say that a label in the
+          photos' files means one of these classes, use the labeller's list of labels.
         </p>
         <ul className="space-y-1">
           {project.classes.map((name) => (

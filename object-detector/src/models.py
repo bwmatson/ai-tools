@@ -179,6 +179,7 @@ class ModeKind(StrEnum):
     LABEL = "label"  # those carrying a label
     SIMILAR = "similar"  # what a search found, best first
     REVIEW = "review"  # those with a box or a finding in doubt
+    MISSING = "missing"  # those with a label that has no box
 
 
 class Mode(BaseModel):
@@ -227,11 +228,31 @@ class ClassHint(BaseModel):
     # The least confidence to suggest a box at, by whose confidence it is: a finder
     # or a version of the champion. Theirs don't compare.
     thresholds: dict[str, Annotated[float, Field(gt=0, lt=1)]] = {}
+    # Other names photos' labels have for it.
+    aliases: list[Annotated[str, Field(min_length=1, max_length=200)]] = []
 
     @field_validator("prompt")
     @classmethod
     def _tidy(cls, prompt: str) -> str:
         return " ".join(prompt.split())
+
+
+class Clue(BaseModel):
+    """What image-level labels say may be on a photo."""
+
+    # None when no class goes by that name.
+    class_name: str | None
+    labels: list[str]
+    sources: list[str]
+
+
+class Clues(BaseModel):
+    """What a person knows of a photo beside its boxes, by class name."""
+
+    # Not there, whatever the labels say.
+    absent: list[str]
+    # There somewhere, though no label says so.
+    added: list[str]
 
 
 class Hints(BaseModel):
@@ -322,6 +343,10 @@ class ImageRecord(BaseModel):
     findings: list[Finding] = []
     # What the files beside it say is on it: {label: the sources that give it}.
     labels: dict[str, list[str]] = {}
+    # What those say, by class. Only on a photo asked for by itself.
+    clues: list[Clue] = []
+    # Classes a person said aren't there.
+    absent: list[str] = []
     # Its place in the project's mode, unless that is every photo.
     mode_rank: int | None = None
 
