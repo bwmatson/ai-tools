@@ -2,6 +2,7 @@
 its reason, never a photo without objects."""
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
@@ -72,27 +73,31 @@ class Reader:
     ) -> dict[int, Found]:
         """These photos' confirmed boxes in one format, by the photos' ids."""
         one = self._from_coco if format == DatasetFormat.COCO else self._from_yolo
-        found = {}
-        for image in images:
-            try:
-                boxes = one(saving, image)
-            except ValidationError:
-                found[image.id] = Found(error="its file has a box that can't be read")
-            except Unreadable as error:
-                found[image.id] = Found(error=str(error))
-            except FileNotFoundError as error:
-                found[image.id] = Found(error=f"{Path(error.filename or '').name} is missing")
-            except (OSError, folders.OutsideRoot, ValueError, KeyError, TypeError) as error:
-                reason = f"{type(error).__name__}: {error}"
-                found[image.id] = Found(error=f"its file can't be read ({reason})")
-            else:
-                unknown = sorted({b.class_name for b in boxes} - set(classes))
-                if unknown:
-                    error = f"its file has a class this project doesn't: {', '.join(unknown)}"
-                    found[image.id] = Found(error=error, unknown=unknown)
-                else:
-                    found[image.id] = Found(boxes=boxes)
-        return found
+        return {image.id: self._found(one, saving, classes, image) for image in images}
+
+    def _found(
+        self,
+        one: Callable[[Saving, ImageRecord], list[Place]],
+        saving: Saving,
+        classes: list[str],
+        image: ImageRecord,
+    ) -> Found:
+        """One photo's boxes, or why they can't be had."""
+        try:
+            boxes = one(saving, image)
+        except ValidationError:
+            return Found(error="its file has a box that can't be read")
+        except Unreadable as error:
+            return Found(error=str(error))
+        except FileNotFoundError as error:
+            return Found(error=f"{Path(error.filename or '').name} is missing")
+        except (OSError, folders.OutsideRoot, ValueError, KeyError, TypeError) as error:
+            return Found(error=f"its file can't be read ({type(error).__name__}: {error})")
+        unknown = sorted({b.class_name for b in boxes} - set(classes))
+        if unknown:
+            error = f"its file has a class this project doesn't: {', '.join(unknown)}"
+            return Found(error=error, unknown=unknown)
+        return Found(boxes=boxes)
 
     def _document(self, path: Path) -> dict[str, dict]:
         stat = path.stat()

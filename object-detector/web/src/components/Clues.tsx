@@ -1,9 +1,9 @@
 import type { Clue } from '../api.ts'
 import type { Box } from '../boxes.ts'
 import { ADDED_HERE, stateOf } from '../clues.ts'
+import { muted } from '../styles.ts'
 
 const small = 'rounded border border-stone-300 px-1 text-sm hover:bg-stone-200 dark:border-stone-600 dark:hover:bg-stone-700'
-const muted = 'text-stone-500 dark:text-stone-400'
 const SAYS = { boxed: '✓ boxed', suggested: 'suggested', absent: 'not there', missing: 'no box yet', other: '' }
 
 // What the photo's own labels say is on it, and what has been made of each.

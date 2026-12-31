@@ -36,6 +36,12 @@ repos:
         args: [--fix]
       - id: ruff-format
 
+  # Cognitive complexity; the limit is [tool.complexipy] in pyproject.toml.
+  - repo: https://github.com/rohaquinlop/complexipy-pre-commit
+    rev: v9.0.0
+    hooks:
+      - id: complexipy
+
   # oxlint needs no environment beyond itself, so the mirror's own pinned binary
   # is the whole story here; its rules are .oxlintrc.json.
   - repo: https://github.com/oxc-project/mirrors-oxlint

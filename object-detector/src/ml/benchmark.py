@@ -18,6 +18,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict
 
 from src import coco, folders
+from src.folders import open_upright
 from src.ml import vision
 from src.ml.api import Api
 from src.ml.by_name import MOST_BOXES
@@ -28,7 +29,7 @@ from src.ml.merge import RULE, Candidate, Rule, best
 from src.ml.regions import embed_crops
 from src.ml.score import Prediction, Score, curves, score, together
 from src.ml.settings import MlSettings
-from src.ml.similar import BATCH, open_upright
+from src.ml.similar import BATCH
 from src.models import Embedder, Finder, ImageRecord
 
 # Below this a finder's boxes are noise, and very many.

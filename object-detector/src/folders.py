@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict
 
 from src import sidecars
@@ -90,6 +90,23 @@ def listing(root: Root, relative: str) -> Listing:
     return Listing(path=relative, folders=sorted(folders), images=images)
 
 
+def _entries(directory: Path) -> tuple[list[str], set[str], list[Path]]:
+    """A directory's file names, which of them are links, and its folders; hidden
+    ones are left out."""
+    files, links, subfolders = [], set(), []
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            if entry.name.startswith("."):
+                continue
+            if entry.is_dir(follow_symlinks=False):
+                subfolders.append(directory / entry.name)
+                continue
+            files.append(entry.name)
+            if entry.is_symlink():
+                links.add(entry.name)
+    return files, links, subfolders
+
+
 def _walk(root: Root, relative: str) -> Iterator[tuple[Path, list[str], set[str]]]:
     """Every directory under `relative`: its file names and which of them are links.
 
@@ -98,18 +115,8 @@ def _walk(root: Root, relative: str) -> Iterator[tuple[Path, list[str], set[str]
     pending = [resolve(root, relative)]
     while pending:
         directory = pending.pop()
-        files, links, subfolders = [], set(), []
         try:
-            with os.scandir(directory) as entries:
-                for entry in entries:
-                    if entry.name.startswith("."):
-                        continue
-                    if entry.is_dir(follow_symlinks=False):
-                        subfolders.append(directory / entry.name)
-                        continue
-                    files.append(entry.name)
-                    if entry.is_symlink():
-                        links.add(entry.name)
+            files, links, subfolders = _entries(directory)
         except OSError:
             continue
         pending.extend(sorted((s for s in subfolders if not root.blocks(s)), reverse=True))
@@ -261,6 +268,12 @@ def image_size(path: Path) -> tuple[int, int]:
         width, height = image.size
         rotated = image.getexif().get(EXIF_ORIENTATION, 1) >= 5
     return (height, width) if rotated else (width, height)
+
+
+def open_upright(path: Path) -> Image.Image:
+    """The picture as the labeller shows it (EXIF rotation applied), in RGB."""
+    with Image.open(path) as image:
+        return ImageOps.exif_transpose(image).convert("RGB")
 
 
 def images_in(root: Root, relative: str) -> list[str]:

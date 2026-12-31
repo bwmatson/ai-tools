@@ -9,7 +9,8 @@ from PIL import Image
 from pydantic import BaseModel, ConfigDict
 
 from src import folders
-from src.ml.similar import BATCH, Cache, open_upright, stamp_of
+from src.folders import open_upright
+from src.ml.similar import BATCH, Cache, stamp_of
 from src.ml.vision.interfaces import Corners, ImageEmbedder, RegionProposer
 
 PROPOSALS = 50
@@ -100,6 +101,33 @@ def regions_of(
     return found
 
 
+def _query(
+    root: folders.Root,
+    examples: dict[str, list[tuple[float, float, float, float]]],
+    embed: EmbedImages,
+) -> np.ndarray:
+    """The vectors of everything boxed on the examples."""
+    wanted = []
+    for relative, boxes in examples.items():
+        try:
+            image = open_upright(folders.image_path(root, relative))
+        except (OSError, folders.OutsideRoot):
+            continue
+        corners = [(x, y, x + w, y + h) for x, y, w, h in boxes]
+        wanted.append(embed_crops(image, corners, embed))
+    if not wanted:
+        raise ValueError("none of the boxed examples could be read")
+    return np.concatenate(wanted)
+
+
+def _closest(found: Regions, query: np.ndarray) -> tuple[float, list[float]]:
+    """How like the query the photo's most alike part is, and that part's box."""
+    likeness = (found.vectors.astype(np.float32) @ query.T).max(axis=1)
+    best = int(likeness.argmax())
+    x1, y1, x2, y2 = (float(v) for v in found.boxes[best])
+    return float(likeness[best]), [x1, y1, x2 - x1, y2 - y1]
+
+
 def rank_regions(
     root: folders.Root,
     folder: str,
@@ -114,27 +142,13 @@ def rank_regions(
     """The folder's images, best matching part first. `examples` maps a photo to
     the boxes on it (x, y, width, height); photos among them or in `skip` are
     left out of the result."""
-    wanted = []
-    for relative, boxes in examples.items():
-        try:
-            image = open_upright(folders.image_path(root, relative))
-        except (OSError, folders.OutsideRoot):
-            continue
-        corners = [(x, y, x + w, y + h) for x, y, w, h in boxes]
-        wanted.append(embed_crops(image, corners, embed))
-    if not wanted:
-        raise ValueError("none of the boxed examples could be read")
-    query = np.concatenate(wanted)
-
+    query = _query(root, examples, embed)
     candidates = [p for p in folders.images_under(root, folder) if p not in {*examples, *skip}]
     scored = []
     for done, relative in enumerate(candidates, 1):
         if found := regions_of(root, relative, cache, propose, embed):
-            likeness = (found.vectors.astype(np.float32) @ query.T).max(axis=1)
-            best = int(likeness.argmax())
-            x1, y1, x2, y2 = (float(v) for v in found.boxes[best])
-            box = [x1, y1, x2 - x1, y2 - y1]
-            scored.append((float(likeness[best]), relative, box))
+            score, box = _closest(found, query)
+            scored.append((score, relative, box))
         if looked and (done % 10 == 0 or done == len(candidates)):
             looked(done, len(candidates))
     scored.sort(reverse=True)

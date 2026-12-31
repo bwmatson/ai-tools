@@ -185,7 +185,7 @@ def test_turning_the_database_on_reads_the_files_into_it(work, format: str) -> N
 
 
 def test_records_the_database_still_has_are_updated_to_the_file(work, monkeypatch) -> None:
-    from src import app
+    from src.routes import saved_files
 
     work.start(db=True, yolo=False)
     work.save(0, BOX)
@@ -197,7 +197,7 @@ def test_records_the_database_still_has_are_updated_to_the_file(work, monkeypatc
     assert save_to(work, db=True, coco=True, yolo=False)["updated"] == 0
     assert places(work.image(0)) == [BOX]
 
-    monkeypatch.setattr(app, "same_boxes", lambda *_: False)
+    monkeypatch.setattr(saved_files, "same_boxes", lambda *_: False)
     save_to(work, db=False, coco=True, yolo=False)
     work.client.put(
         "/api/files/behind",

@@ -73,16 +73,7 @@ def preflight(settings: Settings) -> list[ModelInfo]:
         ) from None
 
 
-def main(
-    argv: list[str] | None = None,
-    *,
-    hub: Hub | None = None,
-    clock: Clock | None = None,
-    sleep: Sleep | None = None,
-) -> int:
-    """`python -m eval run|check|limits`; returns the exit code (2 config, 3 service, 4 dataset).
-    `hub` stands in for the Hugging Face hub; None means the real one. `clock` and `sleep`
-    pace the stream and time the routes; None means the real ones."""
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="eval")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="ask the service for its models")
@@ -98,7 +89,20 @@ def main(
     limits.add_argument("--run", type=Path, required=True)
     limits.add_argument("--write", action="store_true")
     limits.add_argument("--document", type=Path, default=DEFAULT_LIMITS_DOCUMENT)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(
+    argv: list[str] | None = None,
+    *,
+    hub: Hub | None = None,
+    clock: Clock | None = None,
+    sleep: Sleep | None = None,
+) -> int:
+    """`python -m eval run|check|limits`; returns the exit code (2 config, 3 service, 4 dataset).
+    `hub` stands in for the Hugging Face hub; None means the real one. `clock` and `sleep`
+    pace the stream and time the routes; None means the real ones."""
+    args = _parser().parse_args(argv)
     command = args.command
 
     if command == "limits":
@@ -123,6 +127,18 @@ def main(
         for model in models:
             print(f"{model.id} {model.revision}")
         return EXIT_OK
+    return _measure(args, settings, models, hub, clock, sleep)
+
+
+def _measure(
+    args: argparse.Namespace,
+    settings: Settings,
+    models: list[ModelInfo],
+    hub: Hub | None,
+    clock: Clock | None,
+    sleep: Sleep | None,
+) -> int:
+    """`run`, once the service has answered: the config and the datasets' access."""
     try:
         config = load_config(args.config)
     except ConfigError as error:

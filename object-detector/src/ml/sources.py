@@ -7,15 +7,29 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 
 from src.clues import Looked
+from src.folders import open_upright
 from src.ml import vision
 from src.ml.by_name import boxes_of
 from src.ml.detector import Detector
 from src.ml.merge import RULE, Candidate
-from src.ml.similar import open_upright
 from src.models import Box, ClassHint, Finder
 
 # For a champion registered without thresholds of its own.
 CHAMPION_THRESHOLD = 0.4
+
+
+def _surest_free(
+    found: list[Candidate], name: str, least: float, there: list[Candidate]
+) -> Candidate | None:
+    """The surest candidate of the class, at least `least` sure, where nothing is."""
+    for c in sorted(found, key=lambda c: -c.score):
+        if c.class_name != name or c.x2 - c.x1 < 4 or c.y2 - c.y1 < 4:
+            continue
+        if c.score < least:
+            break
+        if not any(RULE.same_thing(c, other) for other in there):
+            return c
+    return None
 
 
 def look_harder(
@@ -33,14 +47,8 @@ def look_harder(
         if name not in thresholds or any(b.class_name == name for b in boxes):
             continue
         there = [candidate(b) for b in [*boxes, *more]]
-        for c in sorted(found, key=lambda c: -c.score):
-            if c.class_name != name or c.x2 - c.x1 < 4 or c.y2 - c.y1 < 4:
-                continue
-            if c.score < share * thresholds[name]:
-                break
-            if not any(RULE.same_thing(c, other) for other in there):
-                more.append(suggestion(c).model_copy(update={"from_label": True}))
-                break
+        if c := _surest_free(found, name, share * thresholds[name], there):
+            more.append(suggestion(c).model_copy(update={"from_label": True}))
     return more
 
 

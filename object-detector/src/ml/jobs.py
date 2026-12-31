@@ -6,10 +6,10 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from src import folders
-from src.clues import Matcher
+from src.clues import Looked, Matcher
 from src.ml import dataset, vision
 from src.ml.api import Api
 from src.ml.doubts import doubts, unlabelled
@@ -19,6 +19,8 @@ from src.ml.settings import MlSettings
 from src.ml.sources import CHAMPION_THRESHOLD, ByName, Champion, Source, candidate, suggestion
 from src.models import (
     JOB_PARAMS,
+    Box,
+    Finding,
     ImageRecord,
     Job,
     JobKind,
@@ -223,6 +225,174 @@ def trial(context: Context, source: Source, images: list[ImageRecord]) -> dict:
     }
 
 
+class _SuggestRun:
+    """What searching and checking the photos of one suggest job share."""
+
+    def __init__(
+        self,
+        context: Context,
+        project_id: int,
+        source: Source,
+        champion: bool,
+        looked: dict[int, Looked],
+        unsettled: dict[int, list[str]],
+    ) -> None:
+        self.context, self.project_id = context, project_id
+        self.source, self.champion = source, champion
+        self.looked, self.unsettled = looked, unsettled
+
+    def signature(self, image: ImageRecord) -> str:
+        return self.source.signature_for(self.looked[image.id])
+
+
+class _Searched(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    images: int
+    boxes: int
+    # Why the search stopped early, if it did.
+    gave_up: str | None = None
+
+
+def _unsettled_labels(matcher: Matcher, images: list[ImageRecord]) -> dict[int, list[str]]:
+    """Labels of finished photos that nothing settles: looked for there as well."""
+    return {
+        i.id: matcher.unsettled(i.labels, {b.class_name for b in i.boxes}, i.absent)
+        for i in images
+        if i.usable
+    }
+
+
+def _giving_up(searched: int, champion: bool) -> str:
+    return (
+        f"no box on any of {PILOT} photos spread across the folder, "
+        f"so the other {searched - PILOT} weren't searched; "
+    ) + (
+        "the model may need more labelled photos"
+        if champion
+        else "try describing the classes by what you can see"
+    )
+
+
+def _suggestions(run: _SuggestRun, image: ImageRecord) -> list[Box] | None:
+    """What to suggest on the photo, or None if it can't be read."""
+    try:
+        path = folders.image_path(run.context.root, image.path)
+        return run.source.find(path, run.looked[image.id])
+    except (OSError, folders.OutsideRoot) as error:
+        print(f"skipped {image.path}: {error}")
+        return None
+
+
+def _put(run: _SuggestRun, image: ImageRecord, found: list[Box]) -> list[Box]:
+    """Suggest the boxes; those put on the photo, none if a person got there first."""
+    taken = run.context.api.suggest(run.project_id, image.position, found, run.signature(image))
+    return found if taken else []
+
+
+def _search(run: _SuggestRun, searching: list[ImageRecord], steps: int) -> _Searched:
+    """Put suggestions on these photos, giving up if the first PILOT get none."""
+    searched = len(searching)
+    total = boxes = 0
+    hit = False
+    for count, image in enumerate(searching, start=1):
+        if count == PILOT + 1 and not hit:
+            gave_up = _giving_up(searched, run.champion)
+            return _Searched(images=total, boxes=boxes, gave_up=gave_up)
+        found = _suggestions(run, image)
+        if found is None:
+            continue
+        hit = hit or bool(found)
+        put = _put(run, image, found)
+        total += bool(put)
+        boxes += len(put)
+        if count % 5 == 0 or count == searched:
+            run.context.say(f"{count} of {searched} images", count / steps)
+    return _Searched(images=total, boxes=boxes)
+
+
+def _predicted(run: _SuggestRun, image: ImageRecord) -> list[tuple[Box, float]] | None:
+    """What the model sees on a finished photo, less what is said not to be there;
+    None if the photo can't be read."""
+    try:
+        path = folders.image_path(run.context.root, image.path)
+        if run.champion:
+            found = run.source.detector.find(path, SCORE_FLOOR)
+        else:
+            candidates = run.source.candidates(path, run.source.floor(run.unsettled[image.id]))
+            found = [(suggestion(c), c.score) for c in candidates]
+    except (OSError, folders.OutsideRoot) as error:
+        print(f"skipped {image.path}: {error}")
+        return None
+    return [(box, score) for box, score in found if box.class_name not in image.absent]
+
+
+def _score_boxes(run: _SuggestRun, image: ImageRecord, found: list[tuple[Box, float]]) -> None:
+    """Give the champion's confidence to the boxes already on the photo."""
+    predictions = [candidate(box, score) for box, score in found]
+    scored = [
+        b.model_copy(update={"score": confidence(candidate(b), predictions)}) for b in image.boxes
+    ]
+    if run.champion and scored:
+        run.context.api.score(run.project_id, image.position, scored)
+
+
+def _findings(
+    run: _SuggestRun, image: ImageRecord, found: list[tuple[Box, float]]
+) -> list[Finding]:
+    """What the model says the photo's boxes don't have."""
+    source = run.source
+    # Not at a threshold given for this run: that is how many suggestions to make.
+    doubted = doubts(image.boxes, found, source.usual) if run.champion else []
+    rest = [n for n in run.unsettled[image.id] if n not in {d.class_name for d in doubted}]
+    lower = {name: source.share * usual for name, usual in source.usual.items()}
+    return doubted + unlabelled(image.boxes, found, rest, lower)
+
+
+def _check(run: _SuggestRun, check: list[ImageRecord], searched: int, steps: int) -> int:
+    """Look over the finished photos. How many findings."""
+    findings = 0
+    for count, image in enumerate(check, start=1):
+        found = _predicted(run, image)
+        if found is None:
+            continue
+        _score_boxes(run, image, found)
+        doubted = _findings(run, image, found)
+        by = "" if run.champion else run.signature(image)
+        run.context.api.find(run.project_id, image.position, doubted, by)
+        findings += len(doubted)
+        if count % 10 == 0 or count == len(check):
+            done = (searched + count) / steps
+            run.context.say(f"checked {count} of {len(check)} labelled images", done)
+    return findings
+
+
+def _search_and_check(
+    run: _SuggestRun, images: list[ImageRecord], check: list[ImageRecord], limit: int
+) -> dict:
+    if not run.champion:
+        check = [i for i in check if i.suggested_by != run.signature(i)][:limit]
+    waiting = to_search(images, run.signature)
+    searching = pilot_first(waiting[:limit])
+    # Suggesting and checking are one run as far as progress goes.
+    searched = len(searching)
+    steps = searched + len(check)
+    done = _search(run, searching, steps)
+    if done.gave_up and not check:
+        raise NothingFoundError(done.gave_up)
+    findings = _check(run, check, searched, steps)
+    result = {
+        "images": done.images,
+        "boxes": done.boxes,
+        "model": run.source.label,
+        "searched": PILOT if done.gave_up else searched,
+        "left": len(waiting) - (PILOT if done.gave_up else searched),
+        "checked": len(check),
+        "findings": findings,
+    }
+    return result | ({"stopped": done.gave_up} if done.gave_up else {})
+
+
 def suggest(context: Context, params: SuggestParams) -> dict:
     from src.ml.registry import Registry
 
@@ -234,12 +404,7 @@ def suggest(context: Context, params: SuggestParams) -> dict:
     champion = registry.champion(params.project_id)
     matcher = Matcher(project.classes, project.class_hints)
     looked = {i.id: matcher.looked_for(i) for i in images}
-    # Labels of finished photos that nothing settles: looked for there as well.
-    unsettled = {
-        i.id: matcher.unsettled(i.labels, {b.class_name for b in i.boxes}, i.absent)
-        for i in images
-        if i.usable
-    }
+    unsettled = _unsettled_labels(matcher, images)
     # With a champion, people's own boxes get its confidence too, and it says what
     # they may have missed, also on photos said to have nothing.
     check = [i for i in images if i.usable and (champion or unsettled[i.id])]
@@ -248,85 +413,8 @@ def suggest(context: Context, params: SuggestParams) -> dict:
     source = _source(context, project, params, registry, champion)
     if params.trial:
         return trial(context, source, images)
-
-    def signature(image: ImageRecord) -> str:
-        return source.signature_for(looked[image.id])
-
-    if not champion:
-        check = [i for i in check if i.suggested_by != signature(i)][: params.limit]
-    waiting = to_search(images, signature)
-    searching = pilot_first(waiting[: params.limit])
-    # Suggesting and checking are one run as far as progress goes.
-    searched = len(searching)
-    steps = searched + len(check)
-    total = boxes = findings = 0
-    hit = False
-    gave_up = None
-    for count, image in enumerate(searching, start=1):
-        if count == PILOT + 1 and not hit:
-            gave_up = (
-                f"no box on any of {PILOT} photos spread across the folder, "
-                f"so the other {searched - PILOT} weren't searched; "
-            ) + (
-                "the model may need more labelled photos"
-                if champion
-                else "try describing the classes by what you can see"
-            )
-            break
-        try:
-            path = folders.image_path(context.root, image.path)
-            found = source.find(path, looked[image.id])
-        except (OSError, folders.OutsideRoot) as error:
-            print(f"skipped {image.path}: {error}")
-            continue
-        hit = hit or bool(found)
-        if context.api.suggest(params.project_id, image.position, found, signature(image)):
-            total += bool(found)
-            boxes += len(found)
-        if count % 5 == 0 or count == searched:
-            context.say(f"{count} of {searched} images", count / steps)
-    if gave_up and not check:
-        raise NothingFoundError(gave_up)
-    for count, image in enumerate(check, start=1):
-        try:
-            path = folders.image_path(context.root, image.path)
-            if champion:
-                found = source.detector.find(path, SCORE_FLOOR)
-            else:
-                candidates = source.candidates(path, source.floor(unsettled[image.id]))
-                found = [(suggestion(c), c.score) for c in candidates]
-        except (OSError, folders.OutsideRoot) as error:
-            print(f"skipped {image.path}: {error}")
-            continue
-        found = [(box, score) for box, score in found if box.class_name not in image.absent]
-        predictions = [candidate(box, score) for box, score in found]
-        scored = [
-            b.model_copy(update={"score": confidence(candidate(b), predictions)})
-            for b in image.boxes
-        ]
-        if champion and scored:
-            context.api.score(params.project_id, image.position, scored)
-        # Not at a threshold given for this run: that is how many suggestions to make.
-        doubted = doubts(image.boxes, found, source.usual) if champion else []
-        rest = [n for n in unsettled[image.id] if n not in {d.class_name for d in doubted}]
-        lower = {name: source.share * usual for name, usual in source.usual.items()}
-        doubted += unlabelled(image.boxes, found, rest, lower)
-        by = "" if champion else signature(image)
-        context.api.find(params.project_id, image.position, doubted, by)
-        findings += len(doubted)
-        if count % 10 == 0 or count == len(check):
-            done = (searched + count) / steps
-            context.say(f"checked {count} of {len(check)} labelled images", done)
-    result = {
-        "images": total,
-        "boxes": boxes,
-        "model": source.label,
-        "searched": PILOT if gave_up else searched,
-        "left": len(waiting) - (PILOT if gave_up else searched),
-        "checked": len(check),
-        "findings": findings,
-    }
-    return result | ({"stopped": gave_up} if gave_up else {})
+    run = _SuggestRun(context, params.project_id, source, bool(champion), looked, unsettled)
+    return _search_and_check(run, images, check, params.limit)
 
 
 @contextmanager
@@ -380,6 +468,34 @@ def champion_on(context: Context, project_id: int, snapshot: dataset.Snapshot, r
     return {"version": champion.version, **found.model_dump(mode="json")}
 
 
+def _score_trained(
+    model, snapshot: dataset.Snapshot
+) -> tuple[dict, dict[str, float], dict[str, float]]:
+    """The new model's evaluation, its figures and the thresholds to use with it."""
+    evaluation: dict = {}
+    final: dict[str, float] = {}
+    # Chosen on the validation photos, and used on the test ones.
+    thresholds: dict[str, float] = {}
+    for split in (s for s in (dataset.Split.VALID, dataset.Split.TEST) if snapshot.counts[s]):
+        used = in_use(snapshot.classes, thresholds) if split == dataset.Split.TEST else None
+        result = model.evaluate(snapshot.path / split, used)
+        thresholds = thresholds or (result.thresholds if used is None else {})
+        final |= {f"{split}_map50_95": result.map50_95, f"{split}_map50": result.map50}
+        if used is not None:
+            evaluation["new"] = result.model_dump(mode="json")
+    return evaluation, final, thresholds
+
+
+def _compared(context: Context, project_id: int, snapshot: dataset.Snapshot, registry) -> dict:
+    """The champion's scores, to set beside the new model's. Never fails the job."""
+    try:
+        if champion := champion_on(context, project_id, snapshot, registry):
+            return {"champion": champion}
+    except Exception as error:
+        context.say(f"could not compare it with the champion: {error}")
+    return {}
+
+
 def train_and_register(
     context: Context, project_id: int, settings: TrainParams, snapshot: dataset.Snapshot
 ) -> dict:
@@ -397,18 +513,7 @@ def train_and_register(
 
     context.say("scoring", 0.95)
     model = detector.Detector(best, snapshot.classes, data)
-    evaluation: dict = {}
-    final: dict[str, float] = {}
-    # Chosen on the validation photos, and used on the test ones.
-    thresholds: dict[str, float] = {}
-    for split in (dataset.Split.VALID, dataset.Split.TEST):
-        if snapshot.counts[split]:
-            used = in_use(snapshot.classes, thresholds) if split == dataset.Split.TEST else None
-            result = model.evaluate(snapshot.path / split, used)
-            thresholds = thresholds or (result.thresholds if used is None else {})
-            final |= {f"{split}_map50_95": result.map50_95, f"{split}_map50": result.map50}
-            if used is not None:
-                evaluation["new"] = result.model_dump(mode="json")
+    evaluation, final, thresholds = _score_trained(model, snapshot)
 
     logged = {**settings.model_dump(mode="json"), "dataset_hash": snapshot.hash}
     version = registry.record(
@@ -422,11 +527,7 @@ def train_and_register(
     )
     # The new model is safe by now, whatever becomes of the comparison.
     del model
-    try:
-        if champion := champion_on(context, project_id, snapshot, registry):
-            evaluation["champion"] = champion
-    except Exception as error:
-        context.say(f"could not compare it with the champion: {error}")
+    evaluation |= _compared(context, project_id, snapshot, registry)
     # MLflow has the checkpoint now; training leaves several GB behind.
     for checkpoint in [*output.glob("*.pth"), *output.glob("*.ckpt")]:
         checkpoint.unlink()
@@ -468,9 +569,29 @@ def tune(context: Context, params: BaseModel) -> dict:
     return run_tune(context, params)
 
 
+def _champion_doubts(
+    context: Context, source: Source, paths: list[str], share: float
+) -> dict[str, float]:
+    """How unsure the champion is of each photo it can read. `share` of the job's
+    progress is done already."""
+    from src.ml.priority import doubt
+
+    doubts = {}
+    for count, path in enumerate(paths, start=1):
+        try:
+            found = source.detector.find(folders.image_path(context.root, path), SCORE_FLOOR)
+            doubts[path] = doubt(found, source.usual)
+        except (OSError, folders.OutsideRoot) as error:
+            print(f"skipped {path}: {error}")
+        if count % 10 == 0 or count == len(paths):
+            done = share + (1 - share) * count / len(paths)
+            context.say(f"asked the champion about {count} of {len(paths)} images", done)
+    return doubts
+
+
 def prioritise(context: Context, params: PrioritiseParams) -> dict:
     """Order the unlabelled photos by how much labelling each would teach a model."""
-    from src.ml.priority import doubt, order
+    from src.ml.priority import order
     from src.ml.registry import Registry
     from src.ml.similar import Cache, by_path, vectors
 
@@ -496,16 +617,7 @@ def prioritise(context: Context, params: PrioritiseParams) -> dict:
     doubts = None
     if champion:
         source = _source(context, project, SuggestParams(project_id=project.id), registry, champion)
-        doubts = {}
-        for count, path in enumerate(waiting, start=1):
-            try:
-                found = source.detector.find(folders.image_path(context.root, path), SCORE_FLOOR)
-                doubts[path] = doubt(found, source.usual)
-            except (OSError, folders.OutsideRoot) as error:
-                print(f"skipped {path}: {error}")
-            if count % 10 == 0 or count == len(waiting):
-                done = share + (1 - share) * count / len(waiting)
-                context.say(f"asked the champion about {count} of {len(waiting)} images", done)
+        doubts = _champion_doubts(context, source, list(waiting), share)
     ordered = order(
         {path: seen[path] for path in waiting if path in seen},
         [vector for path, vector in seen.items() if path not in waiting],

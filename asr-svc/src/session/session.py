@@ -107,6 +107,41 @@ def _is_speech(chunk: bytes) -> bool:
     return bool(samples.size) and float(np.sqrt(np.mean(samples**2))) > _SPEECH_RMS
 
 
+class _Inbox:
+    """The next frame from the client and the next signal from the timers or a
+    shutdown, each waited on until it is taken."""
+
+    def __init__(self, ws: WebSocket, signals: asyncio.Queue[Signal]) -> None:
+        self._ws, self._signals = ws, signals
+        self._receive: asyncio.Future[dict] | None = None
+        self._signal: asyncio.Future[Signal] | None = None
+
+    async def wait(self) -> None:
+        """Until at least one of them has arrived."""
+        self._receive = self._receive or asyncio.ensure_future(self._ws.receive())
+        self._signal = self._signal or asyncio.ensure_future(self._signals.get())
+        await asyncio.wait({self._receive, self._signal}, return_when=asyncio.FIRST_COMPLETED)
+
+    def take_message(self) -> dict | None:
+        if self._receive is None or not self._receive.done():
+            return None
+        task, self._receive = self._receive, None
+        return task.result()
+
+    def take_signal(self) -> Signal | None:
+        if self._signal is None or not self._signal.done():
+            return None
+        task, self._signal = self._signal, None
+        return task.result()
+
+    def cancel(self) -> None:
+        # Cancelled, not awaited: a client that is gone has the session
+        # cancelled soon, and the close-out must not wait on these.
+        for task in (self._receive, self._signal):
+            if task is not None:
+                task.cancel()
+
+
 class Session:
     def __init__(
         self,
@@ -285,30 +320,22 @@ class Session:
         """Run until the client ends the session or a timer or a shutdown
         does, and say which."""
         self._timers.start()
-        receive: asyncio.Future[dict] | None = None
-        signal: asyncio.Future[Signal] | None = None
+        inbox = _Inbox(self._ws, self._signals)
         try:
             while True:
-                receive = receive or asyncio.ensure_future(self._ws.receive())
-                signal = signal or asyncio.ensure_future(self._signals.get())
-                await asyncio.wait({receive, signal}, return_when=asyncio.FIRST_COMPLETED)
+                await inbox.wait()
                 # A frame already read is handled before a closing reason, so
                 # its audio is in the flush.
-                if receive.done():
-                    message, receive = receive.result(), None
-                    if (reason := await self._handle(message)) is not None:
-                        return reason
-                if signal.done():
-                    item, signal = signal.result(), None
+                if (message := inbox.take_message()) is not None and (
+                    reason := await self._handle(message)
+                ) is not None:
+                    return reason
+                if (item := inbox.take_signal()) is not None:
                     if isinstance(item, ClosingReason):
                         return item
                     await self._send(item)
         finally:
-            # Cancelled, not awaited: a client that is gone has the session
-            # cancelled soon, and the close-out must not wait on these.
-            for task in (receive, signal):
-                if task is not None:
-                    task.cancel()
+            inbox.cancel()
             self._timers.stop()
 
     async def _handle(self, message: dict) -> ClosingReason | None:

@@ -59,6 +59,128 @@ class FakeAsrRuntime:
         self.chunk_frames: list[int] = []
 
 
+class _AsrProcessor:
+    """`runtime` and `tokenizer` are set by `install_fake_asr`."""
+
+    runtime: FakeAsrRuntime
+    tokenizer: _Tokenizer
+    feature_extractor = _processor_stub()
+    supported_num_lookahead_tokens = _SUPPORTED_LOOKAHEAD
+
+    def __init__(self) -> None:
+        self.default_num_lookahead_tokens = 13
+
+    @classmethod
+    def from_pretrained(cls, repo_id: str, revision: str | None = None, **_kwargs):
+        cls.runtime.processor_loads.append((repo_id, revision))
+        return cls()
+
+    def set_num_lookahead_tokens(self, num_lookahead_tokens: int) -> None:
+        if num_lookahead_tokens not in self.supported_num_lookahead_tokens:
+            raise ValueError(f"`num_lookahead_tokens={num_lookahead_tokens}` is not supported")
+        self.runtime.lookahead_calls.append(num_lookahead_tokens)
+        self.default_num_lookahead_tokens = num_lookahead_tokens
+
+    @property
+    def num_mel_frames_first_audio_chunk(self) -> int:
+        return 1 + _SUBSAMPLING * self.default_num_lookahead_tokens
+
+    @property
+    def num_mel_frames_per_audio_chunk(self) -> int:
+        return _SUBSAMPLING * (self.default_num_lookahead_tokens + 1)
+
+    @property
+    def num_samples_first_audio_chunk(self) -> int:
+        fe = self.feature_extractor
+        return (self.num_mel_frames_first_audio_chunk - 1) * fe.hop_length + fe.win_length // 2
+
+    @property
+    def num_samples_per_audio_chunk(self) -> int:
+        fe = self.feature_extractor
+        return self.num_mel_frames_per_audio_chunk * fe.hop_length + fe.win_length
+
+    def __call__(
+        self, audio, sampling_rate=None, is_streaming=False, is_first_audio_chunk=True, **_kw
+    ) -> _Inputs:
+        fe = self.feature_extractor
+        if sampling_rate != fe.sampling_rate:
+            raise ValueError("the sampling rate does not match the processor's")
+        if not is_streaming and not is_first_audio_chunk:
+            raise ValueError("`is_first_audio_chunk` must be `True` when not streaming")
+        # The frames the extractor yields for this much audio: the centred
+        # first chunk and the uncentred later ones are what the
+        # `num_samples_*` properties are sized for.
+        if is_first_audio_chunk:
+            frames = len(audio) // fe.hop_length
+        else:
+            frames = (len(audio) - fe.win_length) // fe.hop_length
+        return _Inputs(
+            input_features=torch.zeros(1, frames, 128),
+            num_lookahead_tokens=self.default_num_lookahead_tokens,
+        )
+
+
+class _AsrModel:
+    """`runtime` is set by `install_fake_asr`."""
+
+    runtime: FakeAsrRuntime
+    device = "cpu"
+    dtype = torch.float32
+    config = SimpleNamespace(
+        encoder_config=SimpleNamespace(subsampling_factor=_SUBSAMPLING),
+    )
+
+    @classmethod
+    def from_pretrained(cls, repo_id: str, revision: str | None = None, **_kwargs):
+        cls.runtime.model_loads.append((repo_id, revision))
+        return cls()
+
+    def to(self, *_args, **_kwargs):
+        return self
+
+    def eval(self):
+        return self
+
+    def _validate_stream_chunk(self, chunk, is_first_chunk: bool) -> None:
+        right = self._streaming_num_lookahead_tokens
+        required = 1 + _SUBSAMPLING * right if is_first_chunk else _SUBSAMPLING * (right + 1)
+        self.runtime.chunk_frames.append(chunk.shape[1])
+        if chunk.shape[1] != required:
+            raise ValueError(
+                f"Streaming chunk has {chunk.shape[1]} mel frames but "
+                f"num_lookahead_tokens={right} requires exactly {required}"
+            )
+
+    def generate(self, inputs=None, **kwargs) -> None:
+        input_features = kwargs.get("input_features", inputs)
+        self._streaming = isinstance(input_features, GeneratorType)
+        if not self._streaming:
+            raise ValueError("the fake only streams")
+        num_lookahead_tokens = kwargs.pop("num_lookahead_tokens", None)
+        if num_lookahead_tokens is None:
+            raise ValueError("Streaming `generate` requires `num_lookahead_tokens`")
+        self._streaming_num_lookahead_tokens = num_lookahead_tokens
+        try:
+            self._emit(input_features, kwargs["streamer"])
+        finally:
+            for attr in ("_streaming", "_streaming_num_lookahead_tokens"):
+                if hasattr(self, attr):
+                    delattr(self, attr)
+
+    def _emit(self, chunks, streamer) -> None:
+        """Each word one input chunk late, the last when the chunks end."""
+        held: int | None = None
+        upcoming = iter(range(len(self.runtime.words)))
+        for k, chunk in enumerate(chunks):
+            self._validate_stream_chunk(chunk, is_first_chunk=k == 0)
+            if held is not None:
+                streamer.put(torch.tensor([[held]]))
+            held = next(upcoming, None)
+        if held is not None:
+            streamer.put(torch.tensor([[held]]))
+        streamer.end()
+
+
 def install_fake_asr(monkeypatch: pytest.MonkeyPatch, words: list[str]) -> FakeAsrRuntime:
     """Fake `NemotronAsrStreamingForRNNT` and its processor, enforcing the
     contract of transformers 5.19 (`processing_/generation_nemotron_asr_
@@ -72,122 +194,14 @@ def install_fake_asr(monkeypatch: pytest.MonkeyPatch, words: list[str]) -> FakeA
     has emitted word k - 1, and the last word comes out when the generator ends.
     Words carry their own trailing space."""
     rt = FakeAsrRuntime(words)
-
-    class Processor:
-        feature_extractor = _processor_stub()
-        tokenizer = _Tokenizer(words)
-        supported_num_lookahead_tokens = _SUPPORTED_LOOKAHEAD
-
-        def __init__(self) -> None:
-            self.default_num_lookahead_tokens = 13
-
-        @classmethod
-        def from_pretrained(cls, repo_id: str, revision: str | None = None, **_kwargs):
-            rt.processor_loads.append((repo_id, revision))
-            return cls()
-
-        def set_num_lookahead_tokens(self, num_lookahead_tokens: int) -> None:
-            if num_lookahead_tokens not in self.supported_num_lookahead_tokens:
-                raise ValueError(f"`num_lookahead_tokens={num_lookahead_tokens}` is not supported")
-            rt.lookahead_calls.append(num_lookahead_tokens)
-            self.default_num_lookahead_tokens = num_lookahead_tokens
-
-        @property
-        def num_mel_frames_first_audio_chunk(self) -> int:
-            return 1 + _SUBSAMPLING * self.default_num_lookahead_tokens
-
-        @property
-        def num_mel_frames_per_audio_chunk(self) -> int:
-            return _SUBSAMPLING * (self.default_num_lookahead_tokens + 1)
-
-        @property
-        def num_samples_first_audio_chunk(self) -> int:
-            fe = self.feature_extractor
-            return (self.num_mel_frames_first_audio_chunk - 1) * fe.hop_length + fe.win_length // 2
-
-        @property
-        def num_samples_per_audio_chunk(self) -> int:
-            fe = self.feature_extractor
-            return self.num_mel_frames_per_audio_chunk * fe.hop_length + fe.win_length
-
-        def __call__(
-            self, audio, sampling_rate=None, is_streaming=False, is_first_audio_chunk=True, **_kw
-        ) -> _Inputs:
-            fe = self.feature_extractor
-            if sampling_rate != fe.sampling_rate:
-                raise ValueError("the sampling rate does not match the processor's")
-            if not is_streaming and not is_first_audio_chunk:
-                raise ValueError("`is_first_audio_chunk` must be `True` when not streaming")
-            # The frames the extractor yields for this much audio: the centred
-            # first chunk and the uncentred later ones are what the
-            # `num_samples_*` properties are sized for.
-            if is_first_audio_chunk:
-                frames = len(audio) // fe.hop_length
-            else:
-                frames = (len(audio) - fe.win_length) // fe.hop_length
-            return _Inputs(
-                input_features=torch.zeros(1, frames, 128),
-                num_lookahead_tokens=self.default_num_lookahead_tokens,
-            )
-
-    class Model:
-        device = "cpu"
-        dtype = torch.float32
-        config = SimpleNamespace(
-            encoder_config=SimpleNamespace(subsampling_factor=_SUBSAMPLING),
-        )
-
-        @classmethod
-        def from_pretrained(cls, repo_id: str, revision: str | None = None, **_kwargs):
-            rt.model_loads.append((repo_id, revision))
-            return cls()
-
-        def to(self, *_args, **_kwargs):
-            return self
-
-        def eval(self):
-            return self
-
-        def _validate_stream_chunk(self, chunk, is_first_chunk: bool) -> None:
-            right = self._streaming_num_lookahead_tokens
-            required = 1 + _SUBSAMPLING * right if is_first_chunk else _SUBSAMPLING * (right + 1)
-            rt.chunk_frames.append(chunk.shape[1])
-            if chunk.shape[1] != required:
-                raise ValueError(
-                    f"Streaming chunk has {chunk.shape[1]} mel frames but "
-                    f"num_lookahead_tokens={right} requires exactly {required}"
-                )
-
-        def generate(self, inputs=None, **kwargs) -> None:
-            input_features = kwargs.get("input_features", inputs)
-            self._streaming = isinstance(input_features, GeneratorType)
-            if not self._streaming:
-                raise ValueError("the fake only streams")
-            num_lookahead_tokens = kwargs.pop("num_lookahead_tokens", None)
-            if num_lookahead_tokens is None:
-                raise ValueError("Streaming `generate` requires `num_lookahead_tokens`")
-            self._streaming_num_lookahead_tokens = num_lookahead_tokens
-            try:
-                streamer = kwargs["streamer"]
-                held: int | None = None
-                upcoming = iter(range(len(rt.words)))
-                for k, chunk in enumerate(input_features):
-                    self._validate_stream_chunk(chunk, is_first_chunk=k == 0)
-                    if held is not None:
-                        streamer.put(torch.tensor([[held]]))
-                    held = next(upcoming, None)
-                if held is not None:
-                    streamer.put(torch.tensor([[held]]))
-                streamer.end()
-            finally:
-                for attr in ("_streaming", "_streaming_num_lookahead_tokens"):
-                    if hasattr(self, attr):
-                        delattr(self, attr)
+    # A subclass per install, so two tests never share a recorder.
+    processor = type("Processor", (_AsrProcessor,), {"runtime": rt, "tokenizer": _Tokenizer(words)})
+    model = type("Model", (_AsrModel,), {"runtime": rt})
 
     for name in ("NemotronAsrStreamingForRNNT", "AutoModelForRNNT"):
-        monkeypatch.setattr(transformers, name, Model, raising=False)
+        monkeypatch.setattr(transformers, name, model, raising=False)
     for name in ("NemotronAsrStreamingProcessor", "AutoProcessor"):
-        monkeypatch.setattr(transformers, name, Processor, raising=False)
+        monkeypatch.setattr(transformers, name, processor, raising=False)
     return rt
 
 

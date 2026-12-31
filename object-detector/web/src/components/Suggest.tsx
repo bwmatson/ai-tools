@@ -3,10 +3,7 @@ import { api, type Job, type Project } from '../api.ts'
 import { active } from '../jobs.ts'
 import { trialOf, withChoices } from '../trial.ts'
 import { Trial } from './Trial.tsx'
-
-const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
-const input = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-2 py-1'
-const muted = 'text-stone-500 dark:text-stone-400'
+import { button, input, muted } from '../styles.ts'
 
 // Suggest boxes: how each class is described, a trial on a few photos, then a run.
 export function Suggest({

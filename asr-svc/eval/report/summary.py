@@ -181,7 +181,21 @@ def _der_note(report: ReportModel) -> str:
     )
 
 
-def render_summary(report: ReportModel) -> str:
+def _section(
+    title: str, header: list[str], rows: list[list[str]], note: str | None = None
+) -> list[str]:
+    """A titled table, or nothing at all when it has no rows."""
+    if not rows:
+        return []
+    intro = [] if note is None else [note, ""]
+    return [f"## {title}", "", *intro, *_table(header, rows)]
+
+
+def _listed(title: str, lines: list[str], none: str) -> list[str]:
+    return [f"## {title}", "", *(lines or [none]), ""]
+
+
+def _preamble(report: ReportModel) -> list[str]:
     out = [f"# ASR evaluation {report.run_id}", ""]
     out += [
         f"- Profile: {report.profile}",
@@ -201,72 +215,86 @@ def render_summary(report: ReportModel) -> str:
         ["Condition", "Streaming", "File route"],
         [[c.id, c.streaming or "-", c.file_route or "-"] for c in report.conditions],
     )
+    return out
+
+
+def _measure_sections(report: ReportModel) -> list[str]:
     wer_rows = [
         row for m in report.measures for row in _wer_rows(m) if m.wer_streaming or m.wer_file
     ]
-    if wer_rows:
-        out += ["## Word error rate by duration bucket", ""]
-        out += _table(["Set", "Bucket", "Streaming", "File route"], wer_rows)
-    der_rows = [row for m in report.measures for row in _der_rows(m)]
-    if der_rows:
-        out += ["## Diarization error rate", "", _der_note(report), ""]
-        out += _table(
-            ["Set", "Route", "Group", "DER", "Missed", "False alarm", "Confusion", "Clips"],
-            der_rows,
-        )
-    speakers = [row for m in report.measures for row in _speakers_rows(m)]
-    if speakers:
-        out += ["## Speakers found against true", ""]
-        out += _table(["Set", "Route", "Clips by true and found", "Mean absolute error"], speakers)
-    comparison = [row for m in report.measures for row in _comparison_rows(m)]
-    if comparison:
-        out += ["## Streaming against the file route", ""]
-        out += [
-            "Differences are streaming minus file route, over the clips both routes completed.",
-            "",
-        ]
-        out += _table(
-            [
-                "Set",
-                "Clips",
-                "Mean WER difference",
-                "Streaming worse (WER)",
-                "Mean DER difference",
-                "Streaming worse (DER)",
-                "Mean speakers error difference",
-                "Streaming worse (speakers)",
-            ],
-            comparison,
-        )
+    out = _section(
+        "Word error rate by duration bucket",
+        ["Set", "Bucket", "Streaming", "File route"],
+        wer_rows,
+    )
+    out += _section(
+        "Diarization error rate",
+        ["Set", "Route", "Group", "DER", "Missed", "False alarm", "Confusion", "Clips"],
+        [row for m in report.measures for row in _der_rows(m)],
+        _der_note(report),
+    )
+    out += _section(
+        "Speakers found against true",
+        ["Set", "Route", "Clips by true and found", "Mean absolute error"],
+        [row for m in report.measures for row in _speakers_rows(m)],
+    )
+    out += _section(
+        "Streaming against the file route",
+        [
+            "Set",
+            "Clips",
+            "Mean WER difference",
+            "Streaming worse (WER)",
+            "Mean DER difference",
+            "Streaming worse (DER)",
+            "Mean speakers error difference",
+            "Streaming worse (speakers)",
+        ],
+        [row for m in report.measures for row in _comparison_rows(m)],
+        "Differences are streaming minus file route, over the clips both routes completed.",
+    )
     timing = [line for m in report.measures for line in _timing(m)]
     if timing:
         out += ["## Timing and label stability", "", *timing, ""]
-    if report.clips:
-        out += ["## Clips", ""]
-        out += _table(
-            [
-                "Set",
-                "Clip",
-                "Cropped",
-                "WER streaming",
-                "WER file",
-                "DER streaming",
-                "DER file",
-                "Speakers true / streaming / file",
-                "Real-time factor",
-                "Streaming tail",
-            ],
-            [_clip_row(c) for c in report.clips],
-        )
-    cropped = [c for c in report.clips if c.cropped]
-    out += ["## Cropped", ""]
-    out += [f"- {c.dataset_id} {c.row_id}: cropped" for c in cropped] or ["Nothing was cropped."]
-    out += ["", "## Not run", ""]
-    out += [f"- {n.dataset_id}: {n.reason}" for n in report.not_run] or ["Every dataset ran."]
-    out += ["", "## Measurements that did not complete", ""]
-    out += [
-        f"- {f.dataset_id} {f.row_id}, {f.route} route, code {f.code}" for f in report.failed
-    ] or ["Every measurement completed."]
-    out += ["", "## Attributions", ""]
+    return out
+
+
+def _clips_section(report: ReportModel) -> list[str]:
+    return _section(
+        "Clips",
+        [
+            "Set",
+            "Clip",
+            "Cropped",
+            "WER streaming",
+            "WER file",
+            "DER streaming",
+            "DER file",
+            "Speakers true / streaming / file",
+            "Real-time factor",
+            "Streaming tail",
+        ],
+        [_clip_row(c) for c in report.clips],
+    )
+
+
+def render_summary(report: ReportModel) -> str:
+    out = _preamble(report) + _measure_sections(report) + _clips_section(report)
+    out += _listed(
+        "Cropped",
+        [f"- {c.dataset_id} {c.row_id}: cropped" for c in report.clips if c.cropped],
+        "Nothing was cropped.",
+    )
+    out += _listed(
+        "Not run",
+        [f"- {n.dataset_id}: {n.reason}" for n in report.not_run],
+        "Every dataset ran.",
+    )
+    out += _listed(
+        "Measurements that did not complete",
+        [f"- {f.dataset_id} {f.row_id}, {f.route} route, code {f.code}" for f in report.failed],
+        "Every measurement completed.",
+    )
+    out += ["## Attributions", ""]
     out += [f"- {line}" for line in report.attributions]
     return "\n".join(out) + "\n"

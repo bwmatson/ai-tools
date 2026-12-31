@@ -5,8 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from PIL import Image, ImageOps
-
+from src.folders import open_upright
 from src.ml.dataset import ANNOTATIONS
 from src.ml.score import Prediction, Score, score
 from src.models import Box, TrainParams, Variant
@@ -65,16 +64,21 @@ def fetch_weights(data_dir: Path) -> None:
         model(device="cpu")
 
 
+def _add_row(rows: dict[int, dict[str, float]], row: dict[str, str]) -> None:
+    """Gather a CSV row's figures under its epoch."""
+    values = rows.setdefault(int(float(row.pop("epoch", 0) or 0)), {})
+    for name, value in row.items():
+        if value and name != "step":
+            values[name] = float(value)
+
+
 def epoch_metrics(output: Path) -> dict[int, dict[str, float]]:
     path = output / "metrics.csv"
     rows: dict[int, dict[str, float]] = {}
     if path.exists():
         with path.open() as file:
             for row in csv.DictReader(file):
-                values = rows.setdefault(int(float(row.pop("epoch", 0) or 0)), {})
-                for name, value in row.items():
-                    if value and name != "step":
-                        values[name] = float(value)
+                _add_row(rows, row)
     return rows
 
 
@@ -89,8 +93,7 @@ class Detector:
         self.classes = classes
 
     def find(self, path: Path, threshold: float) -> list[tuple[Box, float]]:
-        with Image.open(path) as image:
-            picture = ImageOps.exif_transpose(image).convert("RGB")
+        picture = open_upright(path)
         found = self.model.predict(picture, threshold=threshold, include_source_image=False)
         names = found.data.get("class_name")
         boxes = []

@@ -1,5 +1,29 @@
-import { useId, useState } from 'react'
+import { useId, useState, type KeyboardEvent } from 'react'
 import { complete, suggestions } from '../typeahead.ts'
+
+// Tab moves on as usual when there is nothing half typed to finish.
+const takes = (key: string, value: string) => key === 'Enter' || (key === 'Tab' && !!value.split(',').pop()!.trim())
+
+// What a key does to the list on offer, `at` being the one marked.
+function onKey(
+  e: KeyboardEvent,
+  { offered, at, value }: { offered: [string, number][]; at: number; value: string },
+  act: { mark: (at: number) => void; close: () => void; take: (name: string) => void; enter: () => void },
+) {
+  const chosen = offered[at]?.[0]
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    const step = e.key === 'ArrowDown' ? 1 : -1
+    if (offered.length) act.mark((at + step + offered.length) % offered.length)
+  } else if (e.key === 'Escape') act.close()
+  else if (chosen && takes(e.key, value)) {
+    e.preventDefault()
+    act.take(chosen)
+  } else if (e.key === 'Enter') {
+    act.close()
+    act.enter()
+  }
+}
 
 // A comma separated list of classes, offering the known ones as you type.
 export function ClassInput({
@@ -44,22 +68,9 @@ export function ClassInput({
           setOpen(true)
           setAt(0)
         }}
-        onKeyDown={(e) => {
-          const chosen = offered[at]?.[0]
-          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-            e.preventDefault()
-            const step = e.key === 'ArrowDown' ? 1 : -1
-            if (offered.length) setAt((at + step + offered.length) % offered.length)
-          } else if (e.key === 'Escape') setOpen(false)
-          // Tab moves on as usual when there is nothing half typed to finish.
-          else if (chosen && (e.key === 'Enter' || (e.key === 'Tab' && value.split(',').pop()!.trim()))) {
-            e.preventDefault()
-            take(chosen)
-          } else if (e.key === 'Enter') {
-            setOpen(false)
-            onEnter()
-          }
-        }}
+        onKeyDown={(e) =>
+          onKey(e, { offered, at, value }, { mark: setAt, close: () => setOpen(false), take, enter: onEnter })
+        }
       />
       {offered.length > 0 && (
         <ul

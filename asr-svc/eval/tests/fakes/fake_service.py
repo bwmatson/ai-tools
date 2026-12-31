@@ -91,6 +91,92 @@ class FakeService:
         self.file_requests: list[FileRequest] = []
 
 
+def _refused_key() -> JSONResponse:
+    return JSONResponse({"detail": "Invalid or missing API key"}, status_code=401)
+
+
+async def _send_scripted(service: FakeService, ws: WebSocket, after_frames: int | None) -> None:
+    for step in service.script:
+        if step.after_frames == after_frames:
+            await ws.send_text(step.event.model_dump_json())
+
+
+async def _on_frame(service: FakeService, ws: WebSocket, frame: bytes, count: int) -> bool:
+    """Take the `count`th binary frame; True once the stream has been closed."""
+    service.received.append("frame")
+    service.frame_sizes.append(len(frame))
+    await _send_scripted(service, ws, count)
+    if service.close_after_frames == count:
+        await ws.close(code=service.close_code)
+        return True
+    return False
+
+
+async def _on_text(service: FakeService, ws: WebSocket, text: str) -> bool:
+    """Take a control message; True once the stream has been closed."""
+    parsed = _client_message.validate_json(text)
+    if isinstance(parsed, StartMessage):
+        service.received.append("start")
+        service.starts.append(parsed)
+        started = StartedEvent(latency_ms=parsed.latency_ms, diarizer_mode=DiarizerMode.low_latency)
+        await ws.send_text(started.model_dump_json())
+    elif isinstance(parsed, EndMessage):
+        return await _on_end(service, ws)
+    return False
+
+
+async def _on_end(service: FakeService, ws: WebSocket) -> bool:
+    service.received.append("end")
+    await _send_scripted(service, ws, None)
+    if service.hold_done:
+        return False
+    done = DoneEvent(
+        duration_s=sum(service.frame_sizes) / PCM_BYTES_PER_SECOND,
+        speakers=service.done_speakers,
+    )
+    await ws.send_text(done.model_dump_json())
+    await ws.close(code=service.close_code)
+    return True
+
+
+async def _converse(service: FakeService, ws: WebSocket) -> None:
+    frames = 0
+    closed = False
+    while not closed:
+        message = await ws.receive()
+        if message["type"] == "websocket.disconnect":
+            return
+        if message.get("bytes") is not None:
+            frames += 1
+            closed = await _on_frame(service, ws, message["bytes"], frames)
+        else:
+            closed = await _on_text(service, ws, message["text"])
+
+
+async def _stream(service: FakeService, ws: WebSocket) -> None:
+    key = ws.headers.get("x-api-key")
+    service.stream_keys.append(key)
+    if key != service.accepted_key:
+        await ws.close()  # before accepting: the handshake is refused with a 403
+        return
+    await ws.accept()
+    if service.close_on_connect is not None:
+        await ws.close(code=service.close_on_connect)
+        return
+    await _converse(service, ws)
+
+
+def _transcription(service: FakeService, upload_bytes: int):
+    """What the file route answers a caller with the right key."""
+    if service.file_status is not None:
+        return JSONResponse({"detail": "refused"}, status_code=service.file_status)
+    if service.file_response is not None:
+        return service.file_response
+    duration = max(upload_bytes - WAV_HEADER_BYTES, 0) / PCM_BYTES_PER_SECOND
+    segment = TranscriptSegment(start=0.0, end=duration, text="hello world", speaker="speaker_0")
+    return VerboseTranscriptionResponse(text="hello world", duration=duration, segments=[segment])
+
+
 def _build_app(service: FakeService) -> FastAPI:
     app = FastAPI()
 
@@ -101,58 +187,12 @@ def _build_app(service: FakeService) -> FastAPI:
     @app.get("/v1/models")
     async def models(x_api_key: str | None = Header(default=None)):
         if x_api_key != service.accepted_key:
-            return JSONResponse({"detail": "Invalid or missing API key"}, status_code=401)
+            return _refused_key()
         return ModelList.model_validate({"object": "list", "data": MODELS})
 
     @app.websocket("/v1/stream")
     async def stream(ws: WebSocket) -> None:
-        key = ws.headers.get("x-api-key")
-        service.stream_keys.append(key)
-        if key != service.accepted_key:
-            await ws.close()  # before accepting: the handshake is refused with a 403
-            return
-        await ws.accept()
-        if service.close_on_connect is not None:
-            await ws.close(code=service.close_on_connect)
-            return
-        frames = 0
-        while True:
-            message = await ws.receive()
-            if message["type"] == "websocket.disconnect":
-                return
-            if message.get("bytes") is not None:
-                frames += 1
-                service.received.append("frame")
-                service.frame_sizes.append(len(message["bytes"]))
-                for step in service.script:
-                    if step.after_frames == frames:
-                        await ws.send_text(step.event.model_dump_json())
-                if service.close_after_frames == frames:
-                    await ws.close(code=service.close_code)
-                    return
-                continue
-            parsed = _client_message.validate_json(message["text"])
-            if isinstance(parsed, StartMessage):
-                service.received.append("start")
-                service.starts.append(parsed)
-                started = StartedEvent(
-                    latency_ms=parsed.latency_ms, diarizer_mode=DiarizerMode.low_latency
-                )
-                await ws.send_text(started.model_dump_json())
-            elif isinstance(parsed, EndMessage):
-                service.received.append("end")
-                for step in service.script:
-                    if step.after_frames is None:
-                        await ws.send_text(step.event.model_dump_json())
-                if service.hold_done:
-                    continue
-                done = DoneEvent(
-                    duration_s=sum(service.frame_sizes) / PCM_BYTES_PER_SECOND,
-                    speakers=service.done_speakers,
-                )
-                await ws.send_text(done.model_dump_json())
-                await ws.close(code=service.close_code)
-                return
+        await _stream(service, ws)
 
     @app.post("/v1/audio/transcriptions")
     async def transcribe(
@@ -172,18 +212,8 @@ def _build_app(service: FakeService) -> FastAPI:
             )
         )
         if x_api_key != service.accepted_key:
-            return JSONResponse({"detail": "Invalid or missing API key"}, status_code=401)
-        if service.file_status is not None:
-            return JSONResponse({"detail": "refused"}, status_code=service.file_status)
-        if service.file_response is not None:
-            return service.file_response
-        duration = max(len(upload) - WAV_HEADER_BYTES, 0) / PCM_BYTES_PER_SECOND
-        segment = TranscriptSegment(
-            start=0.0, end=duration, text="hello world", speaker="speaker_0"
-        )
-        return VerboseTranscriptionResponse(
-            text="hello world", duration=duration, segments=[segment]
-        )
+            return _refused_key()
+        return _transcription(service, len(upload))
 
     return app
 

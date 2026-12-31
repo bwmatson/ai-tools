@@ -77,6 +77,26 @@ def _clip(entry: DatasetEntry, row: HubRow, max_audio_s: float) -> Clip:
     )
 
 
+def _within(entry: DatasetEntry, profile: Profile, candidate: _Candidate) -> bool:
+    """Do the profile's limits let this row be chosen?"""
+    if profile.max_duration_s is not None and candidate.duration_s > profile.max_duration_s:
+        return False
+    if entry.role == "asr" and candidate.duration_s > profile.max_audio_s:
+        return False
+    speakers = len({s.speaker for s in candidate.segments})
+    return profile.max_speakers is None or speakers <= profile.max_speakers
+
+
+def _round_robin(buckets: list[list[_Candidate]], count: int) -> list[_Candidate]:
+    """Up to `count` candidates, one from each bucket in turn. Empties the buckets."""
+    chosen: list[_Candidate] = []
+    while len(chosen) < count and any(buckets):
+        for bucket in buckets:
+            if bucket and len(chosen) < count:
+                chosen.append(bucket.pop())
+    return chosen
+
+
 def select_clips(
     config: Config, entry: DatasetEntry, profile: Profile, hub: Hub, token: str | None = None
 ) -> list[Clip]:
@@ -87,25 +107,15 @@ def select_clips(
     buckets: list[list[_Candidate]] = [[] for _ in range(len(config.duration_buckets_s) + 1)]
     for row in hub.rows(entry, token):
         candidate = _candidate(entry, row)
-        if profile.max_duration_s is not None and candidate.duration_s > profile.max_duration_s:
-            continue
-        if entry.role == "asr" and candidate.duration_s > profile.max_audio_s:
-            continue
-        speakers = len({s.speaker for s in candidate.segments})
-        if profile.max_speakers is not None and speakers > profile.max_speakers:
-            continue
-        buckets[bisect.bisect(config.duration_buckets_s, candidate.duration_s)].append(candidate)
+        if _within(entry, profile, candidate):
+            index = bisect.bisect(config.duration_buckets_s, candidate.duration_s)
+            buckets[index].append(candidate)
 
     rng = random.Random(config.seed)
     for bucket in buckets:
         bucket.sort(key=lambda c: c.row_id)
         rng.shuffle(bucket)
-    chosen: list[_Candidate] = []
-    while len(chosen) < profile.clips_per_set and any(buckets):
-        for bucket in buckets:
-            if bucket and len(chosen) < profile.clips_per_set:
-                chosen.append(bucket.pop())
     return [
         _clip(entry, hub.row(entry, candidate.row_id, token), profile.max_audio_s)
-        for candidate in chosen
+        for candidate in _round_robin(buckets, profile.clips_per_set)
     ]

@@ -1,13 +1,14 @@
 import { useCameraPermissions } from 'expo-camera'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useReducer, useRef, useState } from 'react'
-import { Alert, KeyboardAvoidingView, ScrollView, Text, View } from 'react-native'
+import { Alert, KeyboardAvoidingView, ScrollView, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { SECONDS_MAX, SECONDS_MIN, startProblem, type EventConfig, type StartProblem } from '../src/events/config.ts'
+import { startProblem, type EventConfig, type StartProblem } from '../src/events/config.ts'
 import { eventStore } from '../src/events/eventStore.ts'
 import type { Account } from '../src/mail/account.ts'
 import { accountStore } from '../src/mail/accountStore.ts'
 import { AccountSheet } from '../src/setup/AccountSheet.tsx'
+import { CameraSection, CaptureSection, EmailSection, NameSection, OutboxSection, type PatchSettings } from '../src/setup/sections.tsx'
 import { DuplicateSheet } from '../src/setup/DuplicateSheet.tsx'
 import { EventList } from '../src/setup/EventList.tsx'
 import { initialForm, reduceForm } from '../src/setup/form.ts'
@@ -17,7 +18,7 @@ import { sessionStore } from '../src/session/sessionStore.ts'
 import { useOutbox } from '../src/outbox/useOutbox.ts'
 import { TemplateCard, type TemplateStatus } from '../src/setup/TemplateCard.tsx'
 import { loadTemplate, pickFromFiles, pickFromPhotos, TemplateError, type Picked } from '../src/template/load.ts'
-import { Button, Field, Section, Segmented, Stepper } from '../src/ui/controls.tsx'
+import { Button, Section } from '../src/ui/controls.tsx'
 import { EnsureVisibleContext, useKeyboardScroll } from '../src/ui/keyboardScroll.tsx'
 
 const PROBLEMS: Record<StartProblem, string> = {
@@ -42,6 +43,7 @@ export default function Setup() {
   const opened = useRef(false)
   const outbox = useOutbox()
   const s = form.settings
+  const patch: PatchSettings = useCallback((change) => dispatch({ type: 'patch', patch: change }), [])
 
   const reload = useCallback(async () => {
     const [list, accs] = await Promise.all([(await eventStore()).list(), (await accountStore()).list()])
@@ -104,7 +106,7 @@ export default function Setup() {
 
   const accountSaved = async (a: Account) => {
     // A new account becomes this event's; an edited one doesn't change which is chosen.
-    if (editing === 'new' || !s.accountId) dispatch({ type: 'patch', patch: { accountId: a.id } })
+    if (editing === 'new' || !s.accountId) patch({ accountId: a.id })
     setEditing(null)
     await reloadAccounts()
   }
@@ -112,7 +114,7 @@ export default function Setup() {
   const accountDeleted = async (id: string) => {
     setEditing(null)
     await reloadAccounts()
-    if (s.accountId === id) dispatch({ type: 'patch', patch: { accountId: null } })
+    if (s.accountId === id) patch({ accountId: null })
   }
 
   const problem = startProblem(
@@ -156,14 +158,7 @@ export default function Setup() {
       >
         <Text className="text-ink text-3xl font-semibold mb-6">Photo Booth — Setup</Text>
 
-        {outbox.items.length ? (
-          <Section title="OUTBOX">
-            <Button
-              label={`Open outbox · ${outbox.summary.waiting} waiting${outbox.summary.needsAttention ? ` · ⚠ ${outbox.summary.needsAttention} need attention` : ''}`}
-              onPress={() => router.push('/outbox')}
-            />
-          </Section>
-        ) : null}
+        <OutboxSection items={outbox.items.length} summary={outbox.summary} />
 
         <Section
           title="PREVIOUS EVENTS"
@@ -186,91 +181,27 @@ export default function Setup() {
           )}
         </Section>
 
-        <Section title="EVENT NAME">
-          <Field
-            value={s.name}
-            onChangeText={(name) => dispatch({ type: 'patch', patch: { name } })}
-            placeholder="e.g. Smith Wedding"
-            autoCapitalize="words"
-          />
-          {form.selectedId && events?.find((e) => e.id === form.selectedId)?.name.toLowerCase() !== s.name.trim().toLowerCase() && s.name.trim() ? (
-            <Text className="text-muted text-sm">A new name saves a new event; the original stays as it was.</Text>
-          ) : null}
-        </Section>
+        <NameSection form={form} events={events} patch={patch} />
 
         <Section title="TEMPLATE">
           <TemplateCard template={s.template} status={templateStatus} onPhotos={() => choose(pickFromPhotos)} onFiles={() => choose(pickFromFiles)} />
         </Section>
 
-        <Section title="CAMERA">
-          <Segmented
-            value={s.camera}
-            onChange={(cam) => dispatch({ type: 'patch', patch: { camera: cam } })}
-            options={[
-              { value: 'front', label: 'Front' },
-              { value: 'back', label: 'Back' },
-            ]}
-          />
-          {camera && !camera.granted ? (
-            <View className="mt-3">
-              <Button label="Allow camera access" onPress={() => void requestCamera()} />
-            </View>
-          ) : null}
-        </Section>
+        <CameraSection settings={s} patch={patch} needsAccess={!!camera && !camera.granted} onAllow={() => void requestCamera()} />
 
-        <Section title="CAPTURE MODE">
-          <Segmented
-            value={s.mode}
-            onChange={(mode) => dispatch({ type: 'patch', patch: { mode } })}
-            options={[
-              { value: 'countdown', label: 'Countdown' },
-              { value: 'manual', label: 'Manual capture' },
-              { value: 'select', label: 'Manual select' },
-            ]}
-          />
-          <View className="mt-2">
-            {s.mode === 'countdown' || s.mode === 'select' ? (
-              <Stepper
-                label={s.mode === 'select' ? 'Countdown (for retakes)' : 'Countdown'}
-                value={s.countdownSeconds}
-                min={SECONDS_MIN}
-                max={SECONDS_MAX}
-                suffix="s"
-                onChange={(countdownSeconds) => dispatch({ type: 'patch', patch: { countdownSeconds } })}
-              />
-            ) : null}
-            <Stepper
-              label="Show photo for"
-              value={s.showSeconds}
-              min={SECONDS_MIN}
-              max={SECONDS_MAX}
-              suffix="s"
-              onChange={(showSeconds) => dispatch({ type: 'patch', patch: { showSeconds } })}
-            />
-          </View>
-        </Section>
+        <CaptureSection settings={s} patch={patch} />
 
         <Section title="SEND AS">
           <SendAs
             accounts={accounts}
             selectedId={s.accountId}
-            onSelect={(accountId) => dispatch({ type: 'patch', patch: { accountId } })}
+            onSelect={(accountId) => patch({ accountId })}
             onEdit={setEditing}
             onAdd={() => setEditing('new')}
           />
         </Section>
 
-        <Section title="EMAIL">
-          <Field label="Subject" value={s.subject} onChangeText={(subject) => dispatch({ type: 'patch', patch: { subject } })} />
-          <Field
-            label="Message"
-            value={s.body}
-            onChangeText={(body) => dispatch({ type: 'patch', patch: { body } })}
-            multiline
-            textAlignVertical="top"
-            style={{ minHeight: 110 }}
-          />
-        </Section>
+        <EmailSection settings={s} patch={patch} />
 
         {problem ? <Text className="text-warn text-base mb-3">{PROBLEMS[problem]}</Text> : null}
         <Button label={starting ? 'Starting…' : 'START EVENT'} variant="primary" disabled={!!problem || starting} onPress={start} />

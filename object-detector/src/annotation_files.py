@@ -123,24 +123,20 @@ def _has(document: dict, numbers: dict[str, int], item: FileItem) -> bool:
     ] and (entries[0].get("width"), entries[0].get("height")) == (item.width, item.height)
 
 
-def _update_coco(
-    path: Path, names: list[str], put: list[FileItem], drop: list[FileItem], keep_empty: bool
-) -> None:
-    """Replace these photos' entries. The others stay as they are, whatever another
-    tool has added to them."""
-    document = _load(path)
-    before = json.dumps(document)
+def _numbers(document: dict, names: list[str]) -> dict[str, int]:
+    """Each class's category id, adding those the file lacks."""
     numbers = {row["name"]: row["id"] for row in document["categories"]}
     for name in names:
         if name not in numbers:
             numbers[name] = _next(document["categories"])
             document["categories"].append({"id": numbers[name], "name": name})
-    ids = {row["file_name"]: row["id"] for row in document["images"]}
-    put = [item for item in put if not _has(document, numbers, item)]
-    touched = {item.file_name for item in [*put, *drop]}
-    gone = {ids[name] for name in touched if name in ids}
-    document["images"] = [r for r in document["images"] if r["file_name"] not in touched]
-    document["annotations"] = [r for r in document["annotations"] if r["image_id"] not in gone]
+    return numbers
+
+
+def _add_entries(
+    document: dict, numbers: dict[str, int], ids: dict[str, int], put: list[FileItem]
+) -> None:
+    """Add these photos and their boxes; a photo in `ids` keeps the id it had."""
     fresh = max(_next(document["images"]), max(ids.values(), default=0) + 1)
     annotation = _next(document["annotations"])
     for item in put:
@@ -167,6 +163,23 @@ def _update_coco(
                 }
             )
             annotation += 1
+
+
+def _update_coco(
+    path: Path, names: list[str], put: list[FileItem], drop: list[FileItem], keep_empty: bool
+) -> None:
+    """Replace these photos' entries. The others stay as they are, whatever another
+    tool has added to them."""
+    document = _load(path)
+    before = json.dumps(document)
+    numbers = _numbers(document, names)
+    ids = {row["file_name"]: row["id"] for row in document["images"]}
+    put = [item for item in put if not _has(document, numbers, item)]
+    touched = {item.file_name for item in [*put, *drop]}
+    gone = {ids[name] for name in touched if name in ids}
+    document["images"] = [r for r in document["images"] if r["file_name"] not in touched]
+    document["annotations"] = [r for r in document["annotations"] if r["image_id"] not in gone]
+    _add_entries(document, numbers, ids, put)
     if not document["images"] and not keep_empty:
         path.unlink(missing_ok=True)
     elif json.dumps(document) != before:
@@ -197,31 +210,38 @@ def _remove(base: Path, folder: str, name: str) -> None:
         parent.rmdir()
 
 
-def _write_yolo(base: Path, work: FileWork) -> dict[int, str]:
-    """What stopped a photo's own file, by its id."""
-    listed = "".join(f"  {n}: {json.dumps(name)}\n" for n, name in enumerate(work.names))
+def _write_names(base: Path, classes: list[str]) -> None:
+    listed = "".join(f"  {n}: {json.dumps(name)}\n" for n, name in enumerate(classes))
     names = _writable(base, NAMES)
     text = f"{NAMES_NOTE}names:\n{listed}"
     if not names.is_file() or names.read_text(encoding="utf-8") != text:
         _replace(names, text)
+
+
+def _write_labels(base: Path, classes: list[str], item: FileItem) -> str | None:
+    """One photo's own file. What stopped it, if something did."""
+    if item.shares_name_with:
+        return f"YOLO would give it the same file as {item.shares_name_with}: rename one"
+    name = yolo_name(item.file_name)
+    if item.state != FileState.NONE:
+        folder = LABELS if item.state == FileState.CONFIRMED else LABELS_DRAFT
+        lines = [yolo_line(classes, box, item.width, item.height) for box in item.boxes]
+        try:
+            _replace(_writable(base, f"{folder}/{name}"), "".join(lines))
+        except FileProblem as problem:
+            return str(problem)
+    if item.state != FileState.DRAFT:
+        _remove(base, LABELS_DRAFT, name)
+    return None
+
+
+def _write_yolo(base: Path, work: FileWork) -> dict[int, str]:
+    """What stopped a photo's own file, by its id."""
+    _write_names(base, work.names)
     problems = {}
     for item in work.items:
-        if item.shares_name_with:
-            problems[item.image_id] = (
-                f"YOLO would give it the same file as {item.shares_name_with}: rename one"
-            )
-            continue
-        name = yolo_name(item.file_name)
-        if item.state != FileState.NONE:
-            folder = LABELS if item.state == FileState.CONFIRMED else LABELS_DRAFT
-            lines = [yolo_line(work.names, box, item.width, item.height) for box in item.boxes]
-            try:
-                _replace(_writable(base, f"{folder}/{name}"), "".join(lines))
-            except FileProblem as problem:
-                problems[item.image_id] = str(problem)
-                continue
-        if item.state != FileState.DRAFT:
-            _remove(base, LABELS_DRAFT, name)
+        if problem := _write_labels(base, work.names, item):
+            problems[item.image_id] = problem
     return problems
 
 

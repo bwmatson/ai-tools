@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Tests ship nothing, so their words make no rules. */
+@source not "./**/*.test.ts";
+
 html,
 body,
 #root {
