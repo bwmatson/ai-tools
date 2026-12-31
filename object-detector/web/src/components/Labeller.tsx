@@ -4,12 +4,19 @@ import { active, useJobs } from '../jobs.ts'
 import { Progress } from './Progress.tsx'
 import { Modes } from './Modes.tsx'
 import { whereabouts } from '../modes.ts'
+import { fileStatus, isDraft, setOpenDraft, whyNot } from '../drafts.ts'
 import { colourOf } from '../colours.ts'
 import { REVIEW_BELOW, asShown, indexOver, sameAs, type Box } from '../boxes.ts'
 import { Canvas, type Controls, type Selected } from './Canvas.tsx'
 
 const button = 'rounded border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-800 px-3 py-1 hover:bg-stone-50 dark:hover:bg-stone-700 disabled:opacity-40'
+const primary = 'rounded bg-stone-800 px-3 py-1 text-white dark:bg-stone-200 dark:text-stone-900 disabled:opacity-40'
 const icon = 'rounded px-1 hover:bg-stone-200 dark:hover:bg-stone-700'
+
+// What a save or the worker changes about a photo besides its boxes. Apart from the
+// photo itself, which the canvas is drawn from.
+type Filing = Pick<ImageRecord, 'confirmed' | 'revision' | 'written' | 'write_error'>
+
 export function Labeller({ projectId, position }: { projectId: number; position: number }) {
   const [project, setProject] = useState<Project>()
   const [image, setImage] = useState<ImageRecord>()
@@ -48,6 +55,9 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   const saved = useRef('[]')
   const pending = useRef<{ position: number; boxes: Box[]; done: boolean }>(undefined)
   const timer = useRef<number>(undefined)
+  const [filing, setFiling] = useState<Filing>()
+  // Whether the last save went through.
+  const kept = useRef(true)
   // Saves go one after another, so an older one can't land on a newer one.
   const saving = useRef<Promise<unknown>>(Promise.resolve())
 
@@ -66,15 +76,21 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       saving.current = saving.current
         .then(() => api.save(projectId, change.position, change.boxes, change.done))
         .then((now) => {
+          kept.current = true
+          if (shown.current !== change.position) return
           // A correction settles the findings it answers.
-          if (shown.current === change.position) setFindings(now.findings)
+          setFindings(now.findings)
+          setFiling(now)
         })
         .then(() => api.project(projectId))
         .then((p) => {
           setProject(p)
           setStatus('Saved')
         })
-        .catch((e: Error) => setStatus(`Not saved: ${e.message}`))
+        .catch((e: Error) => {
+          kept.current = false
+          setStatus(`Not saved: ${e.message}`)
+        })
     }
     return saving.current
   }, [projectId])
@@ -94,7 +110,8 @@ export function Labeller({ projectId, position }: { projectId: number; position:
 
   const boxesChanged = useCallback(
     (next: Box[]) => {
-      if (JSON.stringify(next) !== saved.current) change(next, next.length > 0 && !next.some((b) => b.suggested))
+      // Only a person confirming makes it labelled.
+      if (JSON.stringify(next) !== saved.current) change(next, false)
     },
     [change],
   )
@@ -128,6 +145,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
         setKnown(found.boxes)
         setFindings(found.findings)
         setDone(found.done)
+        setFiling(found)
         setImage({ ...found, boxes: shown })
       })
       .catch((e: Error) => live && fail(e))
@@ -147,8 +165,64 @@ export function Labeller({ projectId, position }: { projectId: number; position:
   const nextUnlabelled = () =>
     flush()
       .then(() => api.nextUnlabelled(projectId, position))
-      .then(({ position: next }) => (next === null ? setStatus('Every photo here is labelled') : go(next)))
+      .then(({ position: next }) => {
+        if (next === null) setStatus('Every photo here is labelled')
+        else if (next === position) setStatus('Only this photo is left to label')
+        else go(next)
+      })
       .catch(fail)
+
+  const loaded = image?.position === position
+  const confirmed = !!filing?.confirmed
+  const notYet = loaded ? whyNot(boxes, done, confirmed) : 'Loading'
+  const draft = loaded && isDraft(boxes, done, confirmed)
+
+  // Saves the boxes as confirmed. False if that failed: then they are still a draft.
+  const confirmBoxes = useCallback(
+    async (now: Box[]) => {
+      change(now, true)
+      await flush()
+      if (!kept.current) setDone(false)
+      return kept.current
+    },
+    [change, flush],
+  )
+
+  // Then on to the next photo with something to do.
+  const finish = (now: Box[]) =>
+    void confirmBoxes(now).then((ok) => {
+      if (ok) return project?.mode.kind === 'review' ? nextUnsure() : nextUnlabelled()
+    })
+
+  // App asks before leaving a draft; closing the tab can only show the browser's words.
+  useEffect(() => {
+    if (!draft) return
+    setOpenDraft({ whyNot: notYet, confirm: () => confirmBoxes(boxes) })
+    const closing = (e: BeforeUnloadEvent) => e.preventDefault()
+    addEventListener('beforeunload', closing)
+    return () => {
+      setOpenDraft(undefined)
+      removeEventListener('beforeunload', closing)
+    }
+  }, [draft, notYet, boxes, confirmBoxes])
+
+  // The worker writes the files a moment later.
+  const files = project && filing && loaded ? fileStatus(project, filing) : undefined
+  const waiting = !!files?.waiting
+  useEffect(() => {
+    if (!waiting) return
+    let live = true
+    const look = () =>
+      api.image(projectId, position).then(
+        (now) => live && setFiling(now),
+        () => {},
+      )
+    const every = window.setInterval(look, 3000)
+    return () => {
+      live = false
+      clearInterval(every)
+    }
+  }, [waiting, projectId, position])
 
   const pick = useCallback(
     (index: number) => {
@@ -196,10 +270,11 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       t: () => selected && tighten(selected.id),
       m: () => setHand((on) => !on),
       e: () => setEnhanced((on) => !on),
+      c: () => (notYet ? setStatus(notYet) : finish(boxes)),
     }
     for (let i = 0; i < 9; i++) actions[String(i + 1)] = () => pick(i)
     const key = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLSelectElement) return
+      if (e.target instanceof HTMLSelectElement || document.querySelector('dialog[open]')) return
       if ((e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') || e.ctrlKey || e.metaKey || e.altKey) return
       const action = actions[e.key]
       if (!action) return
@@ -211,7 +286,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
     // Also when the window loses focus with Space still down.
     const released = (e: Event) => {
       if (e instanceof KeyboardEvent) {
-        if (e.key !== ' ') return
+        if (e.key !== ' ' || document.querySelector('dialog[open]')) return
         // A focused button would be pressed.
         e.preventDefault()
       }
@@ -225,7 +300,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       removeEventListener('keyup', released, true)
       removeEventListener('blur', released)
     }
-  }, [pick, erase, go, around, selected, tighten])
+  })
 
   const colour = useCallback(
     (name: string | undefined) => colourOf(project?.classes ?? [], name),
@@ -350,6 +425,20 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           </a>
         )}
         <span className="truncate text-stone-500 dark:text-stone-400">{image?.path}</span>
+        {(draft || done) && (
+          <span
+            className={`rounded px-2 text-sm ${draft ? 'bg-amber-100 dark:bg-amber-950' : 'bg-green-100 dark:bg-green-950'}`}
+          >
+            {draft ? 'Draft' : 'Confirmed'}
+          </span>
+        )}
+        {files && (
+          <span
+            className={`text-sm ${files.failed ? 'text-red-700 dark:text-red-400' : 'text-stone-500 dark:text-stone-400'}`}
+          >
+            {files.text}
+          </span>
+        )}
         <span className="ml-auto" role="status">
           {status}
         </span>
@@ -402,10 +491,19 @@ export function Labeller({ projectId, position }: { projectId: number; position:
           </button>
           <button
             className={button}
-            disabled={!image || boxes.length > 0 || done}
-            onClick={() => change([], true)}
+            disabled={!loaded || boxes.length > 0 || done}
+            onClick={() => finish([])}
           >
             No objects here
+          </button>
+          <button
+            className={primary}
+            disabled={!!notYet}
+            title={notYet ?? 'The boxes are right and complete'}
+            onClick={() => finish(boxes)}
+          >
+            <kbd className="mr-1 opacity-70">c</kbd>
+            {done ? 'Confirmed' : 'Confirm'}
           </button>
           <button className={button} disabled={around?.previous == null} onClick={() => go(around?.previous)}>
             ← Previous
@@ -436,7 +534,7 @@ export function Labeller({ projectId, position }: { projectId: number; position:
       {suggested > 0 && (
         <div className="flex items-center gap-2 rounded bg-amber-100 px-3 py-1 dark:bg-amber-950">
           {suggested} suggested {suggested === 1 ? 'box' : 'boxes'}, dashed. Accept the right ones
-          with ✓ and fix or delete the rest; the photo isn't labelled until none are left.
+          with ✓ and fix or delete the rest; the photo can't be confirmed until none are left.
           <button
             className={`${button} ml-auto`}
             onClick={() => controls.current?.accept(controls.current.suggestions())}

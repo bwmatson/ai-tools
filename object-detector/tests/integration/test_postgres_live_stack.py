@@ -10,7 +10,7 @@ import os
 import pytest
 from src.db.database import Database, make_engine
 from src.db.migrate import upgrade_head
-from src.models import Box, JobKind, JobStatus, JobUpdate, Mode, ModeKind
+from src.models import Box, JobKind, JobStatus, JobUpdate, Mode, ModeKind, Saving
 
 pytestmark = pytest.mark.integration
 
@@ -50,6 +50,19 @@ async def round_trip(url: str) -> None:
             assert (await db.images.around(project.id, 0, ModeKind.SIMILAR)).previous == 2
             now = await db.projects.get(project.id)
             assert (now.mode.words, now.mode_images, now.mode_done) == ("a cat", 2, 1)
+        async with database.transaction() as db:
+            await db.projects.set_saving(project.id, Saving(names=["cat"]))
+            await db.images.changed(image.id, draft=False, confirmed=True)
+            await db.images.rewrite(project.id)
+            [behind] = await db.images.behind(project.id, set(), 10)
+            assert (behind.revision, behind.written, behind.confirmed) == (2, 0, True)
+            assert await db.images.behind(project.id, {image.id}, 10) == []
+            await db.images.report(image.id, 1, True, None)
+            assert len(await db.images.behind(project.id, set(), 10)) == 1
+            await db.images.report(image.id, 2, True, None)
+            assert await db.images.behind(project.id, set(), 10) == []
+            now = await db.projects.get(project.id)
+            assert (now.saving.names, now.drafts) == (["cat"], 0)
         async with database.transaction() as db:
             job = await db.jobs.create(JobKind.TRAIN, {"project_id": project.id})
         async with database.transaction() as db:

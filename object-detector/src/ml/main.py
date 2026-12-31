@@ -5,8 +5,10 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 
 from src.ml.api import Api
+from src.ml.filing import write_files
 from src.ml.gpu import Gpu, GpuBusyError
 from src.ml.settings import MlSettings
 from src.models import Embedder, Finder, JobStatus, JobUpdate
@@ -14,6 +16,9 @@ from src.models import Embedder, Finder, JobStatus, JobUpdate
 IDLE_SECONDS = 3
 # What a stopped job gets to give its GPU lease back, before it is killed.
 STOP_SECONDS = 30
+# After writing files a worker the timer started stays this long: a person is
+# labelling, and the next photo's files needn't wait for the timer.
+STAY_SECONDS = 600
 
 
 def make_gpu(settings: MlSettings) -> Gpu:
@@ -59,14 +64,19 @@ def stop(child: subprocess.Popen) -> None:
         child.wait()
 
 
-def wait_for(child: subprocess.Popen, api: Api, job_id: int) -> int:
-    """The job process's exit code; it is stopped if the job has been."""
+def wait_for(
+    child: subprocess.Popen, api: Api, job_id: int, meanwhile: Callable[[], object] = lambda: None
+) -> int:
+    """The job process's exit code; it is stopped if the job has been. `meanwhile` is
+    done every few seconds."""
     while True:
         try:
             return child.wait(timeout=IDLE_SECONDS)
         except subprocess.TimeoutExpired:
             try:
                 cancelled = api.job(job_id).status == JobStatus.CANCELLED
+                if not cancelled:
+                    meanwhile()
             except Exception:  # the app may be restarting
                 continue
             if cancelled:
@@ -76,7 +86,7 @@ def wait_for(child: subprocess.Popen, api: Api, job_id: int) -> int:
 
 
 def worker(settings: MlSettings, until_idle: bool = False) -> None:
-    """Run queued jobs; with `until_idle`, leave when none is due."""
+    """Run queued jobs and write files; with `until_idle`, leave when there is neither."""
     api = Api(settings.api_url)
     signal.signal(signal.SIGTERM, _stop)
     logs = settings.data_dir / "jobs"
@@ -86,7 +96,19 @@ def worker(settings: MlSettings, until_idle: bool = False) -> None:
             failed = JobUpdate(status=JobStatus.FAILED, message="the worker was restarted")
             api.update_job(job.id, failed)
     print("worker ready", flush=True)
+    stay_until = 0.0
+
+    def files() -> None:
+        """Never keeps a job waiting: what fails here is tried again."""
+        nonlocal stay_until
+        try:
+            if write_files(settings, api):
+                stay_until = time.monotonic() + STAY_SECONDS
+        except Exception as error:
+            print(f"files not written: {error}", flush=True)
+
     while True:
+        files()
         try:
             job = api.claim()
         except Exception as error:  # the app may be restarting
@@ -94,7 +116,7 @@ def worker(settings: MlSettings, until_idle: bool = False) -> None:
             time.sleep(10)
             continue
         if not job:
-            if until_idle:
+            if until_idle and time.monotonic() >= stay_until:
                 print("nothing due: stopping", flush=True)
                 return
             time.sleep(IDLE_SECONDS)
@@ -107,7 +129,7 @@ def worker(settings: MlSettings, until_idle: bool = False) -> None:
                 stderr=subprocess.STDOUT,
             )
             try:
-                code = wait_for(child, api, job.id)
+                code = wait_for(child, api, job.id, files)
             except KeyboardInterrupt:
                 stop(child)
                 raise

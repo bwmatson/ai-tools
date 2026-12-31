@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.tables import BoxRow, FindingRow, ImageRow, ProjectRow
-from src.models import REVIEW_BELOW, ClassHint, Mode, ModeKind, Project
+from src.models import REVIEW_BELOW, ClassHint, Mode, ModeKind, Project, Saving
 
 COUNTED = (
     select(
@@ -16,6 +16,8 @@ COUNTED = (
         ProjectRow.classes,
         ProjectRow.class_hints,
         ProjectRow.mode,
+        ProjectRow.saving,
+        func.count(ImageRow.id).filter(ImageRow.draft).label("drafts"),
         func.count(ImageRow.id).label("images"),
         func.count(ImageRow.id).filter(ImageRow.done).label("done"),
         func.count(ImageRow.priority).filter(~ImageRow.done).label("prioritised"),
@@ -111,9 +113,11 @@ class ProjectRepository:
         folder: str,
         classes: list[str],
         photos: dict[str, dict[str, list[str]]],
+        saving: Saving | None = None,
     ) -> Project:
         """`photos` are paths, in order, each with its labels (`folders.by_label`)."""
-        row = ProjectRow(name=name, folder=folder, classes=classes)
+        kept = (saving or Saving()).model_dump(mode="json")
+        row = ProjectRow(name=name, folder=folder, classes=classes, saving=kept)
         self._session.add(row)
         await self._session.flush()
         images = [
@@ -134,6 +138,11 @@ class ProjectRepository:
     async def set_hints(self, project_id: int, hints: dict[str, ClassHint]) -> None:
         kept = {name: hint.model_dump(mode="json") for name, hint in hints.items()}
         change = update(ProjectRow).where(ProjectRow.id == project_id).values(class_hints=kept)
+        await self._session.execute(change)
+
+    async def set_saving(self, project_id: int, saving: Saving) -> None:
+        kept = saving.model_dump(mode="json")
+        change = update(ProjectRow).where(ProjectRow.id == project_id).values(saving=kept)
         await self._session.execute(change)
 
     async def set_mode(self, project_id: int, mode: Mode) -> None:

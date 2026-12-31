@@ -2,7 +2,16 @@
 
 import httpx
 
-from src.models import Box, Finding, ImageRecord, Job, JobUpdate, Project
+from src.models import (
+    Box,
+    FileReport,
+    FileWork,
+    Finding,
+    ImageRecord,
+    Job,
+    JobUpdate,
+    Project,
+)
 
 
 class Api:
@@ -49,6 +58,13 @@ class Api:
     def prioritise(self, project_id: int, positions: list[int]) -> None:
         url = f"/api/projects/{project_id}/priorities"
         self._send("PUT", url, json={"positions": positions})
+
+    def files_behind(self) -> list[FileWork]:
+        return [FileWork.model_validate(w) for w in self._send("GET", "/api/files/behind").json()]
+
+    def files_written(self, reports: list[FileReport]) -> None:
+        rows = [report.model_dump() for report in reports]
+        self._send("PUT", "/api/files/behind", json=rows)
 
     def claim(self) -> Job | None:
         found = self._send("POST", "/api/jobs/claim", json={}).json()

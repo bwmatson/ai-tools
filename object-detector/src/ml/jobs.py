@@ -154,7 +154,7 @@ def to_search(images: list[ImageRecord], by: str) -> list[ImageRecord]:
     waiting = [
         i
         for i in images
-        if not i.done and all(b.suggested for b in i.boxes) and i.suggested_by != by
+        if not i.done and not i.draft and all(b.suggested for b in i.boxes) and i.suggested_by != by
     ]
     # Within those, the order a person labels in, where one has been worked out.
     return sorted(
