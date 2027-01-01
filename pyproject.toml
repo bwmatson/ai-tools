@@ -120,6 +120,11 @@ sequence = [
 [tool.poe.tasks.photo-studio]
 cmd = "npm run dev --workspace=photo-studio-web"
 
+# object-detector (object-detector/README.md) on http://localhost:7730. It needs
+# its database and the mounted photos, so it runs in compose, rebuilt first.
+[tool.poe.tasks.object-detector]
+cmd = "docker compose up -d --build object-detector"
+
 # photo-booth (photo-booth/README.md). Metro for a dev-client build on a phone
 # or the mirror over the LAN; the APKs build in Docker (android-build/).
 [tool.poe.tasks.photo-booth]

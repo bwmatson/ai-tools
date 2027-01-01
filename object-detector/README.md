@@ -9,7 +9,7 @@ the host (`src/ml/`) for the GPU work.
 
 ```bash
 scripts/db-bootstrap.sh                  # once: the objectdetector role and databases
-docker compose up -d --build object-detector
+docker compose up -d --build object-detector   # or: uv run poe object-detector
 ```
 
 Needs in `.env`: `MANAGED_SERVICES_HOST` and `POSTGRES_PASSWORD`.
