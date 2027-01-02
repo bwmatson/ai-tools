@@ -106,37 +106,15 @@ sequence = [
     { cmd = "uv run --package ai-tools-shared --isolated pytest shared" },
     { cmd = "uv run --package asr-svc --isolated pytest asr-svc" },
     { cmd = "uv run --package object-detector --isolated pytest object-detector" },
-    { cmd = "npm test --workspace=photo-core" },
-    { cmd = "npm test --workspace=photo-studio-web" },
     { cmd = "npm test --workspace=object-detector-web" },
-    # photo-booth is its own npm project (Expo pins its own React), not a workspace.
-    { cmd = "npm --prefix photo-booth test" },
     # Repo-level checks (the compose files' merged config) — no member code.
     { cmd = "uv run --frozen --isolated --only-group repo-tests pytest tests" },
 ]
-
-# Runs photo-studio for development on http://localhost:7710. It is a static
-# app (frame detection runs in the browser), so this is just vite.
-[tool.poe.tasks.photo-studio]
-cmd = "npm run dev --workspace=photo-studio-web"
 
 # object-detector (object-detector/README.md) on http://localhost:7730. It needs
 # its database and the mounted photos, so it runs in compose, rebuilt first.
 [tool.poe.tasks.object-detector]
 cmd = "docker compose up -d --build object-detector"
-
-# photo-booth (photo-booth/README.md). Metro for a dev-client build on a phone
-# or the mirror over the LAN; the APKs build in Docker (android-build/).
-[tool.poe.tasks.photo-booth]
-cmd = "npm --prefix photo-booth start"
-
-[tool.poe.tasks.photo-booth-apk]
-help = "Signed release APK -> photo-booth/dist/ (the file to put on Google Drive)"
-cmd = "photo-booth/scripts/build-apk.sh release"
-
-[tool.poe.tasks.photo-booth-dev-apk]
-help = "Debug dev-client APK, which loads its JS from `poe photo-booth` (port 7720)"
-cmd = "photo-booth/scripts/build-apk.sh debug"
 
 # asr-svc's evaluation tool's own tests; deliberately not in `test` above or in CI.
 # An explicit path is collected even under a `norecursedirs` entry.

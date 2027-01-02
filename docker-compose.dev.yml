@@ -18,8 +18,6 @@
 #     place of the live HF_CACHE_DIR, so the dev stack never writes into the
 #     machine's own cache: plain `down` keeps it, `down --purge` removes it.
 #     The first dev start therefore pulls the weights again;
-#   - photo-studio's web app likewise moves to 7810 (the container still
-#     listens on 7710);
 #   - object-detector uses the objectdetector_dev database and never mounts
 #     your photo folder;
 #   - OTLP traces go to the managed-services dev project's tempo (14318), never
@@ -39,10 +37,6 @@ services:
       - hf-hub-cache:/cache/hf-hub
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://${MANAGED_SERVICES_HOST:?set MANAGED_SERVICES_HOST in .env}:14318
-
-  photo-studio-web:
-    ports: !override
-      - "7810:7710"
 
   object-detector:
     environment:

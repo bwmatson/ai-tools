@@ -1,6 +1,5 @@
-# ai-tools: standalone AI tools. asr-svc (streaming speech-to-text, on the GPU),
-# photo-studio (a static web app for filling photo templates) and
-# object-detector (labelling photos with boxes). Host ports: 7700-7799, claimed in
+# ai-tools: standalone AI tools. asr-svc (streaming speech-to-text, on the GPU)
+# and object-detector (labelling photos with boxes). Host ports: 7700-7799, claimed in
 # ~/shared-infra/PORTS.md (the machine-wide registry); the dev stack's are
 # 7800-7899. Nothing here publishes outside that block.
 #
@@ -68,23 +67,6 @@ services:
       shared-infra:
         aliases:
           - asr-svc
-    restart: unless-stopped
-
-  # photo-studio: a static web app served by nginx. Frame detection runs in
-  # the browser, so it has no backend. The container listens on 7710 too.
-  photo-studio-web:
-    build:
-      context: .
-      dockerfile: photo-studio/web/Dockerfile
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:7710/ >/dev/null || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-    ports:
-      - "7710:7710"
-    networks:
-      - ai-tools-net
     restart: unless-stopped
 
   # object-detector: the labelling app (object-detector/README.md). It has no

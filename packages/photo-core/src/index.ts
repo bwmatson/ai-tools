@@ -1,5 +1,0 @@
-export * from './types.ts'
-export * from './geometry.ts'
-export * from './placement.ts'
-export * from './detect.ts'
-export * from './outbox.ts'

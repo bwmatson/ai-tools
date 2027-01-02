@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Removed photo-studio, photo-booth and packages/photo-core: they live in
+  [deterministic-tools](https://github.com/bwmatson/deterministic-tools) now, with their history.
+
 - photo-studio: a static React + TypeScript web app (`photo-studio/web`). Drag
   photos into a design template, zoom and pan each inside its frame without
   leaving it, export a PNG. Frames are found in the browser (a template's

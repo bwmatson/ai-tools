@@ -1,18 +1,17 @@
 # ai-tools
 
 Standalone AI tools, each its own container(s): **asr-svc** (streaming
-speech-to-text with speaker labels, on the GPU), **photo-studio** (a web app
-for filling photo templates, and its API) and **object-detector** (a web app
+speech-to-text with speaker labels, on the GPU) and **object-detector** (a web app
 for labelling photos with boxes). It was split
 out of [~/shared-infra](../shared-infra/) — the platform repo — because it is a
 tool for consumers of the platform, not part of the platform itself; see "Dependencies
-on shared-infra" below. Nothing consumes it yet.
+on shared-infra" below. Nothing consumes it yet. photo-studio and photo-booth moved to
+[deterministic-tools](https://github.com/bwmatson/deterministic-tools).
 
 ```bash
 ~/shared-infra/scripts/startup.sh   # first: creates the shared-infra network
 ./scripts/startup.sh                # then: `docker compose up -d`
 ./scripts/deploy.sh [asr-svc]       # rebuild + restart
-uv run poe photo-studio             # develop photo-studio: API + web app, no Docker
 ./scripts/dev-stack.sh up|test|down [--purge]|status   # disposable second copy
 ```
 
@@ -31,8 +30,6 @@ below the block: don't widen it downwards.
 | Host port | What |
 |---|---|
 | 7700 | asr-svc (same port inside the container) |
-| 7710 | photo-studio-web (nginx; same port inside) |
-| 7720 | photo-booth's Metro dev server (`poe photo-booth`; not a container, dev only) |
 | 127.0.0.1:7730 | object-detector (same port inside) |
 
 Dev stack (project `ai-tools-dev`, `scripts/dev-stack.sh`; its override file's
@@ -41,7 +38,6 @@ header says what differs from the live stack):
 | Host port | What |
 |---|---|
 | 7800 | asr-svc (container port 7700) |
-| 7810 | photo-studio-web (container port 7710) |
 | 127.0.0.1:7830 | object-detector (container port 7730) |
 
 [tests/test_dev_stack_config.py](tests/test_dev_stack_config.py) checks the
@@ -52,10 +48,7 @@ merged config can't collide with the live stack.
 | Service | Host port | Purpose |
 |---|---|---|
 | [asr-svc](asr-svc/) | 7700 | Streaming speech-to-text with speaker labels on the GPU: a WebSocket stream route and an OpenAI-compatible `/v1/audio/transcriptions` file route, over two Transformers-hosted models pulled from the Hugging Face hub on first start. Gated by `X-Api-Key`. Its `eval/` tool (the `eval` extra, [README](asr-svc/eval/README.md)) measures a running instance against pinned public datasets, outside CI. Read its README before changing it. |
-| [photo-studio](photo-studio/) | 7710 | Drag photos into a design template, zoom and pan each inside its frame (never past its bounds), export a PNG. A static React + TypeScript app (`web/`, an npm workspace, root `package.json`) served by nginx: frame detection runs in the browser, so there is no backend. Read its README. |
-| [photo-booth](photo-booth/) | 7720 (Metro, dev only) | Android photo-booth app (React Native, Expo SDK 58) for the Magic Mirror booth and a Galaxy S24: a template, a camera session per guest, review and email. Standalone on the device: its only network use is SMTP. Its own npm project and lockfile (not a workspace: Expo pins its own React). APKs build in Docker (`poe photo-booth-apk`), installed from Google Drive. Read its README. |
 | [object-detector](object-detector/) | 7730 (this machine only) | Labelling photos with boxes: React app and FastAPI backend in one container, no login. Boxes are in Postgres on pi-server; photos are read from `OBJECT_DETECTOR_IMAGES_DIR`, read-only. Read its README. |
-| [packages/photo-core](packages/photo-core/) | — | Pure TypeScript (no DOM, no React Native) shared by photo-studio and photo-booth: frame geometry and placement, frame detection, the email outbox's rules. Shipped as source; each app's bundler compiles it. Change behaviour here, not in an app. |
 | [shared](shared/) | — | **ai-tools-shared** (module `ai_tools_shared`): this repo's own wire models (`models/asr.py`), imported by the owning service and any client. |
 
 Design record and known limits: [docs/asr-local-design.md](docs/asr-local-design.md)
@@ -101,8 +94,6 @@ The same as ~/hermes' and ~/shared-infra's:
   imported by both the service and every client; generic utilities come from
   the `shared` package (below), never copied here.
 - **Auth** is a single `X-Api-Key` header checked through `shared.auth` (asr-svc).
-  photo-studio has none: it is a local tool on the LAN, and a browser app can't
-  hold a secret anyway. Don't expose 7710 beyond it.
 - **Web app stack** follows ~/hermes' agui-frontend (React 19, Vite, Tailwind 4,
   TypeScript, oxlint) plus Vitest for its pure logic and jsdom screen tests,
   with functions held to a complexity of 10 (oxlint's cyclomatic `complexity`;
