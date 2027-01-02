@@ -3,12 +3,10 @@
   "private": true,
   "version": "0.0.0",
   "workspaces": [
-    "packages/photo-core",
-    "photo-studio/web",
     "object-detector/web"
   ],
   "scripts": {
-    "lint": "oxlint -c .oxlintrc.json packages/photo-core/src photo-studio/web/src object-detector/web/src photo-booth/app photo-booth/src photo-booth/plugins photo-booth/modules"
+    "lint": "oxlint -c .oxlintrc.json object-detector/web/src"
   },
   "devDependencies": {
     "oxlint": "1.82.0"

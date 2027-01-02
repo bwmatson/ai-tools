@@ -2,8 +2,6 @@
 FROM node:22-alpine AS web
 WORKDIR /app
 COPY package.json package-lock.json ./
-COPY packages/photo-core/package.json packages/photo-core/
-COPY photo-studio/web/package.json photo-studio/web/
 COPY object-detector/web/package.json object-detector/web/
 RUN npm ci --workspace=object-detector-web
 COPY object-detector/web/ object-detector/web/

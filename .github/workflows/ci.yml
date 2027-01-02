@@ -65,9 +65,7 @@ jobs:
           uv run --no-sync pytest
 
   web:
-    # The TypeScript: photo-core's tests and type check, photo-studio's web app
-    # type check + build and tests, photo-booth's type check and tests. oxlint
-    # runs in pre-commit.
+    # The TypeScript: object-detector's web app. oxlint runs in pre-commit.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,21 +73,9 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            photo-booth/package-lock.json
       - run: npm ci
-      - run: npm run typecheck --workspace=photo-core
-      - run: npm test --workspace=photo-core
-      - run: npm run build --workspace=photo-studio-web
-      - run: npm test --workspace=photo-studio-web
       - run: npm run build --workspace=object-detector-web
       - run: npm test --workspace=object-detector-web
-      # photo-booth: its own npm project. Type check and the tests;
-      # APKs are built locally (`poe photo-booth-apk`), not in CI.
-      - run: npm ci --prefix photo-booth
-      - run: npm --prefix photo-booth run typecheck
-      - run: npm --prefix photo-booth test
 
   compose-validate:
     # Catches docker-compose.yml breakage (bad interpolation, invalid refs)
